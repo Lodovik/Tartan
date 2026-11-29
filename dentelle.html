@@ -72,6 +72,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .gallery-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px;flex-wrap:wrap}
 #status{margin:0;color:var(--muted);font-size:14px}
 .row-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row-l{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+select.theme{width:auto;padding:7px 10px}
 .favbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 14px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
 .favbar .hint{margin:0 0 0 4px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
@@ -155,11 +157,6 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
         <input type="range" id="shadow" min="0" max="100" step="5" aria-label="Ombre portée"></div>
     </section>
 
-    <section class="group">
-      <h2>Exemples</h2>
-      <div class="field"><div class="lbl">Thème</div><select id="theme" aria-label="Thème des exemples"></select></div>
-      <button class="primary" type="button" id="randLace" title="Remplir la page de nouveaux exemples">Au hasard</button>
-    </section>
 
     <section class="group">
       <h2>Dentelle sélectionnée</h2>
@@ -170,7 +167,9 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
 
   <main>
     <div class="gallery-head">
-      <p id="status" aria-live="polite"></p>
+      <div class="row-l"><button class="btn acc" type="button" id="randLace" title="Remplir la page de nouveaux exemples">Au hasard</button>
+        <select id="theme" class="theme" aria-label="Thème des exemples" title="Thème des exemples"></select>
+        <p id="status" aria-live="polite"></p></div>
       <div class="row-r">
         <button class="mini" type="button" id="backBtn" hidden>← Retour aux exemples</button>
         <button class="btn" type="button" id="favBtn" aria-pressed="false"></button>

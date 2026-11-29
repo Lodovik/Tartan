@@ -97,6 +97,9 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .tags{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acts{display:flex;gap:4px;flex-shrink:0}
 .row-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row-l{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.btn.acc{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.acc:hover{filter:brightness(1.08)}
 .favbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 14px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
 .hint{font-size:12px;color:var(--muted)}
 .icon.fav[aria-pressed="true"]{color:#c98a00;border-color:#c98a00}
@@ -195,13 +198,12 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
       <h2>Exemples</h2>
       <div class="field"><div class="lbl"><span>Nombre de motifs</span><span id="countOut"></span></div>
         <input type="range" id="count" min="4" max="36" step="4" aria-label="Nombre de motifs"></div>
-      <button class="primary" id="generate" type="button">Générer de nouveaux motifs</button>
     </section>
   </aside>
 
   <main>
     <div class="gallery-head">
-      <p id="status" aria-live="polite"></p>
+      <div class="row-l"><button class="btn acc" id="generate" type="button">Générer de nouveaux motifs</button><p id="status" aria-live="polite"></p></div>
       <div class="row-r">
         <button class="btn" id="backBtn" type="button" hidden>← Retour aux motifs</button>
         <button class="btn" id="favBtn" type="button" aria-pressed="false"></button>
