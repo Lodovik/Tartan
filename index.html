@@ -56,6 +56,7 @@ select{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--line);border-r
 .seg button{flex:1 1 auto;border:0;background:transparent;border-radius:6px;padding:6px 8px;cursor:pointer;font-size:13px;color:var(--muted)}
 .seg.types{display:grid;grid-template-columns:repeat(3,1fr)}
 .seg.types button{padding:7px 2px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg.types button[data-v="mix"]{grid-column:1/-1}
 [hidden]{display:none!important}
 .seg button[aria-pressed="true"]{background:var(--panel);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
 
@@ -130,6 +131,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
         <button type="button" data-v="rayures" title="Marinière, tennis, bâton, bayadère">Rayures</button>
         <button type="button" data-v="chevrons" title="Sergé qui change de sens (tweed)">Chevrons</button>
         <button type="button" data-v="damier" title="Carrés alternés">Damier</button>
+        <button type="button" data-v="harlequin" title="Losanges (arlequin), avec ou sans lignes croisées">Harlequin</button>
         <button type="button" data-v="mix" title="Tous les types mélangés">Mélange</button>
       </div>
     </section>
@@ -174,7 +176,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
         <div class="seg" data-key="weave"><button type="button" data-v="twill" title="Sergé 2/2, le tissage traditionnel du tartan (diagonales)">Sergé</button><button type="button" data-v="plain" title="Toile 1/1, plus uni">Toile</button></div></div>
       <div class="field"><div class="lbl">Texture</div>
         <div class="seg" data-key="texture"><button type="button" data-v="none">Aucune</button><button type="button" data-v="light">Légère</button><button type="button" data-v="strong">Marquée</button></div></div>
-      <div class="field"><div class="lbl"><span>Grosseur des fils</span><span id="pptOut"></span></div>
+      <div class="field" data-hide="harlequin"><div class="lbl"><span>Grosseur des fils</span><span id="pptOut"></span></div>
         <input type="range" id="ppt" min="2" max="8" step="0.5" aria-label="Grosseur des fils">
         <div class="scale"><span>Fins</span><span>Épais</span></div></div>
     </section>
@@ -267,7 +269,7 @@ const state=Object.assign({},DEFAULTS);
 try{const s=JSON.parse(localStorage.getItem("tartan-settings")||"null");
   if(s&&typeof s==="object"){for(const k in DEFAULTS)if(k in s&&typeof s[k]===typeof DEFAULTS[k])state[k]=s[k];
     if(![500,1000,2000,3000,4000].includes(state.size))state.size=DEFAULTS.size;
-    if(!["tartan","madras","vichy","bucheron","pdp","pdg","fenetre","tattersall","rayures","chevrons","damier","mix"].includes(state.type))state.type="tartan";
+    if(!["tartan","madras","vichy","bucheron","pdp","pdg","fenetre","tattersall","rayures","chevrons","damier","harlequin","mix"].includes(state.type))state.type="tartan";
     if(!Array.isArray(state.palette)||state.palette.length<2||!state.palette.every(c=>/^#[0-9a-f]{6}$/i.test(c)))state.palette=DEFAULTS.palette.slice();}}catch(e){}
 function save(){try{localStorage.setItem("tartan-settings",JSON.stringify(state));}catch(e){}}
 
@@ -325,7 +327,7 @@ function makeTartan(r,madras){
 
 /* Autres types de motifs : séquences de fils fixes (total multiple de 4 → raccord parfait) */
 const TYPES={tartan:"Tartan",madras:"Madras",vichy:"Vichy",bucheron:"Bûcheron",pdp:"Pied-de-poule",pdg:"Prince-de-Galles",
-  fenetre:"Fenêtre",tattersall:"Tattersall",rayures:"Rayures",chevrons:"Chevrons",damier:"Damier"};
+  fenetre:"Fenêtre",tattersall:"Tattersall",rayures:"Rayures",chevrons:"Chevrons",damier:"Damier",harlequin:"Harlequin"};
 const PDP_PHASE=0;
 const lum=h=>{const c=hexToRgb(h);return .2126*c[0]+.7152*c[1]+.0722*c[2];};
 // rôles des couleurs : [foncée, claire, autres…] (indices de la palette)
@@ -364,6 +366,15 @@ const GEN={
   chevrons:(r,ro)=>{const H=pick(r,[6,8,10,12,16]),b=ro.length>2&&r()<0.5?2:1;
     return fixed(ro,st([[0,2*H]]),"herring",{weft:st([[b,2*H]]),H,zoom:pick(r,[1,1,2])});},
   damier:(r,ro)=>{const n=pick(r,[6,8,10,12,16,20]);return fixed(ro,st([[0,n],[1,n]]),"board",{zoom:pick(r,[1,2,3])});},
+  // Losanges : nx × ny losanges par tuile ; les schémas de couleurs choisis restent périodiques sur la tuile
+  harlequin:(r,ro)=>{
+    const nx=pick(r,[2,3,4,4,6,6,8,12]),ny=Math.max(1,Math.round(nx/pick(r,[1,1.5,1.5,2])));
+    const n=Math.min(ro.length,pick(r,[2,2,3,3,4])),opts=[["two",2]];
+    if(n>=3&&nx%3===0)opts.push(["tri",3],["tri",3]);
+    for(let c=3;c<=n;c++){if((2*ny)%c===0)opts.push(["rows",c]);if((2*nx)%c===0)opts.push(["cols",c]);}
+    const[scheme,C]=pick(r,opts);
+    return{kind:"harlequin",ci:ro,nx,ny,scheme,C,lines:pick(r,["none","none","outline","argyle","argyle"]),
+      lineIdx:ro.length>C?C:0,lw:pick(r,[1.5,2,3]),dashed:r()<0.4,repeats:1};},
 };
 const ALL_TYPES=Object.keys(TYPES);
 function makeSpec(seed){
@@ -373,7 +384,7 @@ function makeSpec(seed){
   s.type=t;s.seed=seed;return s;
 }
 function mutate(spec,seed){
-  if(spec.kind==="fixed"){
+  if(spec.kind!=="sett"){
     const r=mulberry32(seed),ro=spec.ci.slice();
     if(r()<0.5)[ro[0],ro[1]]=[ro[1],ro[0]];
     if(r()<0.4&&ro.length>2){const k=randInt(r,0,1),j=randInt(r,2,ro.length-1);[ro[k],ro[j]]=[ro[j],ro[k]];}
@@ -393,6 +404,7 @@ function mutate(spec,seed){
   return v;
 }
 function finalize(spec){
+  if(spec.kind==="harlequin")return;
   if(spec.kind==="fixed"){
     const sum=s=>s.counts.reduce((a,b)=>a+b,0);
     let T=sum(spec.warp),m=1;while((T*m)%4)m++;
@@ -409,7 +421,46 @@ function finalize(spec){
 }
 
 /* ---------- Rendu (raccord garanti : M fils par tuile, M multiple de 4) ---------- */
+function paintHarlequin(canvas,spec,N){
+  canvas.width=N;canvas.height=N;
+  const ctx=canvas.getContext("2d"),img=ctx.createImageData(N,N),d=img.data;
+  const pal=spec.ci.map(i=>hexToRgb(state.palette[i])),C=spec.C,sc=spec.scheme;
+  const w=N/spec.nx,h=N/spec.ny,g=Math.hypot(1/w,1/h); // g : variation de u (ou v) par pixel, perpendiculairement aux bords
+  const md=(x,m)=>((x%m)+m)%m;
+  const col=(a,b)=>sc==="two"?(a+b)&1:sc==="rows"?md(a+b,C):sc==="cols"?md(a-b,C):md(a+2*b,3);
+  const tex={none:0,light:0.55,strong:1}[state.texture]||0,noise=tex*0.07,facet=tex*0.10;
+  const lw=Math.max(1,spec.lw*N/1000),lc=pal[spec.lineIdx],lt=spec.lines;
+  const cl=v=>v<0?0:v>1?1:v;
+  let p=0;
+  for(let y=0;y<N;y++){const py=(y+0.5)/h;
+    for(let x=0;x<N;x++){
+      const px=(x+0.5)/w,u=px+py,v=py-px,a=Math.floor(u),b=Math.floor(v),fu=u-a,fv=v-b;
+      const du=Math.min(fu,1-fu)/g,dv=Math.min(fv,1-fv)/g;
+      let c=pal[col(a,b)],R=c[0],G=c[1],B=c[2];
+      const de=Math.min(du,dv);
+      if(de<1){ // lissage du bord le plus proche
+        const n=du<dv?col(fu<0.5?a-1:a+1,b):col(a,fv<0.5?b-1:b+1);
+        const k=cl(0.5-de);if(k>0){const q=pal[n];R+=(q[0]-R)*k*0.5;G+=(q[1]-G)*k*0.5;B+=(q[2]-B)*k*0.5;}
+      }
+      let s=1-facet*(fu+fv-1)*0.5;
+      if(noise)s+=(hash(x,y)-0.5)*noise;
+      R*=s;G*=s;B*=s;
+      let cov=0;
+      if(lt==="outline")cov=cl(lw/2-de+0.5);
+      else if(lt==="argyle"){
+        const eu=Math.abs(fu-0.5)/g,ev=Math.abs(fv-0.5)/g;
+        let cu=cl(lw/2-eu+0.5),cv=cl(lw/2-ev+0.5);
+        if(spec.dashed){if(((v*6)%1+1)%1>0.55)cu=0;if(((u*6)%1+1)%1>0.55)cv=0;}
+        cov=Math.max(cu,cv);
+      }
+      if(cov>0){R+=(lc[0]-R)*cov;G+=(lc[1]-G)*cov;B+=(lc[2]-B)*cov;}
+      d[p]=R;d[p+1]=G;d[p+2]=B;d[p+3]=255;p+=4;
+    }
+  }
+  ctx.putImageData(img,0,0);
+}
 function paint(canvas,spec,N){
+  if(spec.kind==="harlequin")return paintHarlequin(canvas,spec,N);
   canvas.width=N;canvas.height=N;
   const ctx=canvas.getContext("2d");
   const img=ctx.createImageData(N,N),d=img.data;
@@ -525,12 +576,16 @@ function makeCard(spec){
     <button class="icon v" type="button" title="Variantes de ce motif" aria-label="Variantes de ce motif">${ICON_VAR}</button></span></div></div>`;
   const canvas=el.querySelector("canvas");
   const card={spec,el,draw:()=>paint(canvas,spec,PREVIEW),meta:()=>{
-    const k=spec.warp.order.length,name=state.type==="tartan"&&spec.type==="tartan"?"":TYPES[spec.type];
+    const k=spec.warp?spec.warp.order.length:0,name=state.type==="tartan"&&spec.type==="tartan"?"":TYPES[spec.type];
     if(spec.kind==="sett"){
       el.querySelector(".sett").innerHTML=spec.warp.order.map((o,i)=>{
         const piv=spec.sym&&(i===0||i===k-1)?"/":"";
         return`<span class="chip"><i style="background:${state.palette[spec.ci[o]]}"></i>${piv}${spec.warpCounts[i]}</span>`;}).join("");
       el.querySelector(".tags").textContent=[name,spec.type==="tartan"?(spec.sym?"Miroir":"Répété"):"",spec.repeats+"× par tuile",spec.weft&&spec.type==="tartan"?"trame distincte":""].filter(Boolean).join(" · ");
+    }else if(spec.kind==="harlequin"){
+      const used=[...Array(spec.C).keys()];if(spec.lines!=="none"&&!used.includes(spec.lineIdx))used.push(spec.lineIdx);
+      el.querySelector(".sett").innerHTML=used.map(o=>`<span class="chip"><i style="background:${state.palette[spec.ci[o]]}"></i></span>`).join("");
+      el.querySelector(".tags").textContent=`Harlequin · ${spec.nx} × ${spec.ny} losanges`;
     }else{
       const shown=spec.weave==="warp"?[spec.warp]:spec.weave==="weft"?[spec.weft]:[spec.warp,spec.weft];
       const used=[...new Set(shown.filter(Boolean).flatMap(s=>s.order))];
@@ -622,7 +677,10 @@ dlg.addEventListener("close",()=>{if(mosaicUrl){URL.revokeObjectURL(mosaicUrl);m
 let toastTimer;
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("on"),2200);}
 
-function updateVisibility(){document.querySelectorAll("[data-show]").forEach(el=>{el.hidden=!el.dataset.show.split(" ").includes(state.type);});}
+function updateVisibility(){
+  document.querySelectorAll("[data-show]").forEach(el=>{el.hidden=!el.dataset.show.split(" ").includes(state.type);});
+  document.querySelectorAll("[data-hide]").forEach(el=>{el.hidden=el.dataset.hide.split(" ").includes(state.type);});
+}
 fillPresets();renderSwatches();updateVisibility();generate();
 </script>
 </body>
