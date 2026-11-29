@@ -124,8 +124,6 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
       <div class="field"><div class="lbl"><span>Longueur de la bande</span><span id="sizeOut"></span></div>
         <input type="range" id="size" min="1000" max="4000" step="50" aria-label="Longueur de la bande en pixels">
         <div class="scale"><span>1000 px</span><span>4000 px</span></div></div>
-      <div class="field"><div class="lbl">Orientation</div>
-        <div class="seg" data-key="orient"><button type="button" data-v="h">Horizontale</button><button type="button" data-v="v">Verticale</button></div></div>
       <div class="field"><div class="lbl"><span>Répétitions sur la longueur</span><span id="kOut"></span></div>
         <input type="range" id="k" min="2" max="24" step="1" aria-label="Répétitions sur la longueur"></div>
     </section>
@@ -677,7 +675,7 @@ const SAVED_KEYS=["fmt","size","orient","k","color","bg","theme","cType","cSize"
 try{const s=JSON.parse(localStorage.getItem("dentelle-settings")||"null");
   if(s){for(const k of SAVED_KEYS)if(k in s&&typeof s[k]===typeof state[k])state[k]=s[k];
     if(s.cur&&typeof s.cur==="object"){state.cur=clampSpec(Object.assign(randomSpec(mulberry32(1)),s.cur));}}}catch(e){}
-state.fmt="bande";
+state.fmt="bande";state.orient="h";
 try{if(!localStorage.getItem("dentelle-v2")){state.size=2500;localStorage.setItem("dentelle-v2","1");}}catch(e){}
 if(!(state.size>=1000&&state.size<=4000))state.size=2500;state.size=Math.round(state.size/50)*50;
 if(!/^#[0-9a-f]{6}$/i.test(state.color))state.color="#ffffff";
