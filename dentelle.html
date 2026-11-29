@@ -56,6 +56,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .btn:hover{border-color:var(--muted)}
 .btn.acc{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
 .primary{width:100%;margin-top:12px;padding:11px 14px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
 .hint{margin:6px 0 0;font-size:12px;color:var(--muted)}
 .colors{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .cs{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);cursor:pointer;padding:0;box-shadow:inset 0 0 0 2px var(--panel)}
@@ -111,7 +112,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
 <header>
   <div>
     <h1>Dentelle</h1>
-    <p>Bandes et coins de dentelle unicolores sur fond transparent, raccordables, en PNG ou SVG.</p>
+    <p>Bandes de dentelle unicolores sur fond transparent, raccordables, en PNG ou SVG.</p>
   </div>
   <a class="switch" href="index.html">← Tartan et tissus</a>
 </header>
@@ -120,26 +121,13 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
   <aside class="panel" aria-label="Réglages">
     <section class="group">
       <h2>Image</h2>
-      <div class="field"><div class="lbl">Format</div>
-        <div class="seg" data-key="fmt"><button type="button" data-v="bande" title="L'image contient seulement la bande">Bande seule</button><button type="button" data-v="carre" title="Image carrée, bande centrée sur fond transparent">Carré</button><button type="button" data-v="coin" title="Coin de cadre, à assembler avec les bandes">Coin</button></div></div>
-      <div class="field"><div class="lbl">Longueur de la bande (pixels)</div>
-        <div class="seg" data-key="size"><button type="button" data-v="1000">1000</button><button type="button" data-v="2000">2000</button><button type="button" data-v="3000">3000</button><button type="button" data-v="4000">4000</button></div></div>
-      <div class="field" data-hidefmt="coin"><div class="lbl">Orientation</div>
+      <div class="field"><div class="lbl"><span>Longueur de la bande</span><span id="sizeOut"></span></div>
+        <input type="range" id="size" min="1000" max="4000" step="50" aria-label="Longueur de la bande en pixels">
+        <div class="scale"><span>1000 px</span><span>4000 px</span></div></div>
+      <div class="field"><div class="lbl">Orientation</div>
         <div class="seg" data-key="orient"><button type="button" data-v="h">Horizontale</button><button type="button" data-v="v">Verticale</button></div></div>
       <div class="field"><div class="lbl"><span>Répétitions sur la longueur</span><span id="kOut"></span></div>
         <input type="range" id="k" min="2" max="24" step="1" aria-label="Répétitions sur la longueur"></div>
-      <div class="sub" data-showfmt="coin">
-        <div class="field"><div class="lbl">Type de coin</div>
-          <div class="seg" data-key="cType"><button type="button" data-v="carre" title="Angle droit à 45°">Carré</button><button type="button" data-v="arrondi">Arrondi</button><button type="button" data-v="biseau" title="Angle coupé (pan coupé)">Biseauté</button></div></div>
-        <div class="field" id="cSizeField"><div class="lbl"><span id="cSizeLbl">Rayon</span><span id="cSizeOut"></span></div>
-          <input type="range" id="cSize" min="0.1" max="2" step="0.05" aria-label="Taille du coin"></div>
-        <div class="field"><div class="lbl">Ornement au coin</div>
-          <select id="cOrn" aria-label="Ornement au coin"><option value="aucun">Aucun</option><option value="rosace">Rosace</option><option value="fleur">Fleur</option><option value="etoile">Étoile</option><option value="coeur">Cœur</option><option value="papillon">Papillon</option><option value="flocon">Flocon</option><option value="noeud">Nœud</option></select></div>
-        <div class="field"><div class="lbl"><span>Longueur des bras</span><span id="cArmsOut"></span></div>
-          <input type="range" id="cArms" min="1" max="4" step="1" aria-label="Longueur des bras"></div>
-        <label class="check"><input type="checkbox" id="cOut"> Festons vers l'extérieur du cadre</label>
-        <p class="hint">Coin inférieur gauche, à la même échelle que les bandes de mêmes réglages : tourne l'image de 90° pour les autres coins.</p>
-      </div>
     </section>
 
     <section class="group">
@@ -683,13 +671,15 @@ function mutate(spec,seed){
 
 /* ---------- État ---------- */
 const COLORS=[["#ffffff","Blanc"],["#f7f1e3","Ivoire"],["#eadbc0","Crème"],["#e6cfa3","Champagne"],["#c9a227","Or"],["#c0c6cc","Argent"],["#e7bfc4","Rose poudré"],["#b9d3ea","Bleu ciel"],["#c9b6e4","Lavande"],["#6d1a2a","Bordeaux"],["#1b2a4a","Marine"],["#111111","Noir"]];
-const state={fmt:"bande",size:2000,orient:"h",k:6,color:"#ffffff",bg:"damier",theme:"tous",
+const state={fmt:"bande",size:2500,orient:"h",k:6,color:"#ffffff",bg:"damier",theme:"tous",
   cType:"carre",cSize:0.5,cOrn:"aucun",cArms:2,cOut:true,relief:0,light:"hg",shadow:0,cur:null};
 const SAVED_KEYS=["fmt","size","orient","k","color","bg","theme","cType","cSize","cOrn","cArms","cOut","relief","light","shadow"];
 try{const s=JSON.parse(localStorage.getItem("dentelle-settings")||"null");
   if(s){for(const k of SAVED_KEYS)if(k in s&&typeof s[k]===typeof state[k])state[k]=s[k];
     if(s.cur&&typeof s.cur==="object"){state.cur=clampSpec(Object.assign(randomSpec(mulberry32(1)),s.cur));}}}catch(e){}
-if(![1000,2000,3000,4000].includes(state.size))state.size=2000;
+state.fmt="bande";
+try{if(!localStorage.getItem("dentelle-v2")){state.size=2500;localStorage.setItem("dentelle-v2","1");}}catch(e){}
+if(!(state.size>=1000&&state.size<=4000))state.size=2500;state.size=Math.round(state.size/50)*50;
 if(!/^#[0-9a-f]{6}$/i.test(state.color))state.color="#ffffff";
 if(!THEMES[state.theme])state.theme="tous";
 if(!state.cur)state.cur=newSpec(newSeed());
@@ -714,13 +704,7 @@ function toggleFav(spec){
 let toastTimer;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("on"),2600);}
 const ICON_VAR='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.4 3.4l2 2M10.6 10.6l2 2M3.4 12.6l2-2M10.6 5.4l2-2"/></svg>';
 const ICON_STAR='<svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"><path d="M8 1.6l1.95 4 4.4.6-3.2 3.05.78 4.35L8 11.5l-3.93 2.1.78-4.35L1.65 6.2l4.4-.6z"/></svg>';
-function updateFmtUI(){
-  document.querySelectorAll("[data-showfmt]").forEach(el=>el.hidden=state.fmt!==el.dataset.showfmt);
-  document.querySelectorAll("[data-hidefmt]").forEach(el=>el.hidden=state.fmt===el.dataset.hidefmt);
-  $("#cSizeField").hidden=state.cType==="carre";
-  $("#cSizeLbl").textContent=state.cType==="arrondi"?"Rayon intérieur":"Longueur du pan coupé";
-  $("#cSizeOut").textContent=Math.round(state.cSize*100)+" %";
-}
+function updateFmtUI(){}
 function settingsChanged(thumbsToo){save();updateFmtUI();scheduleBig();if(thumbsToo)scheduleThumbs();}
 document.querySelectorAll(".seg[data-key]").forEach(seg=>{
   const key=seg.dataset.key,sync=()=>seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===String(state[key]))));
@@ -730,10 +714,8 @@ document.querySelectorAll(".seg[data-key]").forEach(seg=>{
 });
 function bindRange(id,key,fmt,thumbs){const el=$("#"+id),out=$("#"+id+"Out");el.value=state[key];const show=()=>{if(out)out.textContent=fmt?fmt(state[key]):state[key];};show();
   el.addEventListener("input",()=>{state[key]=+el.value;show();updateFmtUI();scheduleBig();if(thumbs)scheduleThumbs();});el.addEventListener("change",save);}
-bindRange("k","k");bindRange("cSize","cSize",v=>Math.round(v*100)+" %",true);bindRange("cArms","cArms",v=>v+(v>1?" répétitions":" répétition"),true);
+bindRange("k","k");bindRange("size","size",v=>v+" px");
 bindRange("relief","relief",v=>v?v+" %":"aucun",true);bindRange("shadow","shadow",v=>v?v+" %":"aucune",true);
-const cOrn=$("#cOrn");cOrn.value=state.cOrn;cOrn.addEventListener("change",()=>{state.cOrn=cOrn.value;settingsChanged(true);});
-const cOut=$("#cOut");cOut.checked=state.cOut;cOut.addEventListener("change",()=>{state.cOut=cOut.checked;settingsChanged(true);});
 const themeSel=$("#theme");themeSel.innerHTML=Object.entries(THEMES).map(([k,t])=>`<option value="${k}">${t.name}</option>`).join("");themeSel.value=state.theme;
 themeSel.addEventListener("change",()=>{state.theme=themeSel.value;save();generate();});
 
