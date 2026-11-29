@@ -151,7 +151,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
 <header>
   <div>
     <h1>Texture</h1>
-    <p>Textures raccordables : bois, pierre, tissus, papiers, métaux, vitrail… Choisis une catégorie et clique sur une texture pour la télécharger en PNG.</p>
+    <p>Textures raccordables : bois, pierre, tissus, papiers, métaux, glace, lave, vitrail… Choisis une catégorie et clique sur une texture pour la télécharger en PNG.</p>
   </div>
   <nav class="apps" aria-label="Applications"><a href="index.html">Tartan</a><a href="dentelle.html">Dentelle</a><a href="texture.html" aria-current="page">Texture</a></nav>
 </header>
@@ -573,6 +573,78 @@ Object.assign(CATS,{
         const V=nz.vor(u*G,v*G,G),crack=(1-sstep(0,.04,V.f2-V.f1))*p.craquelures,sheen=.5+.5*nz.fbm(u*f3,v*f3,f3,f3,4),wr=nz.vn(u*f40,v*f40,f40,f40);
         put(o,idx,.35+.4*sheen+.12*(nz.h2(i,j)-.5)-.22*seam-.35*crack+.04*wr,1);o.H[idx]=.5-.3*crack-.1*seam+.05*wr;}}}},
 });
+/* ---------- Étape 3 : pierre, hiver et nature, décoratif, ciel étoilé ---------- */
+Object.assign(CATS,{
+  ardoise:{px(o){const{N,p,nz,F}=o,f3=F(3),f4=F(4),s2=F(2),s60=F(60),r6=F(6),roof=p.style==="toiture";
+    const C=3,Rr=2*Math.max(2,Math.round(p.rangees/2));
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
+      const low=nz.fbm(u*f4,v*f4,f4,f4,4),streak=nz.vn(u*s2,v*s60,s2,s60),rid=1-Math.abs(nz.fbm(u*r6,v*r6,r6,r6,4));
+      let val=.32+.18*low+.1*streak+.08*rid,h=.4*Math.floor(4*(.5+.5*nz.fbm(u*f3+9,v*f3+4,f3,f3,4)))/4+.08*streak;
+      if(roof){const row=Math.floor(v*Rr),lv=v*Rr-row,uu=u*C+((row&1)?.5:0),cf=Math.floor(uu),lu=uu-cf,col=nz.md(cf,C);
+        const d=Math.min(Math.min(lu,1-lu)/C,(1-lv)/Rr),gap=sstep(.002,.005,d);
+        val=(val+.12*(nz.h2(col,row)-.5))*(.72+.28*lv)*(.3+.7*gap);h=gap*(.3+.5*lv)+.05*streak;}
+      put(o,i,val,1);o.H[i]=h;}}}},
+  granit:{px(o){const{N,p,nz,F,sorted}=o,G=F(p.grain),g2=F(300),n=sorted.length,mid=sorted[Math.min(n-1,Math.floor(n/2))],ec=p.eclats;
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,V=nz.vor(u*G,v*G,G),t=nz.h2(V.id,5);
+      let c;if(t<ec*.5)c=sorted[0];else if(t<ec)c=sorted[Math.min(1,n-1)];else if(t>1-ec*.35)c=sorted[n-1];else c=mixC(mid,sorted[Math.max(0,Math.floor(n/2)-1)],nz.h2(V.id,9));
+      const fine=nz.vn(u*g2,v*g2,g2,g2);putRGB(o,i,c,.92+.08*fine+.06*(1-V.f1));o.H[i]=.03*fine;}}}},
+  terrazzo:{px(o){const{N,p,nz,F,cols,sorted}=o,G=F(p.eclats),G3=G*3,matrix=sorted[sorted.length-1],chips=sorted.length>1?cols.filter(c=>c!==matrix):cols,sp=p.espacement,g2=F(200);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
+      const V=nz.vor(u*G,v*G,G),big=V.f2-V.f1>sp&&nz.h2(V.id,3)<p.densite,bid=V.id,W=nz.vor(u*G3,v*G3,G3),small=W.f2-W.f1>sp*1.4&&nz.h2(W.id,7)<p.densite*.8;
+      let c=matrix.map(z=>z*(.95+.05*nz.vn(u*g2,v*g2,g2,g2)));
+      if(big)c=chips[Math.floor(nz.h2(bid,11)*chips.length)];else if(small)c=chips[Math.floor(nz.h2(W.id,13)*chips.length)];
+      putRGB(o,i,c,1);o.H[i]=big||small?.55:.5;}}}},
+  gravier:{px(o){const{N,p,nz,F,cols}=o,G=F(p.taille),m=F(40);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,V=nz.vor(u*G,v*G,G),q=V.f1/(V.f1+V.f2),s=sstep(.47,.4,q),dome=Math.max(0,1-q/.42);
+      const c=cols[Math.floor(nz.h2(V.id,7)*cols.length)],mott=nz.fbm(u*m,v*m,m,m,2);
+      putRGB(o,i,c,(.35+.65*s)*(.85+.25*Math.sqrt(dome))*(.92+.12*mott));o.H[i]=s*(.3+.7*Math.sqrt(dome));}}}},
+  neige:{px(o){const{N,p,nz,F}=o,f3=F(3),f8=F(8),ry=F(10),sp=F(400);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
+      const drift=nz.fbm(u*f3,v*f3,f3,f3,5),ph=fract(v*ry+1.2*nz.fbm(u*f3+5,v*f3+2,f3,f3,3)),rip=sstep(0,.8,ph)*(1-sstep(.8,1,ph))*p.vent;
+      const spark=sstep(.86,.97,nz.vn(u*sp,v*sp,sp,sp))*p.paillettes,h=.5+.3*drift+.2*rip+.05*nz.fbm(u*f8,v*f8,f8,f8,3);
+      put(o,i,.72+.18*drift+.08*rip+.25*spark,1);o.H[i]=h;}}}},
+  glace:{px(o){const{N,p,nz,F}=o,G=F(p.fissures),G3=G*3,f3=F(3),fr=F(160),b=F(60);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,V=nz.vor(u*G,v*G,G),crack=1-sstep(0,.03,V.f2-V.f1),W=nz.vor(u*G3,v*G3,G3),fine=(1-sstep(0,.02,W.f2-W.f1))*.5;
+      const depth=.5+.5*nz.fbm(u*f3,v*f3,f3,f3,5),frost=sstep(.3,.9,nz.fbm(u*fr,v*fr,fr,fr,2))*p.givre,bub=sstep(.9,.97,nz.vn(u*b,v*b,b,b))*.6;
+      put(o,i,.25+.35*depth+.45*Math.max(crack,fine)+.25*frost+bub,1);o.H[i]=.5-.3*crack-.1*fine+.05*frost;}}}},
+  liege:{px(o){const{N,p,nz,F}=o,G=F(p.granules),pr=F(150),l=F(3);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,V=nz.vor(u*G,v*G,G),edge=sstep(0,.08,V.f2-V.f1);
+      const pore=sstep(.6,.85,nz.vn(u*pr,v*pr,pr,pr))*p.pores,tone=.3+.45*nz.h2(V.id,3)+.1*nz.fbm(u*l,v*l,l,l,3);
+      put(o,i,tone*(.75+.25*edge)-.3*pore,1);o.H[i]=.4+.4*(1-V.f1)*edge-.3*pore;}}}},
+  lave:{px(o){const{N,p,nz,F}=o,G=F(p.fissures),f8=F(8),f30=F(30);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,V=nz.vor(u*G,v*G,G),e=V.f2-V.f1;
+      const glow=Math.exp(-e/(.03+.05*p.incandescence))*p.incandescence,crust=.08+.14*(.5+.5*nz.fbm(u*f30,v*f30,f30,f30,3))+.06*nz.fbm(u*f8,v*f8,f8,f8,3);
+      put(o,i,clamp(crust+glow*.95,0,1),1);o.H[i]=(1-glow)*(.5+.3*(1-V.f1))+.1*nz.fbm(u*f30+3,v*f30+5,f30,f30,2);}}}},
+  camouflage:{px(o){const{N,p,nz,F,sorted}=o,s=F(p.taille),P=Math.max(8,p.pixels|0),dig=p.style==="numerique",n=sorted.length;
+    for(let y=0;y<N;y++){const v0=(y+.5)/N;for(let x=0;x<N;x++){const u0=(x+.5)/N,i=y*N+x,u=dig?(Math.floor(u0*P)+.5)/P:u0,v=dig?(Math.floor(v0*P)+.5)/P:v0;
+      let c=sorted[Math.min(1,n-1)];
+      for(let k=0;k<n;k++){if(k===1)continue;const t=nz.fbm(u*s+k*7,v*s+k*13,s,s,dig?3:4);if(t>(k===0?.18:.12))c=sorted[k];}
+      putRGB(o,i,c,1);o.H[i]=0;}}}},
+  nidabeille:{px(o){const{N,p,nz,F,sorted}=o,n=Math.max(3,p.alveoles|0),rows=2*Math.max(1,Math.round(n/(.866*2))),Yp=rows*.866,w=p.paroi,wax=sorted[sorted.length-1],g=F(60);
+    for(let y=0;y<N;y++){const yy=(y+.5)/N*Yp,k0=Math.round(yy/.866);
+      for(let x=0;x<N;x++){const xx=(x+.5)/N*n,i=y*N+x;let f1=9,f2=9,id=0;
+        for(let k=k0-1;k<=k0+1;k++){const off=(nz.md(k,rows)&1)?.5:0,b=Math.round(xx-off);
+          for(let q=b-1;q<=b+1;q++){const dx=xx-(q+off),dy=yy-k*.866,d=Math.sqrt(dx*dx+dy*dy);if(d<f1){f2=f1;f1=d;id=nz.md(q,n)+nz.md(k,rows)*n;}else if(d<f2)f2=d;}}
+        // paroi de cire claire ; alvéole pleine (miel lumineux au centre) ou vide (plus sombre au fond)
+        const wall=1-sstep(w,w+.04,f2-f1),fill=nz.h2(id,3)<p.miel,tex=.5+.5*nz.vn(xx/n*g,yy/Yp*g,g,g);
+        const val=fill?.35+.4*Math.max(0,1-f1*1.8):.12+.4*f1;
+        put(o,i,mix(val,.9+.06*tex,wall),1);o.H[i]=.3+.7*wall+(fill?.1:-.2)*(1-wall)*(1-f1);}}}},
+  craquele:{px(o){const{N,p,nz,F}=o,G=F(p.fissures),G3=G*3,w=p.largeur,f20=F(20),g=F(120);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,V=nz.vor(u*G,v*G,G),e=V.f2-V.f1,crack=1-sstep(w*.5,w,e),lift=1-sstep(w,w*2.5,e);
+      const W=nz.vor(u*G3,v*G3,G3),c2=(1-sstep(w*.08,w*.25,W.f2-W.f1))*.3,paint=.78+.08*nz.fbm(u*f20,v*f20,f20,f20,3)+.04*nz.vn(u*g,v*g,g,g)-.12*lift;
+      const under=.12+.1*nz.fbm(u*f20+5,v*f20+3,f20,f20,3),k=Math.max(crack,c2);
+      put(o,i,mix(paint,under,k),1);o.H[i]=(1-k)*(.6+.2*lift);}}}},
+  ciel:{px(o){const{N,p,nz,F}=o,f2=F(2),f5=F(5);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,neb=Math.max(0,nz.fbm(u*f2,v*f2,f2,f2,6,.55)+.15*nz.fbm(u*f5,v*f5,f5,f5,4));
+      put(o,i,.04+.45*neb*p.nebuleuse,1);o.H[i]=0;}}},
+    post(ctx,o){const{N,p,R}=o,count=Math.round((150+900*p.etoiles)*o.J.scale*o.J.scale);ctx.setTransform(N,0,0,N,0,0);
+      for(let k=0;k<count;k++){const x=R(),y=R(),big=R()<.04,r=(big?.004+.004*R():.0008+.0016*R())/o.J.scale,warm=R(),col=warm<.15?"255,214,170":warm<.3?"190,215,255":"255,255,255",a=.5+.5*R();
+        for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){const X=x+ox,Y=y+oy,rr=r*6;if(X<-rr||X>1+rr||Y<-rr||Y>1+rr)continue;
+          if(big){const g=ctx.createRadialGradient(X,Y,0,X,Y,r*5);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(.25,`rgba(${col},${a*.35})`);g.addColorStop(1,`rgba(${col},0)`);
+            ctx.fillStyle=g;ctx.fillRect(X-r*5,Y-r*5,r*10,r*10);ctx.fillStyle=`rgba(${col},${a*.6})`;ctx.fillRect(X-r*4,Y-r*.12,r*8,r*.24);ctx.fillRect(X-r*.12,Y-r*4,r*.24,r*8);}
+          ctx.fillStyle=`rgba(${col},${a})`;ctx.beginPath();ctx.arc(X,Y,big?r*.6:r,0,TAU);ctx.fill();}}
+      ctx.setTransform(1,0,0,1,0,0);}},
+});
 const LIGHTS={hg:[-.7071,-.7071],h:[0,-1],hd:[.7071,-.7071]};
 // Relief : éclaire la carte de hauteur (voisins pris en boucle → reste raccordable)
 function shadeHeight(col,H,N,rel,light){
@@ -656,6 +728,30 @@ const META={
     pals:[P("Acier",["#3a3e44","#6a7078","#9aa0a8","#d0d4d8"]),P("Aluminium",["#6a6e72","#9a9ea2","#c4c8cc","#eceef0"]),P("Noir",["#1a1a1c","#2e2e32","#46464a","#6a6a70"])]},
   or:{name:"Feuille d'or",params:[{k:"feuilles",l:"Feuilles par côté",min:2,max:8,step:1,r:[3,6]},{k:"craquelures",l:"Craquelures",min:0,max:1,step:.05,r:[.2,.8]}],
     pals:[P("Or jaune",["#5a3e0a","#a07820","#d8b048","#f8e8a0"]),P("Or rose",["#5a2a1e","#a0604a","#d8987a","#f4d0b8"]),P("Argent",["#4a4c50","#8a8e94","#c8ccd2","#f0f2f4"]),P("Cuivre",["#4a2010","#8a4a24","#c07a44","#e8a878"])]},
+  ardoise:{name:"Ardoise",params:[{k:"style",l:"Aspect",opts:[["brute","Brute (feuilletée)"],["toiture","Tuiles de toiture"]]},{k:"rangees",l:"Rangées (toiture)",min:4,max:16,step:2,r:[6,12]}],
+    pals:[P("Bleu-gris",["#1c2228","#2e3842","#46525e","#66727e"]),P("Noire",["#121314","#1e2022","#2e3134","#44484c"]),P("Verte",["#1a221e","#2a3830","#3e5046","#5a6c62"]),P("Violine",["#221a22","#362a36","#4c3e4c","#665866"])]},
+  granit:{name:"Granit",params:[{k:"grain",l:"Finesse du grain",min:30,max:140,step:5,r:[50,110]},{k:"eclats",l:"Éclats contrastés",min:.05,max:.5,step:.05,r:[.15,.4]}],
+    pals:[P("Gris moucheté",["#141414","#3a3a3a","#8a8784","#b8b4ae","#e4e0da"]),P("Rose",["#1a1414","#5a3a36","#a8746a","#cc9a8e","#ecd8d0"]),P("Noir",["#0a0a0a","#1c1c1c","#2e2e2e","#6a6a6a","#bdbdbd"]),P("Vert",["#0e1410","#24322a","#4a6252","#7e9484","#d4dcd4"])]},
+  terrazzo:{name:"Terrazzo",params:[{k:"eclats",l:"Taille des éclats",min:3,max:14,step:1,r:[4,9]},{k:"densite",l:"Densité",min:.2,max:1,step:.05,r:[.5,.95]},{k:"espacement",l:"Espacement",min:.05,max:.4,step:.01,r:[.08,.25]}],
+    pals:[P("Classique",["#2a2a2a","#8a8a86","#c46a4a","#e8c08a","#f2efe8"]),P("Pastel",["#e8a0b0","#a0c4e8","#f0d890","#a8d8b0","#f6f2ec"]),P("Sombre",["#e0dcd4","#b0aaa0","#c9a227","#5a5650","#2a2826"]),P("Vert d'eau",["#2a5a4a","#6aa48a","#d4b48a","#e6e0d4","#f4f2ee"])],note:"la plus claire : le fond (ciment)"},
+  gravier:{name:"Gravier",params:[{k:"taille",l:"Cailloux par côté",min:10,max:40,step:1,r:[14,30]}],
+    pals:[P("Rivière",["#5a5650","#8a8478","#b4aca0","#d6cec2","#6e5a46"]),P("Gris",["#3a3a3c","#5e5e60","#86868a","#aeaeb2","#d0d0d4"]),P("Roux",["#5a3a24","#8a5a3a","#b48058","#d4a87e","#e8d0b0"]),P("Blanc",["#9a968e","#bcb8b0","#d8d4cc","#ece8e2","#f8f6f2"])]},
+  neige:{name:"Neige",params:[{k:"vent",l:"Ondulations du vent",min:0,max:1,step:.05,r:[0,.7]},{k:"paillettes",l:"Scintillement",min:0,max:1,step:.05,r:[.3,1]}],
+    pals:[P("Poudreuse",["#8ea4c0","#bccce0","#dee8f2","#ffffff"]),P("Crépuscule",["#6a6a9a","#a4a0c8","#d4cce4","#fbf6ff"]),P("Grise",["#8a9098","#b4bac0","#d8dce0","#f6f7f8"])]},
+  glace:{name:"Glace",params:[{k:"fissures",l:"Plaques par côté",min:2,max:10,step:1,r:[2,6]},{k:"givre",l:"Givre",min:0,max:1,step:.05,r:[.2,.8]}],
+    pals:[P("Glacier",["#0a3a5a","#2a7aa0","#7ac0dc","#e6f6fc"]),P("Lac gelé",["#0e2430","#24506a","#5a8ea8","#d0e8f0"]),P("Turquoise",["#06404a","#1a8a94","#6ad0d4","#e4fafa"])]},
+  liege:{name:"Liège",params:[{k:"granules",l:"Finesse des granulés",min:20,max:100,step:5,r:[35,80]},{k:"pores",l:"Pores",min:0,max:1,step:.05,r:[.2,.7]}],
+    pals:[P("Naturel",["#4a2c16","#8a5a32","#b88454","#d8ac7c"]),P("Clair",["#7a5a3a","#a8845e","#ccaa82","#e6cca6"]),P("Brûlé",["#1e120a","#3e2614","#64401e","#8a5e30"])]},
+  lave:{name:"Lave",params:[{k:"fissures",l:"Plaques par côté",min:3,max:14,step:1,r:[4,9]},{k:"incandescence",l:"Incandescence",min:.2,max:1,step:.05,r:[.5,1]}],
+    pals:[P("Volcan",["#0a0806","#2a1a14","#a8200c","#f0601a","#ffd23a"]),P("Refroidie",["#0c0b0a","#24201c","#5a2a18","#a8461e","#e8823a"]),P("Bleue",["#06080c","#141c2a","#1a4aa8","#3aa0f0","#bff0ff"])]},
+  camouflage:{name:"Camouflage",params:[{k:"style",l:"Style",opts:[["taches","Taches"],["numerique","Numérique (pixels)"]]},{k:"taille",l:"Taille des taches",min:2,max:8,step:1,r:[2,5]},{k:"pixels",l:"Pixels par côté (numérique)",min:24,max:160,step:8,r:[48,120]}],
+    pals:[P("Forêt",["#1e1a12","#3a4a24","#5e6a34","#8a7a4a"]),P("Désert",["#5a4630","#a88a5e","#cbb48a","#e4d4b2"]),P("Urbain",["#2a2a2c","#5e5e62","#9a9a9e","#d0d0d2"]),P("Neige",["#4a4e56","#9aa0a8","#d4d8dc","#f6f8fa"]),P("Rose",["#5a1e3a","#a84a7a","#e08ab0","#f8d0e2"])]},
+  nidabeille:{name:"Nid d'abeille",params:[{k:"alveoles",l:"Alvéoles par côté",min:4,max:20,step:1,r:[6,14]},{k:"paroi",l:"Épaisseur des parois",min:.04,max:.2,step:.01,r:[.06,.14]},{k:"miel",l:"Alvéoles pleines",min:0,max:1,step:.05,r:[.3,.9]}],
+    pals:[P("Miel",["#3a1a04","#8a4a0a","#d08a1a","#f4c24a","#fbe6a8"]),P("Cire claire",["#5a4420","#a8823a","#e0bc6a","#f4dca0","#fdf4dc"]),P("Géométrique",["#101418","#26323e","#4a6070","#a0b4c0","#e8eef2"])]},
+  craquele:{name:"Peinture craquelée",params:[{k:"fissures",l:"Écailles par côté",min:3,max:16,step:1,r:[5,11]},{k:"largeur",l:"Largeur des fissures",min:.02,max:.12,step:.005,r:[.03,.08]}],
+    pals:[P("Blanc sur bois",["#3a2414","#6a4a2e","#d8d0c0","#f2ece0"]),P("Bleu ancien",["#2a1e14","#5a4636","#5a7a94","#9ab4c8"]),P("Vert d'eau",["#2a2a24","#4e4a3e","#7aa494","#b8d8cc"]),P("Rouge grange",["#2a1a12","#4a3a2e","#8a2a1e","#b84a32"])]},
+  ciel:{name:"Ciel étoilé",params:[{k:"etoiles",l:"Étoiles",min:0,max:1,step:.05,r:[.3,1]},{k:"nebuleuse",l:"Nébuleuse",min:0,max:1,step:.05,r:[.2,1]}],
+    pals:[P("Nuit",["#02040c","#0a1430","#1e3a6e","#4a6aa8"]),P("Violette",["#06020e","#1e0a3a","#4a1e6e","#8a4aa8"]),P("Aurore",["#020a0a","#063a34","#1a8a6a","#7ad0a0"]),P("Noir profond",["#000000","#06060a","#14141e","#2a2a3a"])]},
   bois:{name:"Bois",params:[{k:"lames",l:"Lames par tuile",min:1,max:10,step:1,r:[2,6]},{k:"veinage",l:"Densité du veinage",min:3,max:30,step:1,r:[5,16]},{k:"noeuds",l:"Nœuds",min:0,max:5,step:1,r:[0,3]}],
     pals:[P("Chêne",["#5a3a1e","#8a5a2b","#b9874d","#d8b07a"]),P("Noyer",["#2e1c12","#4a2e1c","#6e4429","#8c5a37"]),P("Pin",["#8a5a2c","#c48a4a","#e0b47c","#f0d2a0"]),P("Érable",["#9c6b3a","#c9965e","#e5c18f","#f3dcb4"]),P("Acajou",["#3d1410","#6a2418","#93402a","#b9643e"]),P("Bois grisé",["#4b4a46","#77746c","#a29d92","#c9c3b6"])]},
   parquet:{name:"Parquet",params:[{k:"style",l:"Pose",opts:[["vannerie","Vannerie"],["batons","À l'anglaise"]]},{k:"cellules",l:"Taille du motif",min:2,max:8,step:1,r:[2,5]},{k:"veinage",l:"Densité du veinage",min:3,max:30,step:1,r:[6,18]}],
@@ -704,10 +800,11 @@ const META={
     pals:[P("Lagon",["#043a5a","#0a6a8a","#1aa0b0","#8ae0e0","#ffffff"]),P("Piscine",["#0a4a8a","#1a7ac0","#4ab0e0","#bde8f8","#ffffff"]),P("Océan",["#021a30","#06304e","#0e4a6e","#4a88a8","#c8e8f0"]),P("Rivière",["#10241c","#1e3a2e","#3a5a44","#7a9a7a","#d0e0c8"])]},
 };
 const FAMILIES=[["Bois et nature",["bois","parquet","ecorce","sable","galets","terre"]],["Végétal",["pelouse","feuilles","mousse"]],
-  ["Pierre et construction",["brique","paves","carrelage","marbre","beton"]],["Tissus et matières",["lin","jean","tricot","cuir","jute","tweed","velours","feutre","soie","canevas"]],
+  ["Pierre et construction",["brique","paves","carrelage","marbre","beton","ardoise","granit","terrazzo","gravier"]],["Tissus et matières",["lin","jean","tricot","cuir","jute","tweed","velours","feutre","soie","canevas"]],
   ["Papiers",["ancien","parchemin","papiersoie","kraft","washi","froisse","aquarelle","carton","papiermarbre"]],
   ["Métaux",["brosse","martele","rouille","vertdegris","larmee","or"]],
-  ["Décoratif",["vitrail","mosaique","ecailles"]],["Ciel et eau",["nuages","eau"]]];
+  ["Décoratif",["vitrail","mosaique","ecailles","camouflage","nidabeille","craquele"]],
+  ["Hiver et nature",["neige","glace","liege","lave"]],["Ciel et eau",["nuages","eau","ciel"]]];
 const SCALES=[.5,.75,1,1.25,1.5,1.75,2];
 
 /* ---------- État ---------- */
