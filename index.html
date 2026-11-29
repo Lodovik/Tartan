@@ -56,7 +56,7 @@ select{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--line);border-r
 .seg button{flex:1 1 auto;border:0;background:transparent;border-radius:6px;padding:6px 8px;cursor:pointer;font-size:13px;color:var(--muted)}
 .seg.types{display:grid;grid-template-columns:repeat(3,1fr)}
 .seg.types button{padding:7px 2px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.seg.types button[data-v="mix"]{grid-column:1/-1}
+.seg.types button[data-v="mix"]{grid-column:span 2}
 [hidden]{display:none!important}
 .seg button[aria-pressed="true"]{background:var(--panel);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:600}
 
@@ -132,6 +132,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
         <button type="button" data-v="chevrons" title="Sergé qui change de sens (tweed)">Chevrons</button>
         <button type="button" data-v="damier" title="Carrés alternés">Damier</button>
         <button type="button" data-v="harlequin" title="Losanges (arlequin), avec ou sans lignes croisées">Harlequin</button>
+        <button type="button" data-v="polka" title="Pois : grille, quinconce, multicolores, deux tailles ou confettis">Polka dot</button>
         <button type="button" data-v="mix" title="Tous les types mélangés">Mélange</button>
       </div>
     </section>
@@ -176,7 +177,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
         <div class="seg" data-key="weave"><button type="button" data-v="twill" title="Sergé 2/2, le tissage traditionnel du tartan (diagonales)">Sergé</button><button type="button" data-v="plain" title="Toile 1/1, plus uni">Toile</button></div></div>
       <div class="field"><div class="lbl">Texture</div>
         <div class="seg" data-key="texture"><button type="button" data-v="none">Aucune</button><button type="button" data-v="light">Légère</button><button type="button" data-v="strong">Marquée</button></div></div>
-      <div class="field" data-hide="harlequin"><div class="lbl"><span>Grosseur des fils</span><span id="pptOut"></span></div>
+      <div class="field" data-hide="harlequin polka"><div class="lbl"><span>Grosseur des fils</span><span id="pptOut"></span></div>
         <input type="range" id="ppt" min="2" max="8" step="0.5" aria-label="Grosseur des fils">
         <div class="scale"><span>Fins</span><span>Épais</span></div></div>
     </section>
@@ -269,7 +270,7 @@ const state=Object.assign({},DEFAULTS);
 try{const s=JSON.parse(localStorage.getItem("tartan-settings")||"null");
   if(s&&typeof s==="object"){for(const k in DEFAULTS)if(k in s&&typeof s[k]===typeof DEFAULTS[k])state[k]=s[k];
     if(![500,1000,2000,3000,4000].includes(state.size))state.size=DEFAULTS.size;
-    if(!["tartan","madras","vichy","bucheron","pdp","pdg","fenetre","tattersall","rayures","chevrons","damier","harlequin","mix"].includes(state.type))state.type="tartan";
+    if(!["tartan","madras","vichy","bucheron","pdp","pdg","fenetre","tattersall","rayures","chevrons","damier","harlequin","polka","mix"].includes(state.type))state.type="tartan";
     if(!Array.isArray(state.palette)||state.palette.length<2||!state.palette.every(c=>/^#[0-9a-f]{6}$/i.test(c)))state.palette=DEFAULTS.palette.slice();}}catch(e){}
 function save(){try{localStorage.setItem("tartan-settings",JSON.stringify(state));}catch(e){}}
 
@@ -327,7 +328,8 @@ function makeTartan(r,madras){
 
 /* Autres types de motifs : séquences de fils fixes (total multiple de 4 → raccord parfait) */
 const TYPES={tartan:"Tartan",madras:"Madras",vichy:"Vichy",bucheron:"Bûcheron",pdp:"Pied-de-poule",pdg:"Prince-de-Galles",
-  fenetre:"Fenêtre",tattersall:"Tattersall",rayures:"Rayures",chevrons:"Chevrons",damier:"Damier",harlequin:"Harlequin"};
+  fenetre:"Fenêtre",tattersall:"Tattersall",rayures:"Rayures",chevrons:"Chevrons",damier:"Damier",harlequin:"Harlequin",polka:"Polka dot"};
+const DOT_STYLES={grille:"grille",quinconce:"quinconce",multi:"multicolore",mixte:"deux tailles",confetti:"confettis"};
 const PDP_PHASE=0;
 const lum=h=>{const c=hexToRgb(h);return .2126*c[0]+.7152*c[1]+.0722*c[2];};
 // rôles des couleurs : [foncée, claire, autres…] (indices de la palette)
@@ -375,6 +377,28 @@ const GEN={
     const[scheme,C]=pick(r,opts);
     return{kind:"harlequin",ci:ro,nx,ny,scheme,C,lines:pick(r,["none","none","outline","argyle","argyle"]),
       lineIdx:ro.length>C?C:0,lw:pick(r,[1.5,2,3]),dashed:r()<0.4,repeats:1};},
+  // Pois : positions en coordonnées de tuile [0,1) ; dessin avec repli sur les bords → raccord parfait
+  polka:(r,ro)=>{
+    const style=pick(r,["grille","quinconce","quinconce","multi","mixte","confetti"]);
+    const bg=r()<0.6?1:0,main=1-bg,others=ro.map((_,i)=>i).filter(i=>i>1);
+    const n=pick(r,[4,6,6,8,8,10,12,16,20]),dots=[];
+    if(style==="confetti"){
+      const cols=[main,...others],rmax=pick(r,[0.03,0.045,0.06,0.08]),rmin=rmax*pick(r,[0.35,0.5,0.7,1]);
+      const target=Math.round(randInt(r,25,60)*Math.pow(0.06/rmax,2)),wd=(a,b)=>{const d=Math.abs(a-b);return Math.min(d,1-d);};
+      for(let t=0;t<6000&&dots.length<target;t++){
+        const x=r(),y=r(),rad=rmin+r()*(rmax-rmin);
+        if(dots.every(o=>Math.hypot(wd(x,o.x),wd(y,o.y))>rad+o.r+rmax*0.4))dots.push({x,y,r:rad,c:pick(r,cols)});
+      }
+    }else{
+      const stag=style!=="grille",rr=(style==="mixte"?0.18+r()*0.12:0.16+r()*0.2)/n;
+      const cols=style==="multi"&&others.length?[main,...others].slice(0,n%3===0?3:2):[main];
+      for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+        const off=stag&&style!=="mixte"&&(j&1)?0.5:0;
+        dots.push({x:(i+0.5+off)/n,y:(j+0.5)/n,r:rr,c:cols[(i+j)%cols.length]});
+        if(style==="mixte")dots.push({x:i/n,y:j/n,r:rr*(0.3+r()*0.1),c:others.length?others[0]:main});
+      }
+    }
+    return{kind:"dots",ci:ro,bg,dots,style,n,repeats:1};},
 };
 const ALL_TYPES=Object.keys(TYPES);
 function makeSpec(seed){
@@ -404,7 +428,7 @@ function mutate(spec,seed){
   return v;
 }
 function finalize(spec){
-  if(spec.kind==="harlequin")return;
+  if(spec.kind==="harlequin"||spec.kind==="dots")return;
   if(spec.kind==="fixed"){
     const sum=s=>s.counts.reduce((a,b)=>a+b,0);
     let T=sum(spec.warp),m=1;while((T*m)%4)m++;
@@ -459,8 +483,29 @@ function paintHarlequin(canvas,spec,N){
   }
   ctx.putImageData(img,0,0);
 }
+function paintDots(canvas,spec,N){
+  canvas.width=N;canvas.height=N;
+  const ctx=canvas.getContext("2d"),img=ctx.createImageData(N,N),d=img.data;
+  const pal=spec.ci.map(i=>hexToRgb(state.palette[i])),bg=pal[spec.bg];
+  const tex={none:0,light:0.55,strong:1}[state.texture]||0,noise=tex*0.07,shade=tex*0.12;
+  for(let p=0;p<d.length;p+=4){d[p]=bg[0];d[p+1]=bg[1];d[p+2]=bg[2];d[p+3]=255;}
+  for(const o of spec.dots){
+    const cx=o.x*N,cy=o.y*N,R=o.r*N,c=pal[o.c];
+    const x0=Math.floor(cx-R-1),x1=Math.ceil(cx+R+1),y0=Math.floor(cy-R-1),y1=Math.ceil(cy+R+1);
+    for(let y=y0;y<=y1;y++){const yy=((y%N)+N)%N,dy=y+0.5-cy;
+      for(let x=x0;x<=x1;x++){
+        const dx=x+0.5-cx,dist=Math.hypot(dx,dy),cov=Math.min(1,R-dist+0.5);
+        if(cov<=0)continue;
+        const s=1-shade*(dx+dy)/(2*R+1),p=(yy*N+((x%N)+N)%N)*4;
+        d[p]+=(c[0]*s-d[p])*cov;d[p+1]+=(c[1]*s-d[p+1])*cov;d[p+2]+=(c[2]*s-d[p+2])*cov;
+      }}
+  }
+  if(noise)for(let y=0,p=0;y<N;y++)for(let x=0;x<N;x++,p+=4){const s=1+(hash(x,y)-0.5)*noise;d[p]*=s;d[p+1]*=s;d[p+2]*=s;}
+  ctx.putImageData(img,0,0);
+}
 function paint(canvas,spec,N){
   if(spec.kind==="harlequin")return paintHarlequin(canvas,spec,N);
+  if(spec.kind==="dots")return paintDots(canvas,spec,N);
   canvas.width=N;canvas.height=N;
   const ctx=canvas.getContext("2d");
   const img=ctx.createImageData(N,N),d=img.data;
@@ -586,6 +631,10 @@ function makeCard(spec){
       const used=[...Array(spec.C).keys()];if(spec.lines!=="none"&&!used.includes(spec.lineIdx))used.push(spec.lineIdx);
       el.querySelector(".sett").innerHTML=used.map(o=>`<span class="chip"><i style="background:${state.palette[spec.ci[o]]}"></i></span>`).join("");
       el.querySelector(".tags").textContent=`Harlequin · ${spec.nx} × ${spec.ny} losanges`;
+    }else if(spec.kind==="dots"){
+      const used=[spec.bg,...new Set(spec.dots.map(o=>o.c))];
+      el.querySelector(".sett").innerHTML=used.map(o=>`<span class="chip"><i style="background:${state.palette[spec.ci[o]]}"></i></span>`).join("");
+      el.querySelector(".tags").textContent=`Polka dot · ${DOT_STYLES[spec.style]}`;
     }else{
       const shown=spec.weave==="warp"?[spec.warp]:spec.weave==="weft"?[spec.weft]:[spec.warp,spec.weft];
       const used=[...new Set(shown.filter(Boolean).flatMap(s=>s.order))];
