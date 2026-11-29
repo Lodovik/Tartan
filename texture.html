@@ -101,8 +101,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .lockbar{border:1px solid var(--accent);gap:10px}
 .lockbar canvas{width:44px;height:44px;border-radius:6px}
 .lockbar .check{margin:0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
-@media (max-width:480px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+@media (max-width:560px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}.icon{width:27px;height:27px}.icon svg{width:14px;height:14px}.acts{gap:3px}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0}
 .card.locked,.card.shared{outline:2px solid var(--accent)}
 .thumb{position:relative;display:block;width:100%;aspect-ratio:1;padding:0;border:0;cursor:pointer;background:var(--chip)}
@@ -115,7 +115,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .sett i{flex:1;height:10px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)}
 .meta-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .tags{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 100%}
-.acts{display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap}
+.acts{display:flex;gap:4px;flex:1 1 100%;flex-wrap:wrap}
 .icon{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);background:var(--bg);border-radius:7px;cursor:pointer;padding:0;color:var(--muted)}
 .icon:hover{color:var(--text);border-color:var(--muted)}
 .icon svg{width:16px;height:16px}
@@ -129,6 +129,10 @@ dialog::backdrop{background:rgba(10,8,5,.6)}
 .dlg-head .seg{flex:0 0 auto}
 .mosaic-view{position:relative;height:min(72vh,760px);background-repeat:repeat}
 #seamLayer{position:absolute;inset:0;pointer-events:none;display:none}
+.scr-scale{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.scr-scale input{width:140px}
+.btn.mini{padding:4px 8px;font-size:12px}
+#scrKOut{font-size:13px;min-width:44px}
 .scr-stage{display:grid;place-items:center;gap:8px;padding:16px;min-height:240px;background:repeating-conic-gradient(#2a2622 0 25%,#221f1b 0 50%) 0 0/20px 20px}
 .scr-stage img{max-width:100%;max-height:calc(100vh - 190px);display:block;box-shadow:0 6px 30px rgba(0,0,0,.5);border-radius:4px}
 .scr-stage img.busy{opacity:.35;filter:blur(2px);transition:.2s}
@@ -259,7 +263,14 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
   <div class="dlg-head">
     <strong id="scrTitle">Plein écran</strong>
     <select id="scrFmt" aria-label="Format d'écran" style="flex:0 1 auto;width:auto"></select>
-    <label class="vary" title="Nombre de motifs à l'écran : plus la densité est forte, plus les motifs sont petits">Densité <select id="scrK" style="width:auto;flex:0 0 auto"><option value="auto">Auto</option><option value="1">× 1</option><option value="1.5">× 1,5</option><option value="2">× 2</option><option value="3">× 3</option><option value="4">× 4</option></select></label>
+    <div class="scr-scale" title="Échelle du rendu : taille des motifs à l'écran">
+      <span class="hint" style="margin:0">Motifs grands</span>
+      <input type="range" id="scrK" min="0.5" max="8" step="0.25" aria-label="Échelle des motifs">
+      <span class="hint" style="margin:0">petits</span>
+      <b id="scrKOut"></b>
+      <button class="btn mini" id="scrAuto" type="button" title="Échelle choisie selon la taille de l'écran">Auto</button>
+      <button class="btn mini" id="scrTile" type="button" title="Mêmes tailles de motifs que l'image téléchargée à la taille choisie à gauche">Comme la tuile</button>
+    </div>
     <button class="btn" id="scrRegen" type="button" title="Nouveau tirage au hasard, mêmes réglages et couleurs">↻ Regénérer</button>
     <button class="btn" id="scrFav" type="button">☆ Favori</button>
     <button class="btn acc" id="scrDl" type="button">Télécharger PNG</button>
@@ -1329,7 +1340,7 @@ dlg.addEventListener("close",()=>{if(mosaicUrl){URL.revokeObjectURL(mosaicUrl);m
 const ZOOM={bois:{lames:1,noeuds:[2,20]},parquet:{cellules:1},brique:{colonnes:1,rangees:1,joint:-1},carrelage:{carreaux:1,joint:-1},marbre:{veines:1},
   lin:{fils:1},jean:{fils:1},tricot:{mailles:1},mosaique:{tesselles:1},ecailles:{ecailles:1},jute:{fils:1},tweed:{fils:1},velours:{cotes:1},canevas:{fils:1},
   carton:{cannelures:1},papiermarbre:{bandes:1,peigne:1},larmee:{motifs:1},or:{feuilles:1},ardoise:{rangees:1},camouflage:{pixels:1},nidabeille:{alveoles:1},
-  degrade:{taches:[2,24],ondulation:-1},flux:{lignes:[2,12000]},vagues:{bandes:1,frequence:1},plasma:{frequence:1},bokeh:{nombre:[2,1500]},neon:{traits:[2,300]},
+  degrade:{taches:[2,40],ondulation:-1},flux:{lignes:[2,12000]},vagues:{bandes:1,frequence:1},plasma:{frequence:1},bokeh:{nombre:[2,1500]},neon:{traits:[2,300]},
   aquarelleabs:{taches:[2,60]},lowpoly:{facettes:1},truchet:{cases:1},labyrinthe:{cases:1},cubes:{cubes:1},artdeco:{ecailles:1},memphis:{formes:[2,900]},etoiles:{motifs:1},opart:{frequence:1}};
 function zoomJ(J,k){const z=ZOOM[J.cat]||{},p=Object.assign({},J.p);
   for(const key in z){if(!(key in p))continue;const r=z[key],v=+p[key];
@@ -1344,20 +1355,27 @@ function myScreen(){const d=window.devicePixelRatio||1;let w=Math.round(screen.w
 (()=>{const[w,h]=myScreen();$("#scrFmt").innerHTML=`<option value="auto">Mon écran · ${w} × ${h}</option>`+SCREENS.map(([g,l])=>`<optgroup label="${g}">${l.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</optgroup>`).join("");})();
 const scrDlg=$("#screenDlg");let scrJ=null,scrBlob=null,scrUrl=null,scrTok=0,scrSize=[0,0];
 function scrDims(){const v=$("#scrFmt").value;return v==="auto"?myScreen():v.split("x").map(Number);}
-function scrDensity(W,H){const v=$("#scrK").value;return v==="auto"?Math.min(4,Math.max(1,Math.round(Math.max(W,H)/1300*2)/2)):+v;}
+let scrAuto=true;
+const autoK=(W,H)=>Math.min(4,Math.max(1,Math.round(Math.max(W,H)/1300*2)/2));
+function scrDensity(W,H){if(scrAuto){$("#scrK").value=autoK(W,H);}const k=+$("#scrK").value;$("#scrKOut").textContent="× "+String(k).replace(".",",");
+  $("#scrAuto").setAttribute("aria-pressed",String(scrAuto));return k;}
 function openScreen(J){scrJ=JSON.parse(JSON.stringify(J));$("#scrTitle").textContent="Plein écran · "+META[J.cat].name;if(!scrDlg.open)scrDlg.showModal();genScreen();}
 function genScreen(){
   const[W,H]=scrDims(),k=scrDensity(W,H),t=++scrTok,t0=performance.now();scrSize=[W,H];
   $("#scrImg").classList.add("busy");for(const id of["scrDl","scrRegen","scrFav"])$("#"+id).disabled=true;
-  $("#scrStatus").textContent=`Génération de l'écran ${W} × ${H} (densité × ${String(k).replace(".",",")})… cela peut prendre quelques secondes.`;
+  $("#scrStatus").textContent=`Génération de l'écran ${W} × ${H} (échelle × ${String(k).replace(".",",")})… cela peut prendre quelques secondes.`;
   $("#scrFav").textContent=isFav(scrJ)?"★ Favori":"☆ Favori";
   job(zoomJ(scrJ,k),0,"screen",W,H).then(r=>{if(t!==scrTok)return;scrBlob=r.blob;if(scrUrl)URL.revokeObjectURL(scrUrl);scrUrl=URL.createObjectURL(r.blob);
     $("#scrImg").src=scrUrl;$("#scrImg").classList.remove("busy");for(const id of["scrDl","scrRegen","scrFav"])$("#"+id).disabled=false;
-    $("#scrStatus").textContent=`${W} × ${H} px · généré en ${((performance.now()-t0)/1000).toFixed(1).replace(".",",")} s · aucune répétition visible`;})
+    $("#scrStatus").textContent=`${W} × ${H} px · échelle × ${String(k).replace(".",",")} · généré en ${((performance.now()-t0)/1000).toFixed(1).replace(".",",")} s · aucune répétition visible`;})
   .catch(()=>{if(t===scrTok)$("#scrStatus").textContent="Échec de la génération : essaie un format plus petit.";});
 }
 $("#scrFmt").addEventListener("change",genScreen);
+$("#scrK").addEventListener("input",()=>{scrAuto=false;$("#scrKOut").textContent="× "+String(+$("#scrK").value).replace(".",",");$("#scrAuto").setAttribute("aria-pressed","false");});
 $("#scrK").addEventListener("change",genScreen);
+$("#scrAuto").addEventListener("click",()=>{scrAuto=true;genScreen();});
+// « Comme la tuile » : mêmes tailles de motifs (en pixels) que la tuile téléchargée à la taille du panneau
+$("#scrTile").addEventListener("click",()=>{const[W,H]=scrDims();scrAuto=false;$("#scrK").value=Math.min(8,Math.max(.5,Math.round(Math.max(W,H)/state.size*4)/4));genScreen();});
 $("#scrRegen").addEventListener("click",()=>{scrJ.seed=newSeed();genScreen();});
 $("#scrFav").addEventListener("click",()=>{toggleFav(scrJ);$("#scrFav").textContent=isFav(scrJ)?"★ Favori":"☆ Favori";});
 $("#scrDl").addEventListener("click",()=>{if(scrBlob)saveBlob(scrBlob,`texture-${scrJ.cat}-${(scrJ.seed>>>0).toString(36)}-ecran-${scrSize[0]}x${scrSize[1]}.png`);});
