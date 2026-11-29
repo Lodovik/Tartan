@@ -115,7 +115,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .sett i{flex:1;height:10px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)}
 .meta-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .tags{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 100%}
-.acts{display:flex;gap:4px;flex-shrink:0}
+.acts{display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap}
 .icon{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);background:var(--bg);border-radius:7px;cursor:pointer;padding:0;color:var(--muted)}
 .icon:hover{color:var(--text);border-color:var(--muted)}
 .icon svg{width:16px;height:16px}
@@ -129,6 +129,10 @@ dialog::backdrop{background:rgba(10,8,5,.6)}
 .dlg-head .seg{flex:0 0 auto}
 .mosaic-view{position:relative;height:min(72vh,760px);background-repeat:repeat}
 #seamLayer{position:absolute;inset:0;pointer-events:none;display:none}
+.scr-stage{display:grid;place-items:center;gap:8px;padding:16px;min-height:240px;background:repeating-conic-gradient(#2a2622 0 25%,#221f1b 0 50%) 0 0/20px 20px}
+.scr-stage img{max-width:100%;max-height:calc(100vh - 190px);display:block;box-shadow:0 6px 30px rgba(0,0,0,.5);border-radius:4px}
+.scr-stage img.busy{opacity:.35;filter:blur(2px);transition:.2s}
+#scrStatus{margin:0;color:#e8e2d6}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1f1c18;color:#fff;padding:9px 14px;border-radius:9px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:40}
 .toast.on{opacity:.95}
 footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px}
@@ -251,6 +255,18 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
   </div>
   <div class="mosaic-view" id="mosaicView"><div id="seamLayer"></div></div>
 </dialog>
+<dialog id="screenDlg" aria-label="Plein écran">
+  <div class="dlg-head">
+    <strong id="scrTitle">Plein écran</strong>
+    <select id="scrFmt" aria-label="Format d'écran" style="flex:0 1 auto;width:auto"></select>
+    <label class="vary" title="Nombre de motifs à l'écran : plus la densité est forte, plus les motifs sont petits">Densité <select id="scrK" style="width:auto;flex:0 0 auto"><option value="auto">Auto</option><option value="1">× 1</option><option value="1.5">× 1,5</option><option value="2">× 2</option><option value="3">× 3</option><option value="4">× 4</option></select></label>
+    <button class="btn" id="scrRegen" type="button" title="Nouveau tirage au hasard, mêmes réglages et couleurs">↻ Regénérer</button>
+    <button class="btn" id="scrFav" type="button">☆ Favori</button>
+    <button class="btn acc" id="scrDl" type="button">Télécharger PNG</button>
+    <button class="btn" id="scrClose" type="button">Fermer</button>
+  </div>
+  <div class="scr-stage"><p id="scrStatus" class="hint"></p><img id="scrImg" alt="Texture plein écran"></div>
+</dialog>
 <div class="toast" id="toast"></div>
 
 <script type="text/plain" id="engine">
@@ -323,7 +339,7 @@ const CATS={
           const d=Math.sqrt(dx*dx+dy*dy),w=Math.exp(-(d*d)/(kr*kr*10));t=t*(1-w)+(d/kr*1.4+rw.off)*w;dark=Math.max(dark,Math.exp(-(d*d)/(kr*kr*.5)));}
         const g=Math.pow(.5+.5*Math.sin(TAU*t),2.5),fib=nz.vn(u*gx,v*gy,gx,gy);
         let e=1;
-        if(np>1){const de=Math.min(pv,1-pv)/np;let dj=Math.abs(u-rw.joint);dj=Math.min(dj,1-dj);e=sstep(0,.0035,Math.min(de,dj));}
+        if(np>1){const de=Math.min(pv,1-pv)/np;let dj=Math.abs(u-rw.joint);dj=Math.min(dj,1-dj);e=sstep(0,.0035/o.Z,Math.min(de,dj));}
         put(o,i,.27+.47*(1-g)+.08*fib+rw.tone-.35*dark,.5+.5*e);o.H[i]=e*(.5+.05*fib-.04*g);
       }}}},
   parquet:{px(o){const{N,p,nz,R}=o,h2=nz.h2,cells=Math.max(1,p.cellules|0),bask=p.style==="vannerie";
@@ -335,7 +351,7 @@ const CATS={
           d=Math.min(Math.min(b,1-b)/(3*C),Math.min(horiz?Math.min(lu,1-lu):Math.min(lv,1-lv),1)/C);id=(ci*31+cj)*7+st;}
         else{const r=Math.floor(v*rows);b=v*rows-r;const off=h2(r,3),aa=u*m+off,bi=Math.floor(aa),a=aa-bi;
           d=Math.min(Math.min(b,1-b)/rows,Math.min(a,1-a)/m);id=r*13+nz.md(bi,m);}
-        const tone=(h2(id,5)-.5)*.25,wt=woodTone(o,u,v,horiz,b,h2(id,9)*20,rings*.35,tone),e=sstep(0,.003,d);
+        const tone=(h2(id,5)-.5)*.25,wt=woodTone(o,u,v,horiz,b,h2(id,9)*20,rings*.35,tone),e=sstep(0,.003/o.Z,d);
         put(o,i,wt.val,.5+.5*e);o.H[i]=e*(.5+.05*wt.fib);
       }}}},
   ecorce:{px(o){const{N,p,nz,F}=o,Gx=F(p.sillons),Gy=Math.max(1,Math.round(Gx/3)),dx=F(80),dy=F(6),m=F(12),w2=F(2);
@@ -367,7 +383,7 @@ const CATS={
     const mortar=sorted[sorted.length-1],bricks=sorted.length>1?sorted.slice(0,-1):sorted,t1=F(48),t2=F(90);
     for(let y=0;y<N;y++){const v=(y+.5)/N,row=Math.floor(v*Rr),lv=v*Rr-row,off=dec&&(row&1)?.5:0;
       for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,uu=u*C+off,cf=Math.floor(uu),lu=uu-cf,col=nz.md(cf,C);
-        const d=Math.min(Math.min(lu,1-lu)/C,Math.min(lv,1-lv)/Rr),inB=sstep(m,m+.0025,d),bev=sstep(m,m+.012,d);
+        const d=Math.min(Math.min(lu,1-lu)/C,Math.min(lv,1-lv)/Rr),inB=sstep(m,m+.0025/o.Z,d),bev=sstep(m,m+.012/o.Z,d);
         const bc=bricks[Math.floor(nz.h2(col,row)*bricks.length)],tone=.82+.3*(nz.h2(col+11,row+5)-.5),tex=nz.fbm(u*t1,v*t1,t1,t1,3),tx2=nz.vn(u*t2,v*t2,t2,t2);
         const c=mixC(mortar.map(z=>z*(.86+.08*tx2)),bc.map(z=>z*(tone+.14*tex)),inB);
         putRGB(o,i,c,1);o.H[i]=inB*(.6+.3*bev)+.06*tex;}}}},
@@ -378,7 +394,7 @@ const CATS={
   carrelage:{px(o){const{N,p,nz,F,cols,sorted}=o,n=Math.max(1,p.carreaux|0),j=p.joint/2,g6=F(6);
     const avg=cols.reduce((a,c)=>a+lumOf(c),0)/cols.length,grout=avg>140?[122,121,118]:[204,201,194];
     for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,ci=Math.floor(u*n),cj=Math.floor(v*n),lu=u*n-ci,lv=v*n-cj;
-      const d=Math.min(Math.min(lu,1-lu),Math.min(lv,1-lv))/n,inT=sstep(j,j+.002,d),bev=sstep(j,j+.008,d),hh=nz.h2(ci,cj);
+      const d=Math.min(Math.min(lu,1-lu),Math.min(lv,1-lv))/n,inT=sstep(j,j+.002/o.Z,d),bev=sstep(j,j+.008/o.Z,d),hh=nz.h2(ci,cj);
       let c;if(p.style==="damier")c=sorted[((ci+cj)&1)?0:sorted.length-1];else if(p.style==="aleatoire")c=cols[Math.floor(hh*cols.length)];
       else{const k=Math.min(sorted.length-1,Math.floor(sorted.length/2));c=sorted[k].map(z=>z*(.92+.16*hh));}
       const gl=.04*nz.fbm(u*g6,v*g6,g6,g6,2);putRGB(o,i,mixC(grout,c.map(z=>z*(1+gl)),inT),1);o.H[i]=inT*(.7+.3*bev);}}}},
@@ -387,8 +403,8 @@ const CATS={
       const w=nz.fbm(u*f3,v*f3,f3,f3,5),t=(u+v)*k+p.turbulence*w,vv=Math.pow(1-Math.abs(Math.sin(Math.PI*t)),14);
       const fine=Math.pow(1-Math.abs(Math.sin(Math.PI*((u-v)*k*3+p.turbulence*1.5*nz.fbm(u*f5+7,v*f5+3,f5,f5,4)))),40)*.5;
       const cloud=.5+.5*nz.fbm(u*f2,v*f2,f2,f2,4);putRGB(o,i,mixC(mixC(base,tone,cloud*.6),vein,clamp(vv+fine,0,1)),1);o.H[i]=.1*vv;}}}},
-  beton:{px(o){const{N,p,nz,F}=o,l=F(5),f=F(220),q=F(70),boards=p.coffrage==="oui";
-    for(let y=0;y<N;y++){const v=(y+.5)/N,bb=fract(v*4),line=boards?1-sstep(0,.0015,Math.min(bb,1-bb)/4):0,bt=boards?(nz.h2(Math.floor(v*4),1)-.5)*.1:0;
+  beton:{px(o){const{N,p,nz,F}=o,l=F(5),f=F(220),q=F(70),boards=p.coffrage==="oui",B4=Math.max(1,Math.round(4*o.Z));
+    for(let y=0;y<N;y++){const v=(y+.5)/N,bb=fract(v*B4),line=boards?1-sstep(0,.0015/o.Z,Math.min(bb,1-bb)/B4):0,bt=boards?(nz.h2(Math.floor(v*B4),1)-.5)*.1:0;
       for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,low=nz.fbm(u*l,v*l,l,l,5),fn=nz.vn(u*f,v*f,f,f),hole=sstep(.55,.8,nz.vn(u*q,v*q,q,q))*p.pores;
         put(o,i,.5+.18*low+.05*fn-.35*hole+bt-.15*line,1);o.H[i]=.5+.1*low-.4*hole-.3*line;}}}},
   lin:{px(o){const{N,p,nz,F}=o,n=Math.max(8,p.fils|0),s6=F(6),f3=F(3);
@@ -525,7 +541,7 @@ Object.assign(CATS,{
       put(o,i,.5+.12*low+.06*gr+(lt-dk)*.18*p.fibres,1);o.H[i]=.5+.1*gr;}}}},
   washi:{px(o){const{N,nz,F}=o,l=F(4);
     for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;put(o,i,.8+.07*nz.fbm(u*l,v*l,l,l,4)+.03*paperGrain(o,u,v),1);o.H[i]=.5;}}},
-    post(ctx,o){const{N,p,R,lut}=o,count=Math.round(60+220*p.fibres);ctx.setTransform(N,0,0,N,0,0);ctx.lineCap="round";
+    post(ctx,o){const{N,p,R,lut}=o,count=Math.round((60+220*p.fibres)*o.J.scale*o.J.scale);ctx.setTransform(N,0,0,N,0,0);ctx.lineCap="round";
       for(let k=0;k<count;k++){const x=R(),y=R(),a=R()*TAU,L=.08+.18*R(),bend=(R()-.5)*.12,t=R()<.5?.99:.45,c=(t*255|0)*3;
         ctx.strokeStyle=`rgba(${lut[c]|0},${lut[c+1]|0},${lut[c+2]|0},${.4+.35*R()})`;ctx.lineWidth=(.0018+.003*R())/o.J.scale;
         const ex=x+Math.cos(a)*L,ey=y+Math.sin(a)*L,mx=(x+ex)/2-Math.sin(a)*bend,my=(y+ey)/2+Math.cos(a)*bend;
@@ -576,12 +592,12 @@ Object.assign(CATS,{
 /* ---------- Étape 3 : pierre, hiver et nature, décoratif, ciel étoilé ---------- */
 Object.assign(CATS,{
   ardoise:{px(o){const{N,p,nz,F}=o,f3=F(3),f4=F(4),s2=F(2),s60=F(60),r6=F(6),roof=p.style==="toiture";
-    const C=3,Rr=2*Math.max(2,Math.round(p.rangees/2));
+    const C=Math.max(1,Math.round(3*o.Z)),Rr=2*Math.max(2,Math.round(p.rangees/2));
     for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
       const low=nz.fbm(u*f4,v*f4,f4,f4,4),streak=nz.vn(u*s2,v*s60,s2,s60),rid=1-Math.abs(nz.fbm(u*r6,v*r6,r6,r6,4));
       let val=.32+.18*low+.1*streak+.08*rid,h=.4*Math.floor(4*(.5+.5*nz.fbm(u*f3+9,v*f3+4,f3,f3,4)))/4+.08*streak;
       if(roof){const row=Math.floor(v*Rr),lv=v*Rr-row,uu=u*C+((row&1)?.5:0),cf=Math.floor(uu),lu=uu-cf,col=nz.md(cf,C);
-        const d=Math.min(Math.min(lu,1-lu)/C,(1-lv)/Rr),gap=sstep(.002,.005,d);
+        const d=Math.min(Math.min(lu,1-lu)/C,(1-lv)/Rr),gap=sstep(.002/o.Z,.005/o.Z,d);
         val=(val+.12*(nz.h2(col,row)-.5))*(.72+.28*lv)*(.3+.7*gap);h=gap*(.3+.5*lv)+.05*streak;}
       put(o,i,val,1);o.H[i]=h;}}}},
   granit:{px(o){const{N,p,nz,F,sorted}=o,G=F(p.grain),g2=F(300),n=sorted.length,mid=sorted[Math.min(n-1,Math.floor(n/2))],ec=p.eclats;
@@ -668,7 +684,7 @@ Object.assign(CATS,{
     for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,x0=u*f,y0=v*f;
       const q1=nz.fbm(x0,y0,f,f,4),q2=nz.fbm(x0+5,y0+3,f,f,4),r1=nz.fbm(x0+k*q1+1,y0+k*q2+7,f,f,4),r2=nz.fbm(x0+k*q1+8,y0+k*q2+2,f,f,4);
       const t=.5+.5*nz.fbm(x0+k*r1,y0+k*r2,f,f,5);put(o,i,.5+(t-.5)*c+.12*q1,1);o.H[i]=0;}}}},
-  coulee:{px(o){const{N,p,nz,F,cols,sorted}=o,n=cols.length,K=n*2,amp=p.tourbillons*K*.12,f2=F(2),f4=F(4),cg=F(40),light=sorted[sorted.length-1];
+  coulee:{px(o){const{N,p,nz,F,cols,sorted}=o,n=cols.length,K=n*2*Math.max(1,Math.round(o.Z)),amp=p.tourbillons*K*.12,f2=F(2),f4=F(4),cg=F(40),light=sorted[sorted.length-1];
     for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
       const w1=nz.fbm(u*f2,v*f2,f2,f2,4),w2=nz.fbm(u*f4+w1*2+3,v*f4+w1*2+5,f4,f4,4),t=v*K+amp*(1.4*w1+.8*w2),b=Math.floor(t),fr=t-b;
       let c=mixC(cols[nz.md(b,n)],cols[nz.md(b+1,n)],sstep(.8,1,fr));
@@ -705,7 +721,7 @@ Object.assign(CATS,{
   neon:{px(o){const{N,nz,F}=o,f=F(3);for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;put(o,i,.02+.05*(.5+.5*nz.fbm(u*f,v*f,f,f,3)),1);o.H[i]=0;}}},
     post(ctx,o){const{N,p,R,sorted}=o,count=p.traits|0,lw=p.epaisseur*.0016/o.J.scale,pal=sorted.slice(1),shapes=p.style==="formes";
       ctx.lineCap="round";ctx.lineJoin="round";ctx.globalCompositeOperation="lighter";
-      for(let k=0;k<count;k++){const c=pal[Math.floor(R()*pal.length)],cx=R(),cy=R(),s=.08+.25*R(),kind=Math.floor(R()*4),pts=[];
+      for(let k=0;k<count;k++){const c=pal[Math.floor(R()*pal.length)],cx=R(),cy=R(),s=(.08+.25*R())/o.J.scale,kind=Math.floor(R()*4),pts=[];
         if(!shapes){let x=cx,y=cy;for(let q=0;q<4;q++){pts.push([x,y]);x+=(R()-.5)*s*2;y+=(R()-.5)*s*2;}}
         const draw=(ox,oy)=>{ctx.beginPath();
           if(!shapes){ctx.moveTo(pts[0][0]+ox,pts[0][1]+oy);ctx.bezierCurveTo(pts[1][0]+ox,pts[1][1]+oy,pts[2][0]+ox,pts[2][1]+oy,pts[3][0]+ox,pts[3][1]+oy);}
@@ -719,8 +735,8 @@ Object.assign(CATS,{
           ctx.shadowBlur=0;ctx.strokeStyle=rgba(c.map(z=>Math.min(255,z+110)),.95);ctx.lineWidth=lw*.4;draw(ox,oy);ctx.stroke();});}
       ctx.globalCompositeOperation="source-over";ctx.shadowColor="transparent";ctx.setTransform(1,0,0,1,0,0);}},
   aquarelleabs:{px(o){const{N,p,nz,R,F,sorted}=o,K=Math.max(2,p.taches|0),paper=sorted[sorted.length-1],inks=sorted.length>1?sorted.slice(0,-1):sorted,f=F(3),g=F(260),bl=[];
-    for(let k=0;k<K;k++)bl.push({x:R(),y:R(),r:.1+.22*R(),c:inks[Math.floor(R()*inks.length)],sx:R()<.5?1:-1,sy:R()<.5?1:-1});
-    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,wx=.07*nz.fbm(u*f,v*f,f,f,4),wy=.07*nz.fbm(u*f+5,v*f+3,f,f,4);
+    for(let k=0;k<K;k++)bl.push({x:R(),y:R(),r:(.1+.22*R())/o.J.scale,c:inks[Math.floor(R()*inks.length)],sx:R()<.5?1:-1,sy:R()<.5?1:-1});
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,wx=.07/o.J.scale*nz.fbm(u*f,v*f,f,f,4),wy=.07/o.J.scale*nz.fbm(u*f+5,v*f+3,f,f,4);
       let c=paper.map(z=>z*(.97+.03*nz.vn(u*g,v*g,g,g)));
       for(const b of bl){const dx=wrapD(u+b.sx*wx,b.x),dy=wrapD(v+b.sy*wy,b.y),e=Math.sqrt(dx*dx+dy*dy)/b.r;if(e>1.05)continue;
         const a=(1-sstep(.88,1,e))*p.transparence,edge=Math.exp(-Math.pow((e-.96)/.05,2))*p.transparence*.55,t=Math.min(1,a+edge);
@@ -796,8 +812,8 @@ Object.assign(CATS,{
 });
 const LIGHTS={hg:[-.7071,-.7071],h:[0,-1],hd:[.7071,-.7071]};
 // Relief : éclaire la carte de hauteur (voisins pris en boucle → reste raccordable)
-function shadeHeight(col,H,N,rel,light){
-  if(!rel)return;const L=LIGHTS[light]||LIGHTS.hg,k=rel/100*.03*N;
+function shadeHeight(col,H,Nk,rel,light){
+  if(!rel)return;const N=Math.round(Math.sqrt(H.length)),L=LIGHTS[light]||LIGHTS.hg,k=rel/100*.03*Nk;
   for(let y=0;y<N;y++){const yc=y*N,yu=(y?y-1:N-1)*N,yd=(y<N-1?y+1:0)*N;
     for(let x=0;x<N;x++){const xl=x?x-1:N-1,xr=x<N-1?x+1:0,gx=H[yc+xr]-H[yc+xl],gy=H[yd+x]-H[yu+x];
       let s=-(gx*L[0]+gy*L[1])*k;s=s>1?1:s<-1?-1:s;const j=(yc+x)*3;
@@ -806,13 +822,18 @@ function shadeHeight(col,H,N,rel,light){
 }
 function newCanvas(N){if(typeof OffscreenCanvas!=="undefined")return new OffscreenCanvas(N,N);const c=document.createElement("canvas");c.width=c.height=N;return c;}
 // J : recette complète {cat, seed, p (réglages), pal (couleurs), scale, relief, light}
+function renderScreen(J,W,H){
+  const S=Math.max(W,H),cv=renderJob(J,S);let out;
+  if(typeof OffscreenCanvas!=="undefined")out=new OffscreenCanvas(W,H);else{out=document.createElement("canvas");out.width=W;out.height=H;}
+  out.getContext("2d").drawImage(cv,Math.floor((S-W)/2),Math.floor((S-H)/2),W,H,0,0,W,H);return out;
+}
 function renderJob(J,N){
   const C=CATS[J.cat],cols=J.pal.map(hexRgb),sorted=cols.slice().sort((a,b)=>lumOf(a)-lumOf(b));
-  const o={N,J,p:J.p,R:mulberry32(J.seed),nz:noiseKit(J.seed),cols,sorted,lut:makeLUT(sorted),F:b=>Math.max(1,Math.round(b*J.scale))};
+  const o={N,J,Z:J.zoom||1,p:J.p,R:mulberry32(J.seed),nz:noiseKit(J.seed),cols,sorted,lut:makeLUT(sorted),F:b=>Math.max(1,Math.round(b*J.scale))};
   const cv=newCanvas(N),ctx=cv.getContext("2d");
   if(C.draw){C.draw(ctx,o);return cv;}
   const col=new Float32Array(N*N*3),H=new Float32Array(N*N);o.col=col;o.H=H;
-  C.px(o);shadeHeight(col,H,N,J.relief,J.light);
+  C.px(o);shadeHeight(col,H,N/(J.zoom||1),J.relief,J.light);
   const img=ctx.createImageData(N,N),d=img.data;
   for(let i=0,j=0,q=0;i<N*N;i++,j+=3,q+=4){d[q]=col[j];d[q+1]=col[j+1];d[q+2]=col[j+2];d[q+3]=255;}
   ctx.putImageData(img,0,0);if(C.post)C.post(ctx,o);return cv;
@@ -823,7 +844,7 @@ function renderJob(J,N){
 "use strict";
 const $=s=>document.querySelector(s);
 const engineSrc=document.getElementById("engine").textContent;
-const E=new Function(engineSrc+";return{renderJob,mulberry32};")();
+const E=new Function(engineSrc+";return{renderJob,renderScreen,mulberry32};")();
 const mulberry32=E.mulberry32;
 const randInt=(r,a,b)=>a+Math.floor(r()*(b-a+1));
 const pick=(r,arr)=>arr[Math.floor(r()*arr.length)];
@@ -1052,7 +1073,7 @@ function resolve(s){
 /* ---------- Rendu en arrière-plan (worker), avec repli sur la page ---------- */
 let worker=null,reqId=0;const pend=new Map();
 try{
-  const glue=`;self.onmessage=async e=>{const{id,J,N,kind}=e.data;try{const cv=renderJob(J,N);
+  const glue=`;self.onmessage=async e=>{const{id,J,N,kind,W,H}=e.data;try{const cv=kind==="screen"?renderScreen(J,W,H):renderJob(J,N);
     if(kind==="bmp"){const b=cv.transferToImageBitmap();self.postMessage({id,bmp:b},[b]);}
     else{const blob=await cv.convertToBlob({type:"image/png"});self.postMessage({id,blob});}}catch(err){self.postMessage({id,err:String(err)});}};`;
   if(typeof OffscreenCanvas!=="undefined"){worker=new Worker(URL.createObjectURL(new Blob([engineSrc+glue],{type:"text/javascript"})));
@@ -1061,14 +1082,14 @@ try{
 }catch(e){worker=null;}
 // garde-fou : si l'arrière-plan ne répond jamais, on calcule dans la page
 let workerOK=false,watchdog=null;
-function job(J,N,kind){
+function job(J,N,kind,W,H){
   if(worker){const id=++reqId;
     if(!workerOK&&!watchdog)watchdog=setTimeout(()=>{if(!workerOK&&worker){worker.terminate();worker=null;for(const p of pend.values())p.rej(new Error("délai"));pend.clear();}},6000);
-    return new Promise((res,rej)=>{pend.set(id,{res,rej});worker.postMessage({id,J,N,kind});}).then(r=>{workerOK=true;return r;}).catch(()=>local(J,N,kind));}
-  return local(J,N,kind);
+    return new Promise((res,rej)=>{pend.set(id,{res,rej});worker.postMessage({id,J,N,kind,W,H});}).then(r=>{workerOK=true;return r;}).catch(()=>local(J,N,kind,W,H));}
+  return local(J,N,kind,W,H);
 }
-function local(J,N,kind){
-  return new Promise(res=>setTimeout(res,0)).then(()=>{const cv=E.renderJob(J,N);
+function local(J,N,kind,W,H){
+  return new Promise(res=>setTimeout(res,0)).then(()=>{const cv=kind==="screen"?E.renderScreen(J,W,H):E.renderJob(J,N);
     if(kind==="bmp")return{bmp:cv};
     return(cv.convertToBlob?cv.convertToBlob({type:"image/png"}):new Promise(r=>cv.toBlob(r,"image/png"))).then(blob=>({blob}));});
 }
@@ -1154,6 +1175,7 @@ const PREVIEW=Math.round(Math.min(2,window.devicePixelRatio||1)*240);
 const ICON_TILE='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1"/><rect x="9" y="9" width="5.5" height="5.5" rx="1"/></svg>';
 const ICON_VAR='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.4 3.4l2 2M10.6 10.6l2 2M3.4 12.6l2-2M10.6 5.4l2-2"/></svg>';
 const ICON_DL='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/></svg>';
+const ICON_FS='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="9" rx="1.2"/><path d="M5.5 14h5M8 11.5V14"/></svg>';
 const ICON_STAR='<svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"><path d="M8 1.6l1.95 4 4.4.6-3.2 3.05.78 4.35L8 11.5l-3.93 2.1.78-4.35L1.65 6.2l4.4-.6z"/></svg>';
 const ICON_LOCK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
 const ICON_LINK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"/></svg>';
@@ -1177,6 +1199,7 @@ function makeCard(spec,fav){
     <button class="icon lk" type="button" title="Verrouiller cette texture comme base pour « Générer »" aria-label="Verrouiller cette texture">${ICON_LOCK}</button>
     <button class="icon ln" type="button" title="Copier un lien vers cette texture" aria-label="Copier un lien vers cette texture">${ICON_LINK}</button>
     <button class="icon m" type="button" title="Aperçu en mosaïque" aria-label="Aperçu en mosaïque">${ICON_TILE}</button>
+    <button class="icon fs" type="button" title="Plein écran : générer la texture aux dimensions d'un écran" aria-label="Plein écran">${ICON_FS}</button>
     <button class="icon v" type="button" title="Variantes de cette texture" aria-label="Variantes de cette texture">${ICON_VAR}</button></span></div></div>`;
   const canvas=el.querySelector("canvas"),fb=el.querySelector(".fav");
   const card={spec,el,fav,dead:false,J:()=>fav?fav.J:resolve(spec),
@@ -1188,6 +1211,7 @@ function makeCard(spec,fav){
         const c=canvas.getContext("2d");c.drawImage(r.bmp,0,0,canvas.width,canvas.height);if(r.bmp.close)r.bmp.close();}));}};
   el.querySelector(".thumb").addEventListener("click",()=>download(card.J()));
   el.querySelector(".m").addEventListener("click",()=>openMosaic(card.J()));
+  el.querySelector(".fs").addEventListener("click",()=>openScreen(card.J()));
   el.querySelector(".v").addEventListener("click",()=>{const J=card.J();if(fav)resume(J);showVariants({cat:J.cat,seed:J.seed,p:J.p,pal:J.pal,palName:J.palName,exact:true});});
   el.querySelector(".lk").addEventListener("click",()=>{const J=card.J();if(fav)resume(J);setLock(J);});
   el.querySelector(".ln").addEventListener("click",()=>copyLink(card.J()));
@@ -1299,6 +1323,47 @@ $("#mosaicDl").addEventListener("click",()=>mosaicJ&&download(mosaicJ));
 $("#mosaicClose").addEventListener("click",()=>dlg.close());
 dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close();});
 dlg.addEventListener("close",()=>{if(mosaicUrl){URL.revokeObjectURL(mosaicUrl);mosaicUrl=null;}view.style.backgroundImage="";});
+
+/* ---------- Plein écran : une seule grande tuile, sans répétition, aux dimensions de l'écran ---------- */
+// réglages qui comptent des éléments (×densité, ou ×densité² pour une surface) ou des épaisseurs en fraction de tuile (÷densité)
+const ZOOM={bois:{lames:1,noeuds:[2,20]},parquet:{cellules:1},brique:{colonnes:1,rangees:1,joint:-1},carrelage:{carreaux:1,joint:-1},marbre:{veines:1},
+  lin:{fils:1},jean:{fils:1},tricot:{mailles:1},mosaique:{tesselles:1},ecailles:{ecailles:1},jute:{fils:1},tweed:{fils:1},velours:{cotes:1},canevas:{fils:1},
+  carton:{cannelures:1},papiermarbre:{bandes:1,peigne:1},larmee:{motifs:1},or:{feuilles:1},ardoise:{rangees:1},camouflage:{pixels:1},nidabeille:{alveoles:1},
+  degrade:{taches:[2,24],ondulation:-1},flux:{lignes:[2,12000]},vagues:{bandes:1,frequence:1},plasma:{frequence:1},bokeh:{nombre:[2,1500]},neon:{traits:[2,300]},
+  aquarelleabs:{taches:[2,60]},lowpoly:{facettes:1},truchet:{cases:1},labyrinthe:{cases:1},cubes:{cubes:1},artdeco:{ecailles:1},memphis:{formes:[2,900]},etoiles:{motifs:1},opart:{frequence:1}};
+function zoomJ(J,k){const z=ZOOM[J.cat]||{},p=Object.assign({},J.p);
+  for(const key in z){if(!(key in p))continue;const r=z[key],v=+p[key];
+    if(r===1)p[key]=Math.max(1,Math.round(v*k));else if(r===-1)p[key]=v/k;else p[key]=Math.min(r[1],Math.round(v*k*k));}
+  return Object.assign({},J,{p,scale:J.scale*k,zoom:k});}
+const SCREENS=[["Ordinateur",[["1920x1080","Full HD · 1920 × 1080"],["2560x1440","QHD · 2560 × 1440"],["3840x2160","4K · 3840 × 2160"],["1920x1200","16:10 · 1920 × 1200"],
+    ["2560x1600","MacBook Air · 2560 × 1600"],["3024x1964","MacBook Pro 14 po · 3024 × 1964"],["3456x2234","MacBook Pro 16 po · 3456 × 2234"],["3440x1440","Ultra-large · 3440 × 1440"]]],
+  ["Téléphone",[["1179x2556","iPhone 15 / 16 · 1179 × 2556"],["1290x2796","iPhone Pro Max · 1290 × 2796"],["1080x2400","Android · 1080 × 2400"]]],
+  ["Tablette",[["1640x2360","iPad Air · 1640 × 2360"],["2048x2732","iPad Pro 12,9 po · 2048 × 2732"]]]];
+const MAXSIDE=3840;
+function myScreen(){const d=window.devicePixelRatio||1;let w=Math.round(screen.width*d),h=Math.round(screen.height*d);const m=Math.max(w,h);if(m>MAXSIDE){w=Math.round(w*MAXSIDE/m);h=Math.round(h*MAXSIDE/m);}return[w,h];}
+(()=>{const[w,h]=myScreen();$("#scrFmt").innerHTML=`<option value="auto">Mon écran · ${w} × ${h}</option>`+SCREENS.map(([g,l])=>`<optgroup label="${g}">${l.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</optgroup>`).join("");})();
+const scrDlg=$("#screenDlg");let scrJ=null,scrBlob=null,scrUrl=null,scrTok=0,scrSize=[0,0];
+function scrDims(){const v=$("#scrFmt").value;return v==="auto"?myScreen():v.split("x").map(Number);}
+function scrDensity(W,H){const v=$("#scrK").value;return v==="auto"?Math.min(4,Math.max(1,Math.round(Math.max(W,H)/1300*2)/2)):+v;}
+function openScreen(J){scrJ=JSON.parse(JSON.stringify(J));$("#scrTitle").textContent="Plein écran · "+META[J.cat].name;if(!scrDlg.open)scrDlg.showModal();genScreen();}
+function genScreen(){
+  const[W,H]=scrDims(),k=scrDensity(W,H),t=++scrTok,t0=performance.now();scrSize=[W,H];
+  $("#scrImg").classList.add("busy");for(const id of["scrDl","scrRegen","scrFav"])$("#"+id).disabled=true;
+  $("#scrStatus").textContent=`Génération de l'écran ${W} × ${H} (densité × ${String(k).replace(".",",")})… cela peut prendre quelques secondes.`;
+  $("#scrFav").textContent=isFav(scrJ)?"★ Favori":"☆ Favori";
+  job(zoomJ(scrJ,k),0,"screen",W,H).then(r=>{if(t!==scrTok)return;scrBlob=r.blob;if(scrUrl)URL.revokeObjectURL(scrUrl);scrUrl=URL.createObjectURL(r.blob);
+    $("#scrImg").src=scrUrl;$("#scrImg").classList.remove("busy");for(const id of["scrDl","scrRegen","scrFav"])$("#"+id).disabled=false;
+    $("#scrStatus").textContent=`${W} × ${H} px · généré en ${((performance.now()-t0)/1000).toFixed(1).replace(".",",")} s · aucune répétition visible`;})
+  .catch(()=>{if(t===scrTok)$("#scrStatus").textContent="Échec de la génération : essaie un format plus petit.";});
+}
+$("#scrFmt").addEventListener("change",genScreen);
+$("#scrK").addEventListener("change",genScreen);
+$("#scrRegen").addEventListener("click",()=>{scrJ.seed=newSeed();genScreen();});
+$("#scrFav").addEventListener("click",()=>{toggleFav(scrJ);$("#scrFav").textContent=isFav(scrJ)?"★ Favori":"☆ Favori";});
+$("#scrDl").addEventListener("click",()=>{if(scrBlob)saveBlob(scrBlob,`texture-${scrJ.cat}-${(scrJ.seed>>>0).toString(36)}-ecran-${scrSize[0]}x${scrSize[1]}.png`);});
+$("#scrClose").addEventListener("click",()=>scrDlg.close());
+scrDlg.addEventListener("click",e=>{if(e.target===scrDlg)scrDlg.close();});
+scrDlg.addEventListener("close",()=>{scrTok++;});
 
 /* ---------- Lien partageable ---------- */
 const ONLINE="https://lodovik.github.io/Tartan/texture.html";
