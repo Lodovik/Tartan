@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="tartan.webmanifest">
+<meta name="theme-color" content="#0f3d2e">
+<link rel="apple-touch-icon" href="icons/tartan-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tartan">
 <title>Tartan</title>
 <meta name="description" content="Générateur de motifs écossais raccordables, à télécharger en PNG.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230f3d2e'/%3E%3Crect x='5' width='6' height='16' fill='%23b0182a' opacity='.85'/%3E%3Crect y='5' width='16' height='6' fill='%23b0182a' opacity='.6'/%3E%3Crect x='7.5' width='1' height='16' fill='%23e8c547'/%3E%3Crect y='7.5' width='16' height='1' fill='%23e8c547'/%3E%3C/svg%3E">
@@ -131,6 +137,20 @@ dialog::backdrop{background:rgba(10,8,5,.6)}
 .reset{width:100%;margin-top:18px;color:var(--muted)}
 .reset:hover{color:var(--text)}
 footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px}
+.mobile-only{display:none!important}
+@media (max-width:860px){
+  .mobile-only{display:inline-flex!important}
+  header{padding:18px 16px 14px}
+  h1{font-size:24px}
+  header p{font-size:13px}
+  .panel{position:fixed!important;inset:0;z-index:30;border-radius:0;border:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;padding:0 16px 28px;box-shadow:none}
+  body.panel-open .panel{display:block}
+  body.panel-open{overflow:hidden}
+  .panel-top{position:sticky;top:0;z-index:2;background:var(--panel);display:flex!important;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;margin-bottom:6px;border-bottom:1px solid var(--line)}
+  .card-foot,.meta-foot{flex-wrap:wrap}
+  .card-foot .nm{flex:1 1 100%}
+  #status{font-size:13px;flex-basis:100%}
+}
 </style>
 </head>
 <body>
@@ -142,6 +162,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
 
 <div class="layout">
   <aside class="panel" aria-label="Réglages">
+    <div class="panel-top mobile-only"><strong>Réglages</strong><button class="btn acc" type="button" id="panelClose">Voir les motifs</button></div>
     <section class="group">
       <h2>Type de motif</h2>
       <div class="seg types" data-key="type" aria-label="Type de motif">
@@ -225,10 +246,11 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
 
   <main>
     <div class="gallery-head">
-      <div class="row-l"><button class="btn acc" id="generate" type="button">Générer de nouveaux motifs</button><p id="status" aria-live="polite"></p></div>
+      <div class="row-l"><button class="btn mobile-only" type="button" id="panelBtn">⚙ Réglages</button><button class="btn acc" id="generate" type="button">Générer de nouveaux motifs</button><p id="status" aria-live="polite"></p></div>
       <div class="row-r">
         <button class="btn" id="backBtn" type="button" hidden>← Retour aux motifs</button>
         <button class="btn" id="favBtn" type="button" aria-pressed="false"></button>
+        <button class="btn" id="installBtn" type="button" hidden>⤓ Installer l'app</button>
       </div>
     </div>
     <div class="lockbar" id="lockBar" hidden>
@@ -957,6 +979,25 @@ document.getElementById("resetBtn").addEventListener("click",()=>{
   save=()=>{};try{localStorage.removeItem("tartan-settings");}catch(e){}
   location.replace(location.pathname);
 });
+/* ---------- Téléphone : panneau de réglages repliable ---------- */
+document.getElementById("panelBtn").addEventListener("click",()=>{document.body.classList.add("panel-open");document.querySelector(".panel").scrollTop=0;});
+document.getElementById("panelClose").addEventListener("click",()=>document.body.classList.remove("panel-open"));
+/* ---------- Application installable (hors ligne via sw.js) ---------- */
+(()=>{const b=document.getElementById("installBtn");let ev=null;
+  if(location.protocol==="https:"&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+  const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  if(standalone||location.protocol==="file:")return;
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const safari=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
+  addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;b.hidden=false;});
+  addEventListener("appinstalled",()=>{b.hidden=true;toast("Application installée");});
+  if(ios||safari)b.hidden=false;
+  b.addEventListener("click",async()=>{
+    if(ev){ev.prompt();await ev.userChoice;ev=null;b.hidden=true;}
+    else if(ios)alert("Pour installer : touche le bouton Partager (carré avec une flèche vers le haut), puis « Sur l'écran d'accueil ».");
+    else alert("Pour installer : menu Fichier > « Ajouter au Dock ».");
+  });
+})();
 </script>
 </body>
 </html>

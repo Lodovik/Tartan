@@ -1,0 +1,17 @@
+{
+  "id": "./dentelle.html",
+  "name": "Dentelle",
+  "short_name": "Dentelle",
+  "description": "Générateur de bandes de dentelle sur fond transparent, en PNG et SVG.",
+  "lang": "fr",
+  "start_url": "./dentelle.html",
+  "scope": "./dentelle.html",
+  "display": "standalone",
+  "background_color": "#3b2149",
+  "theme_color": "#3b2149",
+  "icons": [
+    { "src": "icons/dentelle-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/dentelle-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/dentelle-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
