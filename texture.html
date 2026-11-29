@@ -151,7 +151,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
 <header>
   <div>
     <h1>Texture</h1>
-    <p>Textures raccordables : bois, pierre, tissus, papiers, métaux, glace, lave, vitrail… Choisis une catégorie et clique sur une texture pour la télécharger en PNG.</p>
+    <p>Textures raccordables : bois, pierre, tissus, papiers, métaux, abstraits, géométriques… Choisis une catégorie et clique sur une texture pour la télécharger en PNG.</p>
   </div>
   <nav class="apps" aria-label="Applications"><a href="index.html">Tartan</a><a href="dentelle.html">Dentelle</a><a href="texture.html" aria-current="page">Texture</a></nav>
 </header>
@@ -645,6 +645,155 @@ Object.assign(CATS,{
           ctx.fillStyle=`rgba(${col},${a})`;ctx.beginPath();ctx.arc(X,Y,big?r*.6:r,0,TAU);ctx.fill();}}
       ctx.setTransform(1,0,0,1,0,0);}},
 });
+/* ---------- Étape 4 : Abstrait et Géométrique ---------- */
+const wrapD=(a,b)=>{let d=Math.abs(fract(a)-b);return d>.5?1-d:d;};
+function putL(o,i,L,t,m){const k=(t<=0?0:t>=1?255:(t*255)|0)*3,j=i*3;o.col[j]=L[k]*m;o.col[j+1]=L[k+1]*m;o.col[j+2]=L[k+2]*m;}
+const rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+// dessine une forme en tenant compte du repli sur les bords (copies décalées)
+function wrapDraw(x0,y0,x1,y1,fn){for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){if(x1+ox<0||x0+ox>1||y1+oy<0||y0+oy>1)continue;fn(ox,oy);}}
+// grille hexagonale périodique (pointe en haut) : centre le plus proche et distances
+function hexNear(nz,xx,yy,n,rows){const k0=Math.round(yy/.866);let f1=9,f2=9,cx=0,cy=0,id=0;
+  for(let k=k0-1;k<=k0+1;k++){const off=(nz.md(k,rows)&1)?.5:0,b=Math.round(xx-off);
+    for(let q=b-1;q<=b+1;q++){const dx=xx-(q+off),dy=yy-k*.866,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<f1){f2=f1;f1=d;cx=q+off;cy=k*.866;id=nz.md(q,n)+nz.md(k,rows)*n;}else if(d<f2)f2=d;}}
+  return{f1,f2,cx,cy,id};}
+Object.assign(CATS,{
+  degrade:{px(o){const{N,p,nz,R,F,cols}=o,K=Math.max(2,p.taches|0),pts=[],ex=1.2+(.5-p.douceur)*7,w2=F(2),g=F(300),amp=p.ondulation;
+    for(let k=0;k<K;k++)pts.push([R(),R(),cols[k%cols.length]]);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
+      const wu=u+amp*nz.fbm(u*w2,v*w2,w2,w2,3),wv=v+amp*nz.fbm(u*w2+5,v*w2+3,w2,w2,3);let r=0,gg=0,b=0,ws=0;
+      for(const[px,py,c]of pts){const dx=wrapD(wu,px),dy=wrapD(wv,py),w=1/Math.pow(dx*dx+dy*dy+1e-4,ex);r+=c[0]*w;gg+=c[1]*w;b+=c[2]*w;ws+=w;}
+      const gr=3*nz.vn(u*g,v*g,g,g);putRGB(o,i,[r/ws+gr,gg/ws+gr,b/ws+gr],1);o.H[i]=0;}}}},
+  encre:{px(o){const{N,p,nz,F}=o,f=F(2),k=p.tourbillons,c=1+p.contraste*1.5;
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,x0=u*f,y0=v*f;
+      const q1=nz.fbm(x0,y0,f,f,4),q2=nz.fbm(x0+5,y0+3,f,f,4),r1=nz.fbm(x0+k*q1+1,y0+k*q2+7,f,f,4),r2=nz.fbm(x0+k*q1+8,y0+k*q2+2,f,f,4);
+      const t=.5+.5*nz.fbm(x0+k*r1,y0+k*r2,f,f,5);put(o,i,.5+(t-.5)*c+.12*q1,1);o.H[i]=0;}}}},
+  coulee:{px(o){const{N,p,nz,F,cols,sorted}=o,n=cols.length,K=n*2,amp=p.tourbillons*K*.12,f2=F(2),f4=F(4),cg=F(40),light=sorted[sorted.length-1];
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
+      const w1=nz.fbm(u*f2,v*f2,f2,f2,4),w2=nz.fbm(u*f4+w1*2+3,v*f4+w1*2+5,f4,f4,4),t=v*K+amp*(1.4*w1+.8*w2),b=Math.floor(t),fr=t-b;
+      let c=mixC(cols[nz.md(b,n)],cols[nz.md(b+1,n)],sstep(.8,1,fr));
+      const near=Math.max(sstep(.25,0,fr),sstep(.75,1,fr))*p.cellules,V=nz.vor(u*cg,v*cg,cg),cell=sstep(.38,.28,V.f1)*near,rim=Math.exp(-Math.pow((V.f1-.33)/.04,2))*near;
+      c=mixC(c,light,cell*.85);putRGB(o,i,c,1-.35*rim);o.H[i]=0;}}}},
+  flux:{px(o){const{N,nz,F}=o,f=F(3);for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;put(o,i,.04+.06*(.5+.5*nz.fbm(u*f,v*f,f,f,3)),1);o.H[i]=0;}}},
+    post(ctx,o){const{N,p,nz,R,F,sorted}=o,f=F(2),count=Math.round(p.lignes),steps=p.longueur|0,st=.004/o.J.scale,lw=p.epaisseur*.0007/o.J.scale,pal=sorted.slice(1);
+      ctx.setTransform(N,0,0,N,0,0);ctx.lineCap="round";ctx.lineJoin="round";ctx.lineWidth=lw;
+      for(let k=0;k<count;k++){let x=R(),y=R();const pts=[[x,y]];let x0=x,x1=x,y0=y,y1=y;
+        for(let s=0;s<steps;s++){const a=TAU*nz.fbm(x*f,y*f,f,f,3)*1.6;x+=Math.cos(a)*st;y+=Math.sin(a)*st;pts.push([x,y]);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+        ctx.strokeStyle=rgba(pal[Math.floor(R()*pal.length)],.35+.4*R());
+        wrapDraw(x0,y0,x1,y1,(ox,oy)=>{ctx.beginPath();ctx.moveTo(pts[0][0]+ox,pts[0][1]+oy);for(let q=1;q<pts.length;q++)ctx.lineTo(pts[q][0]+ox,pts[q][1]+oy);ctx.stroke();});}
+      ctx.setTransform(1,0,0,1,0,0);}},
+  niveaux:{px(o){const{N,p,nz,F}=o,K=p.lignes,f=F(2),w=p.epaisseur,flat=p.style==="aplats";
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,h=.5+.5*nz.fbm(u*f,v*f,f,f,5),hb=h*K,b=Math.floor(hb),fr=hb-b;
+      const major=(b%5===0)?1.8:1,line=1-sstep(w*major*.6,w*major,Math.min(fr,1-fr));
+      if(flat)put(o,i,(b+.5)/K,1-.35*line);else put(o,i,mix(.94,.12,line),1);o.H[i]=flat?b/K:0;}}}},
+  vagues:{px(o){const{N,p,nz,F,cols}=o,n=cols.length,K=n*Math.max(1,p.bandes|0),fq=Math.max(1,p.frequence|0),a=p.amplitude,f2=F(2);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
+      const t=v*K+a*(.6*Math.sin(TAU*(u*fq+v))+.4*Math.sin(TAU*(u*fq*2-v*2))+.35*nz.fbm(u*f2,v*f2,f2,f2,3)),b=Math.floor(t),fr=t-b;
+      putRGB(o,i,cols[nz.md(b,n)],.74+.26*sstep(0,.3,fr));o.H[i]=.25*fr;}}}},
+  plasma:{px(o){const{N,p,nz,F,cols}=o,a=Math.max(1,p.frequence|0),cyc=p.cycles,L=makeLUT(cols.concat([cols[0]])),f=F(2);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
+      const s=Math.sin(TAU*u*a)+Math.sin(TAU*v*a)+Math.sin(TAU*(u+v)*a)+Math.sin(TAU*(u-v)*(a+1))+Math.sin(TAU*(Math.cos(TAU*u)+Math.cos(TAU*v))*.75)+.8*nz.fbm(u*f,v*f,f,f,3);
+      putL(o,i,L,fract(s*.22*cyc+.5),1);o.H[i]=0;}}}},
+  bokeh:{px(o){const{N,nz,F}=o,f=F(2);for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;put(o,i,.04+.18*(.5+.5*nz.fbm(u*f,v*f,f,f,4)),1);o.H[i]=0;}}},
+    post(ctx,o){const{N,p,R,sorted}=o,count=Math.round(p.nombre),S=p.taille/o.J.scale,pal=sorted.slice(Math.max(1,sorted.length-3));
+      ctx.setTransform(N,0,0,N,0,0);ctx.globalCompositeOperation="screen";
+      for(let k=0;k<count;k++){const x=R(),y=R(),r=S*(.35+.9*R()),c=pal[Math.floor(R()*pal.length)],a=.12+.35*R(),core=1-.75*p.flou;
+        wrapDraw(x-r,y-r,x+r,y+r,(ox,oy)=>{const X=x+ox,Y=y+oy,g=ctx.createRadialGradient(X,Y,0,X,Y,r);
+          g.addColorStop(0,rgba(c,a*.8));g.addColorStop(core*.92,rgba(c,a));g.addColorStop(Math.min(.999,core*.92+.08+.5*p.flou*.2),rgba(c,a*.25));g.addColorStop(1,rgba(c,0));
+          ctx.fillStyle=g;ctx.beginPath();ctx.arc(X,Y,r,0,TAU);ctx.fill();});}
+      ctx.globalCompositeOperation="source-over";ctx.setTransform(1,0,0,1,0,0);}},
+  neon:{px(o){const{N,nz,F}=o,f=F(3);for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;put(o,i,.02+.05*(.5+.5*nz.fbm(u*f,v*f,f,f,3)),1);o.H[i]=0;}}},
+    post(ctx,o){const{N,p,R,sorted}=o,count=p.traits|0,lw=p.epaisseur*.0016/o.J.scale,pal=sorted.slice(1),shapes=p.style==="formes";
+      ctx.lineCap="round";ctx.lineJoin="round";ctx.globalCompositeOperation="lighter";
+      for(let k=0;k<count;k++){const c=pal[Math.floor(R()*pal.length)],cx=R(),cy=R(),s=.08+.25*R(),kind=Math.floor(R()*4),pts=[];
+        if(!shapes){let x=cx,y=cy;for(let q=0;q<4;q++){pts.push([x,y]);x+=(R()-.5)*s*2;y+=(R()-.5)*s*2;}}
+        const draw=(ox,oy)=>{ctx.beginPath();
+          if(!shapes){ctx.moveTo(pts[0][0]+ox,pts[0][1]+oy);ctx.bezierCurveTo(pts[1][0]+ox,pts[1][1]+oy,pts[2][0]+ox,pts[2][1]+oy,pts[3][0]+ox,pts[3][1]+oy);}
+          else if(kind===0)ctx.arc(cx+ox,cy+oy,s*.5,0,TAU);
+          else if(kind===1){for(let q=0;q<3;q++){const a=-Math.PI/2+q*TAU/3;ctx[q?"lineTo":"moveTo"](cx+ox+Math.cos(a)*s*.5,cy+oy+Math.sin(a)*s*.5);}ctx.closePath();}
+          else if(kind===2){for(let q=0;q<=6;q++)ctx[q?"lineTo":"moveTo"](cx+ox-s*.5+q*s/6,cy+oy+(q&1?-1:1)*s*.12);}
+          else ctx.rect(cx+ox-s*.4,cy+oy-s*.4,s*.8,s*.8);};
+        const ext=s*1.4,bx0=shapes?cx-ext:Math.min(...pts.map(q=>q[0]))-.02,bx1=shapes?cx+ext:Math.max(...pts.map(q=>q[0]))+.02,by0=shapes?cy-ext:Math.min(...pts.map(q=>q[1]))-.02,by1=shapes?cy+ext:Math.max(...pts.map(q=>q[1]))+.02;
+        wrapDraw(bx0,by0,bx1,by1,(ox,oy)=>{
+          ctx.setTransform(N,0,0,N,0,0);ctx.shadowColor=rgba(c,1);ctx.shadowBlur=lw*N*o.J.scale*9;ctx.strokeStyle=rgba(c,.9);ctx.lineWidth=lw;draw(ox,oy);ctx.stroke();
+          ctx.shadowBlur=0;ctx.strokeStyle=rgba(c.map(z=>Math.min(255,z+110)),.95);ctx.lineWidth=lw*.4;draw(ox,oy);ctx.stroke();});}
+      ctx.globalCompositeOperation="source-over";ctx.shadowColor="transparent";ctx.setTransform(1,0,0,1,0,0);}},
+  aquarelleabs:{px(o){const{N,p,nz,R,F,sorted}=o,K=Math.max(2,p.taches|0),paper=sorted[sorted.length-1],inks=sorted.length>1?sorted.slice(0,-1):sorted,f=F(3),g=F(260),bl=[];
+    for(let k=0;k<K;k++)bl.push({x:R(),y:R(),r:.1+.22*R(),c:inks[Math.floor(R()*inks.length)],sx:R()<.5?1:-1,sy:R()<.5?1:-1});
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,wx=.07*nz.fbm(u*f,v*f,f,f,4),wy=.07*nz.fbm(u*f+5,v*f+3,f,f,4);
+      let c=paper.map(z=>z*(.97+.03*nz.vn(u*g,v*g,g,g)));
+      for(const b of bl){const dx=wrapD(u+b.sx*wx,b.x),dy=wrapD(v+b.sy*wy,b.y),e=Math.sqrt(dx*dx+dy*dy)/b.r;if(e>1.05)continue;
+        const a=(1-sstep(.88,1,e))*p.transparence,edge=Math.exp(-Math.pow((e-.96)/.05,2))*p.transparence*.55,t=Math.min(1,a+edge);
+        c=[c[0]*mix(1,b.c[0]/255,t),c[1]*mix(1,b.c[1]/255,t),c[2]*mix(1,b.c[2]/255,t)];}
+      putRGB(o,i,c,1);o.H[i]=0;}}}},
+  lowpoly:{px(o){const{N,p,nz,F}=o,n=Math.max(2,p.facettes|0),f=F(2),md=nz.md,lines=p.contours==="oui";
+    const P=(i,j)=>{const a=md(i,n),b=md(j,n);return[i+(nz.h2(a*3+1,b*3+2)-.5)*.7,j+(nz.h2(a*5+7,b*5+3)-.5)*.7];};
+    const bary=(px,py,A,B,C)=>{const d=(B[1]-C[1])*(A[0]-C[0])+(C[0]-B[0])*(A[1]-C[1]),l1=((B[1]-C[1])*(px-C[0])+(C[0]-B[0])*(py-C[1]))/d,l2=((C[1]-A[1])*(px-C[0])+(A[0]-C[0])*(py-C[1]))/d;return Math.min(l1,l2,1-l1-l2);};
+    for(let y=0;y<N;y++){const v=(y+.5)/N,yy=v*n,cj=Math.floor(yy);for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,xx=u*n,ci=Math.floor(xx);let best=-9,tri=null;
+      for(let a=ci-1;a<=ci+1;a++)for(let b=cj-1;b<=cj+1;b++){const p00=P(a,b),p10=P(a+1,b),p01=P(a,b+1),p11=P(a+1,b+1),dg=nz.h2(md(a,n)+40,md(b,n))<.5;
+        const ts=dg?[[p00,p10,p11],[p00,p11,p01]]:[[p00,p10,p01],[p10,p11,p01]];
+        for(let q=0;q<2;q++){const m=bary(xx,yy,...ts[q]);if(m>best){best=m;tri=[ts[q],md(a,n),md(b,n),q];}}}
+      const T=tri[0],gx=(T[0][0]+T[1][0]+T[2][0])/3/n,gy=(T[0][1]+T[1][1]+T[2][1])/3/n;
+      const t=.5+.5*nz.fbm(gx*f,gy*f,f,f,3)+.14*(nz.h2(tri[1]*2+tri[3],tri[2]+77)-.5),edge=lines?1-sstep(0,.03,best):0;
+      put(o,i,t,1-.35*edge);o.H[i]=0;}}}},
+  truchet:{px(o){const{N,p,nz,cols}=o,n=Math.max(2,p.cases|0),w=p.epaisseur/2,aa=1.5*n/N,bg=cols[0],fg=cols[1]||cols[0],st=p.style;
+    for(let y=0;y<N;y++){const v=(y+.5)/N,j=Math.floor(v*n),ly=v*n-j;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,ii=Math.floor(u*n),lx=u*n-ii,flip=nz.h2(ii,j)<.5;
+      if(st==="triangles"){const a=flip?lx+ly<1:lx<ly;putRGB(o,i,a?fg:bg,1);o.H[i]=a?.6:.4;continue;}
+      let d;if(st==="diagonales")d=flip?Math.abs(lx-ly)*Math.SQRT1_2:Math.abs(lx+ly-1)*Math.SQRT1_2;
+      else d=flip?Math.min(Math.abs(Math.hypot(lx,ly)-.5),Math.abs(Math.hypot(lx-1,ly-1)-.5)):Math.min(Math.abs(Math.hypot(lx-1,ly)-.5),Math.abs(Math.hypot(lx,ly-1)-.5));
+      const L=1-sstep(w-aa,w+aa,d);putRGB(o,i,mixC(bg,fg,L),1);o.H[i]=L*Math.sqrt(Math.max(0,1-(d/w)*(d/w)));}}}},
+  labyrinthe:{px(o){const{N,p,nz,R,cols}=o,n=Math.max(4,p.cases|0),md=nz.md,right=new Uint8Array(n*n),down=new Uint8Array(n*n),seen=new Uint8Array(n*n),stack=[0];seen[0]=1;
+    while(stack.length){const c=stack[stack.length-1],ci=c%n,cj=(c/n)|0,opts=[];
+      for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=md(ci+di,n)+md(cj+dj,n)*n;if(!seen[k])opts.push([di,dj,k]);}
+      if(!opts.length){stack.pop();continue;}
+      const[di,dj,k]=opts[Math.floor(R()*opts.length)];
+      if(di===1)right[c]=1;else if(di===-1)right[md(ci-1,n)+cj*n]=1;else if(dj===1)down[c]=1;else down[ci+md(cj-1,n)*n]=1;
+      seen[k]=1;stack.push(k);}
+    const t=p.murs/2,path=cols[0],wall=cols[1]||cols[0];
+    for(let y=0;y<N;y++){const v=(y+.5)/N,j=Math.floor(v*n),ly=v*n-j;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,ii=Math.floor(u*n),lx=u*n-ii,c=ii+j*n;
+      const W=(lx<t&&!right[md(ii-1,n)+j*n])||(lx>1-t&&!right[c])||(ly<t&&!down[ii+md(j-1,n)*n])||(ly>1-t&&!down[c])||((lx<t||lx>1-t)&&(ly<t||ly>1-t));
+      putRGB(o,i,W?wall:path,1);o.H[i]=W?1:0;}}}},
+  cubes:{px(o){const{N,p,nz,cols,sorted}=o,n=Math.max(2,p.cubes|0),rows=2*Math.max(1,Math.round(n/(.866*2))),Yp=rows*.866,multi=p.style==="couleurs";
+    const top=sorted[sorted.length-1],mid=sorted[Math.floor(sorted.length/2)],dark=sorted[0];
+    for(let y=0;y<N;y++){const yy=(y+.5)/N*Yp;for(let x=0;x<N;x++){const xx=(x+.5)/N*n,i=y*N+x,h=hexNear(nz,xx,yy,n,rows),a=Math.atan2(yy-h.cy,xx-h.cx)*180/Math.PI;
+      const face=a>=-150&&a<-30?0:a>=-30&&a<90?2:1;let c;
+      if(multi){const b=cols[Math.floor(nz.h2(h.id,5)*cols.length)];c=b.map(z=>Math.min(255,z*[1.25,.85,.55][face]));}else c=[top,mid,dark][face];
+      putRGB(o,i,c,1);o.H[i]=[.8,.5,.3][face];}}}},
+  artdeco:{px(o){const{N,p,nz,cols}=o,nc=Math.max(3,p.ecailles|0),rows=4*nc,r=.5/nc*1.04,k=Math.max(1,p.anneaux|0),bg=cols[0],fg=cols[1]||cols[0],alt=cols[2]||bg,fan=p.style==="eventails";
+    for(let y=0;y<N;y++){const v=(y+.5)/N,k0=Math.floor(v*rows);for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;let q=1,dx=0,dy=0,sid=0;
+      search:for(let kk=k0+3;kk>=k0-4;kk--){const rw=nz.md(kk,rows),off=(rw&1)?.5:0,cy=(kk+.5)/rows,base=Math.round(u*nc-off);
+        for(let di=-1;di<=1;di++){const cx=(base+di+off)/nc;dx=u-cx;dy=v-cy;const d=Math.sqrt(dx*dx+dy*dy);if(d<r){q=d/r;sid=nz.md(base+di,nc)+rw*nc;break search;}}}
+      const ring=fract(q*k),ln=1-sstep(.06,.14,Math.min(ring,1-ring));let L=ln;
+      if(fan){const ang=Math.atan2(dy,dx),ray=fract(ang/(Math.PI/(k*2))),rl=(1-sstep(.04,.1,Math.min(ray,1-ray)))*sstep(.25,.3,q);L=Math.max(q>.5?ln:0,rl);}
+      const fill=fan?(nz.h2(sid,3)<.5?bg:alt):bg;putRGB(o,i,mixC(fill,fg,L),1);o.H[i]=L*.6+.2*(1-q);}}}},
+  memphis:{px(o){const{N,cols,sorted}=o,bg=sorted[sorted.length-1];for(let i=0;i<N*N;i++){putRGB(o,i,bg,1);o.H[i]=0;}},
+    post(ctx,o){const{N,p,R,sorted}=o,pal=sorted.slice(0,-1),count=p.formes|0,S=p.taille/o.J.scale,ink=[20,20,24];
+      ctx.setTransform(N,0,0,N,0,0);ctx.lineCap="round";ctx.lineJoin="round";
+      for(let k=0;k<count;k++){const x=R(),y=R(),s=S*(.5+.8*R()),a=R()*TAU,kind=Math.floor(R()*8),c=pal[Math.floor(R()*pal.length)],outline=R()<.35;
+        wrapDraw(x-s*1.5,y-s*1.5,x+s*1.5,y+s*1.5,(ox,oy)=>{ctx.save();ctx.translate(x+ox,y+oy);ctx.rotate(a);ctx.fillStyle=rgba(c,1);ctx.strokeStyle=rgba(kind===5?c:ink,1);ctx.lineWidth=s*.12;
+          ctx.beginPath();
+          if(kind===0){ctx.arc(0,0,s*.5,0,TAU);ctx.fill();if(outline)ctx.stroke();}
+          else if(kind===1){ctx.moveTo(0,-s*.55);ctx.lineTo(s*.5,s*.4);ctx.lineTo(-s*.5,s*.4);ctx.closePath();ctx.fill();if(outline)ctx.stroke();}
+          else if(kind===2){ctx.arc(0,0,s*.55,Math.PI,0);ctx.closePath();ctx.fill();}
+          else if(kind===3){ctx.lineWidth=s*.14;ctx.strokeStyle=rgba(c,1);for(let q=0;q<=20;q++)ctx[q?"lineTo":"moveTo"](-s+q*s/10,Math.sin(q*.9)*s*.22);ctx.stroke();}
+          else if(kind===4){ctx.lineWidth=s*.12;ctx.strokeStyle=rgba(ink,1);for(let q=0;q<=6;q++)ctx[q?"lineTo":"moveTo"](-s*.7+q*s*.233,(q&1?-1:1)*s*.18);ctx.stroke();}
+          else if(kind===5){ctx.lineWidth=s*.1;ctx.arc(0,0,s*.45,0,TAU);ctx.stroke();}
+          else if(kind===6){for(let q=0;q<3;q++)for(let r2=0;r2<3;r2++){ctx.moveTo(-s*.35+q*s*.35+s*.06,-s*.35+r2*s*.35);ctx.arc(-s*.35+q*s*.35,-s*.35+r2*s*.35,s*.06,0,TAU);}ctx.fillStyle=rgba(ink,1);ctx.fill();}
+          else{ctx.rect(-s*.12,-s*.5,s*.24,s);ctx.rect(-s*.5,-s*.12,s,s*.24);ctx.fill();}
+          ctx.restore();});}
+      ctx.setTransform(1,0,0,1,0,0);}},
+  etoiles:{px(o){const{N,p,cols}=o,n=Math.max(1,p.motifs|0),lw=p.entrelacs,bg=cols[0],s1=cols[1]||bg,s2=cols[2]||s1,line=cols[3]||cols[cols.length-1];
+    const star=(x,y,a)=>{const ax=Math.abs(x),ay=Math.abs(y);return Math.max(a-Math.max(ax,ay),(a*1.4142-(ax+ay))*.7071);};
+    for(let y=0;y<N;y++){const v=(y+.5)/N,ly=v*n-Math.floor(v*n);for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,lx=u*n-Math.floor(u*n);
+      const a1=star(lx-.5,ly-.5,.3),a2=star(lx<.5?lx:lx-1,ly<.5?ly:ly-1,.17),edge=Math.min(Math.abs(a1),Math.abs(a2)),L=1-sstep(lw*.6,lw,edge);
+      const c=a1>0?s1:a2>0?s2:bg;putRGB(o,i,mixC(c,line,L),1);o.H[i]=L*.8+(a1>0||a2>0?.2:0);}}}},
+  opart:{px(o){const{N,p,sorted}=o,K=Math.max(2,p.frequence|0),df=p.deformation,c0=sorted[0],c1=sorted[sorted.length-1],st=p.style;
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,sx=u-.5,sy=v-.5,r=Math.hypot(sx,sy),fall=Math.pow(Math.max(0,1-r/.45),2)*df;
+      let s;
+      if(st==="cercles"){const r2=Math.hypot(wrapD(u,0),wrapD(v,0));s=Math.sin(TAU*r*K*(1+.6*fall))*Math.sin(TAU*r2*K);}
+      else{const tx=u*K+sx*K*.9*fall,ty=v*K+sy*K*.9*fall;s=st==="damier"?Math.sin(TAU*tx)*Math.sin(TAU*ty):Math.sin(TAU*tx);}
+      const t=.5+.5*Math.tanh(s*6);putRGB(o,i,mixC(c0,c1,t),1);o.H[i]=0;}}}},
+});
 const LIGHTS={hg:[-.7071,-.7071],h:[0,-1],hd:[.7071,-.7071]};
 // Relief : éclaire la carte de hauteur (voisins pris en boucle → reste raccordable)
 function shadeHeight(col,H,N,rel,light){
@@ -685,6 +834,19 @@ function hsl(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;const k=n=>(n+h/30)%12,a=s
 
 /* ---------- Catégories : noms, réglages et palettes naturelles ---------- */
 const P=(n,c)=>({n,c});
+const AP={pastel:P("Pastel",["#f8c8d4","#c8e0f8","#d8f0c8","#fdf0c0","#e0d0f4"]),sunset:P("Coucher de soleil",["#2a0a3a","#8a1a5a","#e0405a","#f8904a","#ffd27a"]),
+  ocean:P("Océan",["#031a2e","#0a4a6e","#1a8aa8","#7ad0d8","#e8f8f6"]),aurore:P("Aurore",["#020a14","#0a3a4a","#1aa07a","#7af0a0","#c8a0f0"]),
+  neon:P("Néon",["#0a0614","#ff2a6d","#05d9e8","#d1f7ff","#f9f871"]),terre:P("Terre",["#3a2418","#8a4a2a","#c87a4a","#e8b88a","#f4e4cc"]),
+  foret:P("Forêt",["#0e1a10","#1e3a22","#3a6a3a","#8aa85a","#e0d8a0"]),mono:P("Monochrome",["#0a0a0a","#3a3a3a","#7a7a7a","#bdbdbd","#f4f4f4"]),
+  annees80:P("Années 80",["#1a1a2e","#ff3e7f","#ffd23f","#3ec1d3","#f6f6f6"]),or:P("Or et noir",["#0a0a0a","#1e1a12","#6a5222","#c9a227","#f2dc8a"]),
+  encre:P("Encre de Chine",["#050608","#1a1e26","#4a5262","#a8b0bc","#eef0f2"]),carte:P("Carte",["#3a5a2a","#7a9a4a","#d8c88a","#b8865a","#f4efe2"]),
+  nuitdoree:P("Nuit dorée",["#05060c","#1a1430","#c9a227","#ffd27a","#fff2c8"]),
+  aquaBleu:P("Bleus",["#1a4a8a","#5a8ac4","#8ab8e0","#fbfaf6"]),aquaRose:P("Roses",["#a83a5a","#d27a94","#e8a8b8","#fdfaf8"]),
+  aquaVert:P("Verts",["#2a6a3a","#6aa478","#a8d0a0","#fbfbf6"]),aquaArc:P("Arc-en-ciel",["#d84a4a","#e8a83a","#5ab45a","#4a8ad8","#9a5ac8","#fdfcf8"]),
+  duoNoir:P("Noir et blanc",["#f4f2ee","#141414"]),duoBleu:P("Bleu et crème",["#f2ead8","#1b3a6a"]),duoOr:P("Noir et or",["#101010","#c9a227"]),duoMenthe:P("Menthe et marine",["#bfe6d4","#10284a"]),
+  decoOr:P("Or et nuit",["#0c1a2a","#c9a227","#14283e"]),decoVert:P("Émeraude",["#0a3a2e","#d8c07a","#0e4a3a"]),decoRose:P("Rose poudré",["#f2d8d0","#8a5a4a","#e8c4b8"]),decoBleu:P("Bleu canard",["#0a3a48","#f0e6d0","#0e4a5a"]),
+  memphisVif:P("Vif",["#ff5a5f","#ffb400","#00a699","#3d5afe","#fff8ec"]),
+  zellige:P("Zellige",["#f2ead8","#1b5a7a","#c9a227","#2a2a2a"]),terreCuite:P("Terre cuite",["#f4e6d0","#b4502a","#2a5a4a","#3a2418"])};
 const META={
   jute:{name:"Toile de jute",params:[{k:"fils",l:"Fils par côté",min:8,max:40,step:1,r:[12,28]},{k:"serrage",l:"Serrage",min:.45,max:.9,step:.05,r:[.55,.8]},{k:"irregularite",l:"Irrégularité",min:0,max:1,step:.05,r:[.3,.9]}],
     pals:[P("Naturel",["#3a2c1a","#7a6038","#a8875a","#c9ab7c"]),P("Blanchi",["#5a5448","#9a9282","#c4bba8","#e0d8c6"]),P("Teint vert",["#1e2a14","#3e5228","#5e7440","#80965c"]),P("Teint rouge",["#2a0e0a","#5a1e16","#8a3424","#b0503a"])]},
@@ -752,6 +914,42 @@ const META={
     pals:[P("Blanc sur bois",["#3a2414","#6a4a2e","#d8d0c0","#f2ece0"]),P("Bleu ancien",["#2a1e14","#5a4636","#5a7a94","#9ab4c8"]),P("Vert d'eau",["#2a2a24","#4e4a3e","#7aa494","#b8d8cc"]),P("Rouge grange",["#2a1a12","#4a3a2e","#8a2a1e","#b84a32"])]},
   ciel:{name:"Ciel étoilé",params:[{k:"etoiles",l:"Étoiles",min:0,max:1,step:.05,r:[.3,1]},{k:"nebuleuse",l:"Nébuleuse",min:0,max:1,step:.05,r:[.2,1]}],
     pals:[P("Nuit",["#02040c","#0a1430","#1e3a6e","#4a6aa8"]),P("Violette",["#06020e","#1e0a3a","#4a1e6e","#8a4aa8"]),P("Aurore",["#020a0a","#063a34","#1a8a6a","#7ad0a0"]),P("Noir profond",["#000000","#06060a","#14141e","#2a2a3a"])]},
+  degrade:{name:"Dégradé fluide",params:[{k:"taches",l:"Taches de couleur",min:3,max:9,step:1,r:[4,7]},{k:"douceur",l:"Douceur",min:.12,max:.5,step:.02,r:[.18,.36]},{k:"ondulation",l:"Ondulation",min:0,max:.3,step:.02,r:[.04,.2]}],
+    pals:[AP.pastel,AP.sunset,AP.ocean,AP.aurore,AP.neon,AP.terre]},
+  encre:{name:"Encre et fumée",params:[{k:"tourbillons",l:"Tourbillons",min:1,max:6,step:.25,r:[2,5]},{k:"contraste",l:"Contraste",min:0,max:1,step:.05,r:[.2,.8]}],
+    pals:[AP.encre,AP.ocean,AP.sunset,AP.mono,AP.aurore,AP.or]},
+  coulee:{name:"Peinture coulée",params:[{k:"tourbillons",l:"Tourbillons",min:.5,max:4,step:.25,r:[1,3]},{k:"cellules",l:"Cellules",min:0,max:1,step:.05,r:[.3,1]}],
+    pals:[AP.ocean,AP.sunset,AP.or,AP.pastel,AP.terre]},
+  flux:{name:"Lignes de flux",params:[{k:"lignes",l:"Nombre de lignes",min:200,max:3000,step:100,r:[800,2200]},{k:"longueur",l:"Longueur des lignes",min:20,max:140,step:5,r:[40,100]},{k:"epaisseur",l:"Épaisseur",min:1,max:5,step:.5,r:[1,3]}],
+    pals:[AP.neon,AP.aurore,AP.sunset,AP.or,AP.ocean]},
+  niveaux:{name:"Courbes de niveau",params:[{k:"style",l:"Style",opts:[["lignes","Lignes"],["aplats","Aplats de couleur"]]},{k:"lignes",l:"Nombre de niveaux",min:6,max:40,step:1,r:[10,26]},{k:"epaisseur",l:"Épaisseur des lignes",min:.03,max:.2,step:.01,r:[.05,.12]}],
+    pals:[AP.carte,AP.mono,AP.ocean,AP.terre,AP.aurore]},
+  vagues:{name:"Vagues",params:[{k:"bandes",l:"Bandes",min:1,max:4,step:1,r:[1,3]},{k:"frequence",l:"Ondulations",min:1,max:5,step:1,r:[1,3]},{k:"amplitude",l:"Amplitude",min:.1,max:1.2,step:.05,r:[.3,.9]}],
+    pals:[AP.ocean,AP.sunset,AP.pastel,AP.terre,AP.foret,AP.annees80]},
+  plasma:{name:"Plasma",params:[{k:"frequence",l:"Fréquence",min:1,max:6,step:1,r:[1,4]},{k:"cycles",l:"Cycles de couleur",min:1,max:4,step:.25,r:[1,2.5]}],
+    pals:[AP.neon,AP.sunset,AP.pastel,AP.aurore,AP.annees80]},
+  bokeh:{name:"Bokeh",params:[{k:"nombre",l:"Nombre de lumières",min:20,max:220,step:10,r:[50,150]},{k:"taille",l:"Taille",min:.02,max:.14,step:.005,r:[.04,.1]},{k:"flou",l:"Flou",min:0,max:1,step:.05,r:[.2,.9]}],
+    pals:[AP.nuitdoree,AP.neon,AP.sunset,AP.aurore,AP.ocean]},
+  neon:{name:"Néon",params:[{k:"style",l:"Style",opts:[["courbes","Courbes"],["formes","Formes"]]},{k:"traits",l:"Nombre de traits",min:5,max:40,step:1,r:[10,26]},{k:"epaisseur",l:"Épaisseur",min:1,max:5,step:.5,r:[1.5,3.5]}],
+    pals:[AP.neon,AP.annees80,AP.aurore,AP.sunset]},
+  aquarelleabs:{name:"Aquarelle abstraite",params:[{k:"taches",l:"Taches",min:3,max:14,step:1,r:[5,11]},{k:"transparence",l:"Intensité",min:.2,max:.9,step:.05,r:[.35,.7]}],
+    pals:[AP.aquaBleu,AP.aquaRose,AP.aquaVert,AP.aquaArc],note:"la plus claire : le papier"},
+  lowpoly:{name:"Low poly",params:[{k:"facettes",l:"Facettes par côté",min:3,max:20,step:1,r:[5,12]},{k:"contours",l:"Contours",opts:[["non","Non"],["oui","Oui"]]}],
+    pals:[AP.ocean,AP.sunset,AP.foret,AP.aurore,AP.mono,AP.pastel]},
+  truchet:{name:"Truchet",params:[{k:"style",l:"Style",opts:[["arcs","Arcs"],["diagonales","Diagonales"],["triangles","Triangles"]]},{k:"cases",l:"Cases par côté",min:4,max:30,step:1,r:[6,16]},{k:"epaisseur",l:"Épaisseur",min:.05,max:.45,step:.01,r:[.1,.3]}],
+    pals:[AP.duoNoir,AP.duoBleu,AP.duoOr,AP.duoMenthe,AP.annees80],note:"1re couleur : fond ; 2e : tracé"},
+  labyrinthe:{name:"Labyrinthe",params:[{k:"cases",l:"Cases par côté",min:8,max:40,step:1,r:[10,26]},{k:"murs",l:"Épaisseur des murs",min:.1,max:.6,step:.02,r:[.2,.45]}],
+    pals:[AP.duoNoir,AP.duoBleu,AP.duoOr,AP.duoMenthe],note:"1re couleur : chemins ; 2e : murs"},
+  cubes:{name:"Cubes en relief",params:[{k:"style",l:"Couleurs",opts:[["classique","Trois tons"],["couleurs","Cubes colorés"]]},{k:"cubes",l:"Cubes par côté",min:3,max:16,step:1,r:[5,10]}],
+    pals:[AP.mono,AP.ocean,AP.sunset,AP.terre,AP.pastel]},
+  artdeco:{name:"Art déco",params:[{k:"style",l:"Motif",opts:[["seigaiha","Vagues (seigaiha)"],["eventails","Éventails"]]},{k:"ecailles",l:"Motifs par rangée",min:2,max:12,step:1,r:[3,5]},{k:"anneaux",l:"Anneaux",min:2,max:8,step:1,r:[3,5]}],
+    pals:[AP.decoOr,AP.decoVert,AP.decoRose,AP.decoBleu],note:"1re couleur : fond ; 2e : tracés ; 3e : fond alterné"},
+  memphis:{name:"Memphis",params:[{k:"formes",l:"Nombre de formes",min:20,max:140,step:5,r:[40,100]},{k:"taille",l:"Taille",min:.03,max:.12,step:.005,r:[.04,.08]}],
+    pals:[AP.annees80,AP.pastel,AP.memphisVif,AP.neon],note:"la plus claire : le fond"},
+  etoiles:{name:"Étoiles orientales",params:[{k:"motifs",l:"Motifs par côté",min:1,max:8,step:1,r:[2,5]},{k:"entrelacs",l:"Épaisseur des entrelacs",min:.008,max:.06,step:.002,r:[.015,.035]}],
+    pals:[AP.zellige,AP.decoOr,AP.decoBleu,AP.terreCuite],note:"fond, étoile, petite étoile, entrelacs"},
+  opart:{name:"Op art",params:[{k:"style",l:"Style",opts:[["rayures","Rayures"],["damier","Damier"],["cercles","Cercles"]]},{k:"frequence",l:"Fréquence",min:4,max:40,step:1,r:[8,24]},{k:"deformation",l:"Déformation",min:0,max:1,step:.05,r:[.3,1]}],
+    pals:[AP.duoNoir,AP.duoBleu,AP.duoOr,AP.duoMenthe,AP.neon]},
   bois:{name:"Bois",params:[{k:"lames",l:"Lames par tuile",min:1,max:10,step:1,r:[2,6]},{k:"veinage",l:"Densité du veinage",min:3,max:30,step:1,r:[5,16]},{k:"noeuds",l:"Nœuds",min:0,max:5,step:1,r:[0,3]}],
     pals:[P("Chêne",["#5a3a1e","#8a5a2b","#b9874d","#d8b07a"]),P("Noyer",["#2e1c12","#4a2e1c","#6e4429","#8c5a37"]),P("Pin",["#8a5a2c","#c48a4a","#e0b47c","#f0d2a0"]),P("Érable",["#9c6b3a","#c9965e","#e5c18f","#f3dcb4"]),P("Acajou",["#3d1410","#6a2418","#93402a","#b9643e"]),P("Bois grisé",["#4b4a46","#77746c","#a29d92","#c9c3b6"])]},
   parquet:{name:"Parquet",params:[{k:"style",l:"Pose",opts:[["vannerie","Vannerie"],["batons","À l'anglaise"]]},{k:"cellules",l:"Taille du motif",min:2,max:8,step:1,r:[2,5]},{k:"veinage",l:"Densité du veinage",min:3,max:30,step:1,r:[6,18]}],
@@ -804,7 +1002,9 @@ const FAMILIES=[["Bois et nature",["bois","parquet","ecorce","sable","galets","t
   ["Papiers",["ancien","parchemin","papiersoie","kraft","washi","froisse","aquarelle","carton","papiermarbre"]],
   ["Métaux",["brosse","martele","rouille","vertdegris","larmee","or"]],
   ["Décoratif",["vitrail","mosaique","ecailles","camouflage","nidabeille","craquele"]],
-  ["Hiver et nature",["neige","glace","liege","lave"]],["Ciel et eau",["nuages","eau","ciel"]]];
+  ["Hiver et nature",["neige","glace","liege","lave"]],["Ciel et eau",["nuages","eau","ciel"]],
+  ["Abstrait",["degrade","encre","coulee","flux","niveaux","vagues","plasma","bokeh","neon","aquarelleabs"]],
+  ["Géométrique",["lowpoly","truchet","labyrinthe","cubes","artdeco","memphis","etoiles","opart"]]];
 const SCALES=[.5,.75,1,1.25,1.5,1.75,2];
 
 /* ---------- État ---------- */
