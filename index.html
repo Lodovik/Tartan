@@ -130,6 +130,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
         <button type="button" data-v="500">500</button>
         <button type="button" data-v="1000">1000</button>
         <button type="button" data-v="2000">2000</button>
+        <button type="button" data-v="3000">3000</button>
         <button type="button" data-v="4000">4000</button>
       </div></div>
     </section>
@@ -244,7 +245,7 @@ const DEFAULTS={palette:PRESETS.highland.colors.slice(),preset:"highland",subset
 const state=Object.assign({},DEFAULTS);
 try{const s=JSON.parse(localStorage.getItem("tartan-settings")||"null");
   if(s&&typeof s==="object"){for(const k in DEFAULTS)if(k in s&&typeof s[k]===typeof DEFAULTS[k])state[k]=s[k];
-    if(![500,1000,2000,4000].includes(state.size))state.size=DEFAULTS.size;
+    if(![500,1000,2000,3000,4000].includes(state.size))state.size=DEFAULTS.size;
     if(!Array.isArray(state.palette)||state.palette.length<2||!state.palette.every(c=>/^#[0-9a-f]{6}$/i.test(c)))state.palette=DEFAULTS.palette.slice();}}catch(e){}
 function save(){try{localStorage.setItem("tartan-settings",JSON.stringify(state));}catch(e){}}
 
