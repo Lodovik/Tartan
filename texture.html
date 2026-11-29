@@ -82,6 +82,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .palprev{display:flex;gap:4px;margin-top:8px}
 .palprev i{flex:1;height:18px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(128,128,128,.35)}
 .hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.txt{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 .imgpal{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px}
 .imgpal img{display:block;max-width:100%;max-height:120px;margin:0 auto 6px;border-radius:6px}
 .prow{display:flex;align-items:center;gap:8px;font:12px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:3px 0;cursor:pointer}
@@ -912,6 +913,177 @@ Object.assign(CATS,{
       peb=nz.h2(V.id,5)<.07?sstep(.22,.12,V.f1):0,tone=nz.h2(V.id,9)<.5?-1:1,d=D[i]*dp,r=Rm[i]*dp;
       put(o,i,.56+.12*low+.05*gr+.12*peb*tone-.24*d+.06*r,1);o.H[i]=.5+.08*low+.03*gr+.2*peb-.7*d+.25*r;}}}},
 });
+/* ---------- Étape 6 : papiers d'emballage ---------- */
+// Petits dessins dans une boîte unité centrée (-0.5..0.5). S.f(couleur, tracé, nuance) remplit, S.s(couleur, épaisseur, tracé, pointillés) trace.
+// couleur : 0,1,2,3 = couleurs des motifs ; "k" = encre foncée ; -1 = couleur du fond (découpe) ; "w" = reflet blanc
+const IC=(()=>{
+  const ci=(c,x,y,r)=>{c.moveTo(x+r,y);c.arc(x,y,r,0,TAU);};
+  const el=(c,x,y,rx,ry,rot)=>{rot=rot||0;c.moveTo(x+rx*Math.cos(rot),y+rx*Math.sin(rot));c.ellipse(x,y,rx,ry,rot,0,TAU);};
+  const po=(c,pts)=>{c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();};
+  const ht=(c,x,y,s)=>{c.moveTo(x,y+.35*s);c.bezierCurveTo(x-.58*s,y-.02*s,x-.3*s,y-.52*s,x,y-.2*s);c.bezierCurveTo(x+.3*s,y-.52*s,x+.58*s,y-.02*s,x,y+.35*s);c.closePath();};
+  const st=(c,x,y,R,r,n)=>{for(let i=0;i<2*n;i++){const a=-Math.PI/2+i*Math.PI/n,q=i%2?r:R;c[i?"lineTo":"moveTo"](x+q*Math.cos(a),y+q*Math.sin(a));}c.closePath();};
+  const rr=(c,x,y,w,h,r)=>{c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();};
+  const leaf=(c,x,y,L,W,a)=>{const ca=Math.cos(a),sa=Math.sin(a),P=(u,v)=>[x+u*ca-v*sa,y+u*sa+v*ca],p0=P(0,0),p1=P(L*.5,-W),p2=P(L,0),p3=P(L*.5,W);
+    c.moveTo(p0[0],p0[1]);c.quadraticCurveTo(p1[0],p1[1],p2[0],p2[1]);c.quadraticCurveTo(p3[0],p3[1],p0[0],p0[1]);c.closePath();};
+  const cres=(c,x,y,R)=>{const d=.44*R,R2=.875*R,xi=(d*d+R*R-R2*R2)/(2*d),yi=Math.sqrt(R*R-xi*xi),a=Math.atan2(yi,xi),b=Math.atan2(yi,xi-d);
+    c.moveTo(x+xi,y-yi);c.arc(x,y,R,-a,a,true);c.arc(x+d,y,R2,b,-b,false);c.closePath();};
+  const foot=(c,x,y,s)=>{el(c,x,y+.12*s,.11*s,.17*s);for(const[dx,dy,r]of[[-.07,-.12,.04],[-.02,-.15,.033],[.03,-.15,.03],[.07,-.13,.027],[.1,-.09,.024]])ci(c,x+dx*s,y+dy*s,r*s);};
+  return{
+    sapin(S){S.f(0,c=>po(c,[[0,-.44],[.18,-.2],[.08,-.2],[.27,.04],[.14,.04],[.36,.28],[-.36,.28],[-.14,.04],[-.27,.04],[-.08,-.2],[-.18,-.2]]));
+      S.f(2,c=>c.rect(-.06,.28,.12,.14));S.f(1,c=>st(c,0,-.43,.09,.04,5));S.f(1,c=>{ci(c,-.1,-.02,.035);ci(c,.12,.12,.035);ci(c,-.16,.2,.035);ci(c,.05,-.22,.03);});},
+    flocon(S){S.s(0,.055,c=>{for(let i=0;i<6;i++){const a=i*Math.PI/3,ca=Math.cos(a),sa=Math.sin(a);c.moveTo(0,0);c.lineTo(ca*.42,sa*.42);
+      for(const f of[.2,.31]){const px=ca*f,py=sa*f,L=f<.25?.12:.09;c.moveTo(px,py);c.lineTo(px+Math.cos(a+.8)*L,py+Math.sin(a+.8)*L);c.moveTo(px,py);c.lineTo(px+Math.cos(a-.8)*L,py+Math.sin(a-.8)*L);}}});},
+    boule(S){S.s(2,.03,c=>{c.moveTo(-.05,-.36);c.quadraticCurveTo(0,-.46,.05,-.36);});S.f(0,c=>ci(c,0,.06,.31));S.f(1,c=>el(c,0,.06,.31,.06));S.f(2,c=>c.rect(-.08,-.32,.16,.09));S.f("w",c=>el(c,-.12,-.06,.05,.09,.5));},
+    sucre(S){const p=c=>{c.moveTo(.1,.42);c.lineTo(.1,-.12);c.arc(-.06,-.12,.16,0,Math.PI,true);};S.s(-1,.13,p);S.s(0,.11,p);S.s(1,.11,p,[.07,.07]);},
+    houx(S){S.f(2,c=>{leaf(c,0,.02,.42,.12,-2.6);leaf(c,0,.02,.42,.12,-.5);});S.s(2,.015,c=>{c.moveTo(0,.02);c.lineTo(-.34,-.2);c.moveTo(0,.02);c.lineTo(.37,-.16);},null,.6);
+      S.f(0,c=>{ci(c,-.06,.12,.08);ci(c,.08,.1,.08);ci(c,.01,.24,.08);});S.f("w",c=>{ci(c,-.08,.1,.02);ci(c,.06,.08,.02);});},
+    etoile(S){S.f(1,c=>st(c,0,.03,.44,.18,5));},
+    cadeau(S){S.f(0,c=>c.rect(-.32,-.1,.64,.48));S.f(0,c=>c.rect(-.37,-.22,.74,.13),.82);S.f(1,c=>{c.rect(-.055,-.22,.11,.6);});
+      S.f(1,c=>{el(c,-.12,-.3,.13,.07,.5);el(c,.12,-.3,.13,.07,-.5);ci(c,0,-.25,.05);});},
+    ballon(S){S.s("k",.018,c=>{c.moveTo(0,.25);c.bezierCurveTo(.08,.33,-.08,.4,.03,.5);});S.f(0,c=>{el(c,0,-.1,.27,.33);po(c,[[0,.2],[.05,.27],[-.05,.27]]);});S.f("w",c=>el(c,-.1,-.22,.05,.1,.4));},
+    gateau(S){S.f(2,c=>el(c,0,.38,.42,.05));S.f(0,c=>c.rect(-.36,.05,.72,.31));S.f(1,c=>c.rect(-.25,-.17,.5,.23));
+      S.f(-1,c=>{for(let i=0;i<6;i++)ci(c,-.3+i*.12,.06,.04);});S.f(3,c=>{for(const x of[-.14,0,.14])c.rect(x-.022,-.34,.044,.17);});
+      S.f(2,c=>{for(const x of[-.14,0,.14]){c.moveTo(x,-.46);c.quadraticCurveTo(x+.05,-.38,x,-.35);c.quadraticCurveTo(x-.05,-.38,x,-.46);}});},
+    bougie(S){S.f(0,c=>c.rect(-.09,-.12,.18,.54));S.s(1,.035,c=>{for(let k=0;k<4;k++){c.moveTo(-.09,-.04+k*.13);c.lineTo(.09,-.12+k*.13);}});
+      S.f(3,c=>{c.moveTo(0,-.42);c.quadraticCurveTo(.1,-.25,0,-.16);c.quadraticCurveTo(-.1,-.25,0,-.42);});},
+    confettis(S){const R=[[-.3,-.25,.4],[.2,-.3,-.6],[-.05,0,.9],[.3,.15,.2],[-.25,.25,-.3],[.08,.32,.5]];
+      R.forEach(([x,y,a],i)=>S.f(i%4,c=>{if(i%2){ci(c,x,y,.05);}else{c.save();c.translate(x,y);c.rotate(a);c.rect(-.07,-.03,.14,.06);c.restore();}}));
+      S.s(1,.03,c=>{c.moveTo(-.4,.0);c.quadraticCurveTo(-.3,-.1,-.2,0);c.quadraticCurveTo(-.1,.1,0,.0);});},
+    serpentin(S){S.s(0,.05,c=>{c.moveTo(-.42,.2);for(let k=0;k<=24;k++){const t=k/24;c.lineTo(-.42+t*.84,.2-t*.4+Math.sin(t*TAU*2)*.12);}});S.s(1,.05,c=>{c.moveTo(-.3,-.35);c.bezierCurveTo(-.1,-.2,-.25,0,0,.05);c.bezierCurveTo(.2,.1,.1,.3,.35,.38);});},
+    chapeau(S){S.f(0,c=>po(c,[[0,-.4],[.27,.34],[-.27,.34]]));S.f(1,c=>{ci(c,-.03,-.1,.035);ci(c,.08,.08,.035);ci(c,-.1,.18,.035);ci(c,.04,.26,.03);});S.f(2,c=>{ci(c,0,-.42,.07);el(c,0,.34,.29,.05);});},
+    coeur(S){S.f(0,c=>ht(c,0,.02,.95));S.f("w",c=>el(c,-.17,-.12,.05,.08,.6));},
+    coeurfleche(S){S.s("k",.03,c=>{c.moveTo(-.42,.32);c.lineTo(.4,-.3);});S.f(0,c=>ht(c,0,.05,.75));S.f("k",c=>po(c,[[.44,-.33],[.3,-.31],[.4,-.21]]));
+      S.s("k",.025,c=>{c.moveTo(-.42,.32);c.lineTo(-.46,.22);c.moveTo(-.42,.32);c.lineTo(-.32,.36);});},
+    rose(S){S.s(2,.04,c=>{c.moveTo(0,.06);c.quadraticCurveTo(.04,.25,0,.46);});S.f(2,c=>leaf(c,.01,.28,.22,.07,-.4));S.f(0,c=>ci(c,0,-.13,.22));
+      S.s(0,.025,c=>{c.arc(0,-.13,.13,.2,Math.PI*1.6);c.moveTo(.06,-.13);c.arc(0,-.13,.06,0,Math.PI*1.4);},null,.6);},
+    enveloppe(S){S.f(0,c=>c.rect(-.4,-.25,.8,.5));S.s(0,.025,c=>{c.moveTo(-.4,-.25);c.lineTo(0,.05);c.lineTo(.4,-.25);c.moveTo(-.4,.25);c.lineTo(-.1,-.02);c.moveTo(.4,.25);c.lineTo(.1,-.02);},null,.6);S.f(1,c=>ht(c,0,.1,.22));},
+    oeuf(S){const eg=c=>{c.moveTo(0,-.4);c.bezierCurveTo(.3,-.4,.32,.1,.3,.15);c.bezierCurveTo(.28,.38,.1,.42,0,.42);c.bezierCurveTo(-.1,.42,-.28,.38,-.3,.15);c.bezierCurveTo(-.32,.1,-.3,-.4,0,-.4);c.closePath();};
+      S.f(0,eg);S.clip(eg);S.s(1,.06,c=>{c.moveTo(-.4,0);for(let k=0;k<=10;k++)c.lineTo(-.4+k*.08,k%2?-.07:.03);});S.f(2,c=>{for(let k=0;k<5;k++)ci(c,-.2+k*.1,.2,.03);for(let k=0;k<4;k++)ci(c,-.15+k*.1,-.2,.028);});S.unclip();},
+    lapin(S){S.f(0,c=>{el(c,-.1,-.25,.07,.2,-.15);el(c,.1,-.25,.07,.2,.15);});S.f(1,c=>{el(c,-.1,-.25,.03,.13,-.15);el(c,.1,-.25,.03,.13,.15);});S.f(0,c=>ci(c,0,.1,.25));
+      S.f("k",c=>{ci(c,-.09,.05,.03);ci(c,.09,.05,.03);});S.f(1,c=>el(c,0,.14,.04,.03));S.s("k",.012,c=>{for(const s of[-1,1]){c.moveTo(s*.06,.16);c.lineTo(s*.22,.13);c.moveTo(s*.06,.18);c.lineTo(s*.22,.2);}});},
+    poussin(S){S.s(2,.03,c=>{c.moveTo(-.07,.36);c.lineTo(-.07,.44);c.moveTo(.08,.36);c.lineTo(.08,.44);});S.f(0,c=>{ci(c,0,.12,.27);ci(c,.06,-.2,.17);});S.f(0,c=>el(c,-.08,.12,.15,.1,-.4),.85);
+      S.f(2,c=>po(c,[[.22,-.22],[.34,-.18],[.22,-.14]]));S.f("k",c=>ci(c,.1,-.24,.03));},
+    tulipe(S){S.s(2,.045,c=>{c.moveTo(0,.0);c.lineTo(0,.46);});S.f(2,c=>{leaf(c,0,.4,.32,.07,-1.9);leaf(c,0,.4,.28,.06,-1.1);});
+      S.f(0,c=>{c.moveTo(-.2,-.32);c.lineTo(-.1,-.18);c.lineTo(0,-.36);c.lineTo(.1,-.18);c.lineTo(.2,-.32);c.quadraticCurveTo(.24,.02,0,.04);c.quadraticCurveTo(-.24,.02,-.2,-.32);c.closePath();});},
+    alliances(S){S.s(0,.06,c=>{ci(c,-.12,.08,.22);});S.s(1,.06,c=>{ci(c,.12,.02,.22);});S.f(2,c=>po(c,[[.12,-.3],[.18,-.24],[.12,-.17],[.06,-.24]]));},
+    colombe(S){S.f(0,c=>{c.moveTo(-.4,.05);c.quadraticCurveTo(-.2,-.05,0,0);c.quadraticCurveTo(.15,-.12,.28,-.1);c.quadraticCurveTo(.36,-.08,.32,0);c.quadraticCurveTo(.2,.2,-.1,.18);c.lineTo(-.42,.28);c.lineTo(-.3,.12);c.closePath();});
+      S.f(0,c=>{c.moveTo(-.05,.02);c.quadraticCurveTo(-.1,-.35,.15,-.42);c.quadraticCurveTo(.08,-.2,.12,-.05);c.closePath();},.85);S.f(1,c=>po(c,[[.32,-.08],[.42,-.05],[.32,-.01]]));S.f("k",c=>ci(c,.24,-.07,.018));},
+    feuillage(S){S.s(1,.03,c=>{c.moveTo(-.4,.35);c.quadraticCurveTo(0,.1,.35,-.38);});
+      S.f(1,c=>{for(let k=0;k<5;k++){const t=k/5,x=-.35+t*.65,y=.3-t*.62;leaf(c,x,y,.2,.06,-2.2);leaf(c,x,y,.2,.06,-.1);}});},
+    bouquet(S){S.s(2,.03,c=>{for(const x of[-.12,0,.12]){c.moveTo(x*.4,.38);c.lineTo(x,-.05);}});S.f(2,c=>{leaf(c,-.05,.05,.25,.07,-2.4);leaf(c,.05,.05,.25,.07,-.7);});
+      S.f(0,c=>{ci(c,-.13,-.12,.11);ci(c,.13,-.12,.11);});S.f(3,c=>ci(c,0,-.24,.12));S.f(1,c=>{el(c,-.08,.24,.08,.04,.5);el(c,.08,.24,.08,.04,-.5);ci(c,0,.24,.03);});},
+    cloche(S){S.f(0,c=>{c.moveTo(-.3,.25);c.quadraticCurveTo(-.25,.15,-.22,-.05);c.quadraticCurveTo(-.2,-.32,0,-.32);c.quadraticCurveTo(.2,-.32,.22,-.05);c.quadraticCurveTo(.25,.15,.3,.25);c.closePath();});
+      S.f(1,c=>ci(c,0,.3,.06));S.f(2,c=>{el(c,-.1,-.38,.1,.05,.4);el(c,.1,-.38,.1,.05,-.4);});},
+    hochet(S){S.s(1,.07,c=>{c.moveTo(0,.05);c.lineTo(0,.34);});S.s(1,.05,c=>ci(c,0,.4,.07));S.f(0,c=>ci(c,0,-.14,.23));S.f(2,c=>el(c,0,-.14,.23,.05));S.f("w",c=>el(c,-.08,-.24,.04,.07,.5));},
+    biberon(S){S.f(2,c=>{c.moveTo(-.05,-.44);c.quadraticCurveTo(0,-.5,.05,-.44);c.lineTo(.09,-.3);c.lineTo(-.09,-.3);c.closePath();});S.f(1,c=>c.rect(-.15,-.31,.3,.1));
+      S.f(0,c=>rr(c,-.17,-.22,.34,.62,.08));S.s("k",.018,c=>{for(let k=0;k<3;k++){c.moveTo(-.17,-.05+k*.12);c.lineTo(-.06,-.05+k*.12);}});},
+    nuage(S){S.f(0,c=>{ci(c,-.18,.06,.17);ci(c,.03,-.06,.23);ci(c,.22,.07,.15);c.rect(-.18,.05,.4,.18);});},
+    lune(S){S.f(1,c=>cres(c,-.04,0,.36));S.f(1,c=>{st(c,.24,-.24,.08,.035,4);st(c,.3,.18,.05,.022,4);});},
+    pieds(S){S.f(0,c=>{foot(c,-.14,.04,1.1);});S.f(0,c=>{c.save();c.scale(-1,1);foot(c,-.14,-.06,1.1);c.restore();});},
+    citrouille(S){S.f(2,c=>{c.moveTo(-.03,-.26);c.quadraticCurveTo(0,-.42,.1,-.44);c.lineTo(.08,-.38);c.quadraticCurveTo(.04,-.34,.05,-.26);c.closePath();});
+      S.f(0,c=>{el(c,-.17,.06,.2,.27);el(c,.17,.06,.2,.27);});S.f(0,c=>el(c,0,.06,.2,.3),.88);
+      S.f("k",c=>{po(c,[[-.16,-.04],[-.06,-.04],[-.11,-.13]]);po(c,[[.06,-.04],[.16,-.04],[.11,-.13]]);c.moveTo(-.18,.12);for(let k=0;k<=6;k++)c.lineTo(-.18+k*.06,k%2?.2:.12);c.lineTo(.18,.2);c.quadraticCurveTo(0,.3,-.18,.2);c.closePath();});},
+    chauvesouris(S){S.f(3,c=>{c.moveTo(0,-.12);c.quadraticCurveTo(.12,-.18,.45,-.12);c.quadraticCurveTo(.36,0,.38,.12);c.quadraticCurveTo(.28,.04,.2,.12);c.quadraticCurveTo(.12,.04,.05,.14);
+      c.lineTo(0,.08);c.lineTo(-.05,.14);c.quadraticCurveTo(-.12,.04,-.2,.12);c.quadraticCurveTo(-.28,.04,-.38,.12);c.quadraticCurveTo(-.36,0,-.45,-.12);c.quadraticCurveTo(-.12,-.18,0,-.12);c.closePath();
+      po(c,[[-.06,-.12],[-.05,-.22],[-.01,-.14]]);po(c,[[.06,-.12],[.05,-.22],[.01,-.14]]);});S.f(2,c=>{ci(c,-.03,-.08,.015);ci(c,.03,-.08,.015);});},
+    fantome(S){S.f(2,c=>{c.moveTo(-.26,.36);c.lineTo(-.26,-.12);c.arc(0,-.12,.26,Math.PI,0);c.lineTo(.26,.36);for(let k=0;k<4;k++)c.quadraticCurveTo(.26-k*.13-.065,.26,.26-(k+1)*.13,.36);c.closePath();});
+      S.f("k",c=>{el(c,-.09,-.12,.04,.06);el(c,.09,-.12,.04,.06);el(c,0,.04,.05,.07);});},
+    araignee(S){S.s(1,.015,c=>{c.moveTo(0,-.5);c.lineTo(0,-.1);});S.s(3,.03,c=>{for(const s of[-1,1])for(let k=0;k<4;k++){const y=-.02+k*.07;c.moveTo(0,y);c.quadraticCurveTo(s*.22,y-.16,s*(.3+k*.02),y+.12+k*.03);}});
+      S.f(3,c=>{ci(c,0,-.06,.09);ci(c,0,.12,.15);});S.f(1,c=>{ci(c,-.035,-.08,.02);ci(c,.035,-.08,.02);});},
+    bonbon(S){S.f(0,c=>{po(c,[[-.18,0],[-.42,-.14],[-.38,0],[-.42,.14]]);po(c,[[.18,0],[.42,-.14],[.38,0],[.42,.14]]);},.8);S.f(0,c=>ci(c,0,0,.2));
+      S.s(1,.04,c=>{c.arc(0,0,.12,.3,2.6);c.moveTo(.13,-.1);c.arc(0,0,.16,-1.2,-.2);});},
+    feu(S){S.s(0,.03,c=>{for(let k=0;k<14;k++){const a=k/14*TAU;c.moveTo(Math.cos(a)*.1,Math.sin(a)*.1);c.lineTo(Math.cos(a)*.36,Math.sin(a)*.36);}});
+      S.f(1,c=>{for(let k=0;k<14;k++){const a=k/14*TAU;ci(c,Math.cos(a)*.42,Math.sin(a)*.42,.03);}});S.f(3,c=>ci(c,0,0,.05));},
+    coupe(S){S.s(1,.03,c=>{c.moveTo(0,.05);c.lineTo(0,.36);});S.f(1,c=>el(c,0,.38,.14,.035));S.f(1,c=>{c.moveTo(-.16,-.42);c.lineTo(.16,-.42);c.quadraticCurveTo(.18,.0,0,.06);c.quadraticCurveTo(-.18,0,-.16,-.42);c.closePath();},.75);
+      S.f(3,c=>{c.moveTo(-.15,-.26);c.lineTo(.15,-.26);c.quadraticCurveTo(.15,.0,0,.04);c.quadraticCurveTo(-.15,0,-.15,-.26);c.closePath();});S.f("w",c=>{ci(c,-.04,-.12,.02);ci(c,.05,-.18,.016);ci(c,0,-.05,.014);ci(c,.2,-.42,.02);ci(c,.24,-.5,.015);});},
+    horloge(S){S.f(2,c=>ci(c,0,0,.36));S.s(0,.06,c=>ci(c,0,0,.36));S.s(0,.025,c=>{for(let k=0;k<12;k++){const a=k/12*TAU;c.moveTo(Math.cos(a)*.27,Math.sin(a)*.27);c.lineTo(Math.cos(a)*.31,Math.sin(a)*.31);}});
+      S.s("k",.035,c=>{c.moveTo(0,0);c.lineTo(0,-.24);c.moveTo(0,0);c.lineTo(.15,.06);});},
+    fleur(S){S.f(0,c=>{for(let k=0;k<5;k++){const a=-Math.PI/2+k*TAU/5;ci(c,Math.cos(a)*.2,Math.sin(a)*.2,.16);}});S.f(3,c=>ci(c,0,0,.12));},
+    papillon(S){S.f(0,c=>{el(c,-.18,-.12,.18,.14,-.5);el(c,.18,-.12,.18,.14,.5);});S.f(1,c=>{el(c,-.14,.14,.12,.1,.4);el(c,.14,.14,.12,.1,-.4);});
+      S.f("k",c=>el(c,0,0,.035,.25));S.s("k",.015,c=>{c.moveTo(0,-.22);c.quadraticCurveTo(-.05,-.35,-.12,-.38);c.moveTo(0,-.22);c.quadraticCurveTo(.05,-.35,.12,-.38);});},
+    moustache(S){S.f(0,c=>{c.moveTo(0,-.04);c.bezierCurveTo(.12,-.14,.3,-.12,.38,.02);c.bezierCurveTo(.44,.1,.48,.04,.46,-.04);c.bezierCurveTo(.5,.12,.38,.2,.24,.14);c.bezierCurveTo(.12,.08,.04,.08,0,.06);
+      c.bezierCurveTo(-.04,.08,-.12,.08,-.24,.14);c.bezierCurveTo(-.38,.2,-.5,.12,-.46,-.04);c.bezierCurveTo(-.48,.04,-.44,.1,-.38,.02);c.bezierCurveTo(-.3,-.12,-.12,-.14,0,-.04);c.closePath();});},
+    noeudpap(S){S.f(0,c=>{po(c,[[0,0],[-.38,-.2],[-.4,.2]]);po(c,[[0,0],[.38,-.2],[.4,.2]]);});S.f(0,c=>rr(c,-.07,-.08,.14,.16,.03),.75);S.f(1,c=>{ci(c,-.24,0,.03);ci(c,.24,0,.03);ci(c,-.3,-.1,.025);ci(c,.3,.1,.025);});},
+    cravate(S){S.f(0,c=>{po(c,[[-.08,-.42],[.08,-.42],[.05,-.3],[-.05,-.3]]);po(c,[[-.06,-.3],[.06,-.3],[.14,.28],[0,.44],[-.14,.28]]);});S.s(1,.035,c=>{for(let k=0;k<4;k++){c.moveTo(-.12,-.18+k*.14);c.lineTo(.12,-.28+k*.14);}});},
+    lunettes(S){S.s(0,.05,c=>{ci(c,-.19,.02,.15);ci(c,.19,.02,.15);c.moveTo(-.05,-.02);c.quadraticCurveTo(0,-.07,.05,-.02);c.moveTo(-.34,-.02);c.lineTo(-.44,-.1);c.moveTo(.34,-.02);c.lineTo(.44,-.1);});S.f("w",c=>{el(c,-.24,-.04,.03,.05,.5);el(c,.14,-.04,.03,.05,.5);});},
+    toque(S){S.s(1,.025,c=>{c.moveTo(0,-.12);c.lineTo(.3,-.06);c.lineTo(.3,.2);});S.f(1,c=>el(c,.3,.24,.04,.06));S.f(0,c=>{c.moveTo(-.24,-.02);c.lineTo(-.24,.2);c.quadraticCurveTo(0,.34,.24,.2);c.lineTo(.24,-.02);c.closePath();},.8);
+      S.f(0,c=>po(c,[[0,-.34],[.46,-.14],[0,.06],[-.46,-.14]]));S.f(1,c=>ci(c,0,-.14,.03));},
+    diplome(S){S.f(2,c=>rr(c,-.38,-.12,.76,.24,.1));S.f(2,c=>{el(c,-.36,0,.05,.12);el(c,.36,0,.05,.12);},.8);S.f(1,c=>{c.rect(-.04,-.12,.08,.24);po(c,[[-.02,.1],[-.1,.36],[-.04,.3],[0,.38]]);po(c,[[.02,.1],[.1,.36],[.04,.3],[0,.38]]);});},
+    livre(S){S.f(0,c=>{c.moveTo(0,-.16);c.quadraticCurveTo(-.2,-.3,-.44,-.2);c.lineTo(-.44,.28);c.quadraticCurveTo(-.2,.18,0,.32);c.quadraticCurveTo(.2,.18,.44,.28);c.lineTo(.44,-.2);c.quadraticCurveTo(.2,-.3,0,-.16);c.closePath();});
+      S.f(2,c=>{c.moveTo(0,-.12);c.quadraticCurveTo(-.2,-.24,-.4,-.16);c.lineTo(-.4,.24);c.quadraticCurveTo(-.2,.15,0,.27);c.quadraticCurveTo(.2,.15,.4,.24);c.lineTo(.4,-.16);c.quadraticCurveTo(.2,-.24,0,-.12);c.closePath();});
+      S.s("k",.015,c=>{c.moveTo(0,-.12);c.lineTo(0,.27);for(let k=0;k<4;k++){c.moveTo(-.34,-.08+k*.08);c.lineTo(-.06,-.04+k*.08);c.moveTo(.06,-.04+k*.08);c.lineTo(.34,-.08+k*.08);}});},
+    laurier(S){S.s(0,.025,c=>{c.arc(0,-.05,.36,Math.PI*.35,Math.PI*1.05);c.moveTo(Math.cos(Math.PI*.65)*.36,Math.sin(Math.PI*.65)*.36-.05);c.arc(0,-.05,.36,Math.PI*.65,-Math.PI*.05,true);});
+      S.f(0,c=>{for(let k=0;k<6;k++){for(const s of[-1,1]){const a=Math.PI/2+s*(.35+k*.38),x=Math.cos(a)*.36,y=Math.sin(a)*.36-.05;leaf(c,x,y,.2,.075,a+s*1.9);}}});},
+    noeud(S){S.f(0,c=>{po(c,[[-.04,.02],[-.2,.42],[-.1,.36],[-.04,.44]]);po(c,[[.04,.02],[.2,.42],[.1,.36],[.04,.44]]);},.8);
+      S.f(0,c=>{c.moveTo(0,0);c.bezierCurveTo(-.2,-.32,-.46,-.18,-.36,.02);c.bezierCurveTo(-.3,.14,-.12,.08,0,0);c.moveTo(0,0);c.bezierCurveTo(.2,-.32,.46,-.18,.36,.02);c.bezierCurveTo(.3,.14,.12,.08,0,0);});
+      S.f(0,c=>el(c,0,0,.07,.08),.75);},
+    ruban(S){S.s(0,.07,c=>{c.moveTo(-.42,.3);c.bezierCurveTo(-.2,-.1,-.05,.4,.05,0);c.bezierCurveTo(.15,-.4,.3,.1,.42,-.3);});},
+    pois(S){S.f(0,c=>ci(c,0,0,.28));},
+  };
+})();
+const WRAP_SETS={noel:["sapin","flocon","boule","sucre","houx","etoile","cadeau"],anniv:["ballon","gateau","bougie","confettis","serpentin","cadeau","chapeau"],
+  valentin:["coeur","coeurfleche","rose","enveloppe","coeur"],paques:["oeuf","lapin","poussin","tulipe","oeuf"],mariage:["alliances","colombe","coeur","feuillage","bouquet","cloche"],
+  naissance:["hochet","biberon","nuage","lune","etoile","pieds"],halloween:["citrouille","chauvesouris","fantome","araignee","bonbon"],nouvelan:["feu","coupe","etoile","horloge","serpentin"],
+  meres:["fleur","coeur","tulipe","papillon","rose"],peres:["moustache","noeudpap","cravate","lunettes","etoile"],diplome:["toque","diplome","etoile","livre","laurier"],
+  toutes:["noeud","etoile","pois","ruban","cadeau","confettis"]};
+const METALS={dore:["#7a5a14","#f2d27a","#b8902a","#fbeab0","#8a6a1a"],argente:["#5e6268","#e8ecf0","#9aa0a8","#fafcfe","#70747a"]};
+const WFONTS={script:'"Snell Roundhand","Apple Chancery","Segoe Script","Brush Script MT",cursive',classique:'Georgia,"Times New Roman",serif',moderne:'"Avenir Next","Helvetica Neue","Segoe UI",Arial,sans-serif'};
+function wrapBg(o){const{N,p,nz,F,cols}=o,Z=o.Z,g=F(200),kr=p.fond==="kraft",bg=kr?[176,134,84]:cols[0],light=lumOf(bg)>140,alt=light?bg.map(z=>z*.9):bg.map(z=>z+(255-z)*.22);
+  const K=Math.max(2,Math.round(12*Z)),Kp=2*Math.max(1,Math.round(7*Z)),A=F(160),B=F(12);
+  for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;let c=bg;
+    if(p.fond==="rayures"&&fract(u*K)<.5)c=alt;
+    else if(p.fond==="pois"){const r=Math.floor(v*Kp),uu=u*Kp+((r&1)?.5:0),dx=fract(uu)-.5,dy=fract(v*Kp)-.5;if(dx*dx+dy*dy<.018)c=alt;}
+    let m=.985+.03*nz.vn(u*g,v*g,g,g);
+    if(kr){const f1=nz.vn(u*A,v*B,A,B),f2=nz.vn(u*B,v*A,B,A);m=.93+.06*nz.fbm(u*F(4),v*F(4),F(4),F(4),3)+.025*(sstep(.7,.92,f2)-sstep(.7,.92,f1));}
+    putRGB(o,i,c,m);o.H[i]=0;}}}
+function wrapPost(ctx,o,set){
+  const{N,p,R,cols}=o,mc=cols.length>1?cols.slice(1):cols,kr=p.fond==="kraft",bgc=kr?[176,134,84]:cols[0],dark=cols.slice().sort((a,b)=>lumOf(a)-lumOf(b))[0];
+  const ink=lumOf(dark)<110&&dark!==bgc?dark:[42,36,32],metal=METALS[p.style],line=p.style==="ligne",n=Math.max(1,Math.round(p.densite)),msg=(p.message||"").trim();
+  const rgb=(c,s)=>`rgb(${Math.min(255,c[0]*(s||1))|0},${Math.min(255,c[1]*(s||1))|0},${Math.min(255,c[2]*(s||1))|0})`;
+  const colOf=(k,sh)=>k==="k"?rgb(ink):k===-1?rgb(bgc):k==="w"?"rgba(255,255,255,.55)":rgb(mc[k%mc.length],sh);
+  let grad=null;
+  const S={f(k,fn,sh){if(line&&k==="w")return;ctx.beginPath();fn(ctx);
+      if(line){if(k===-1){ctx.fillStyle=rgb(bgc);ctx.fill();}ctx.strokeStyle=rgb(mc[0]);ctx.lineWidth=.035;ctx.stroke();return;}
+      ctx.fillStyle=metal&&k!==-1&&k!=="w"?(k==="k"?metal[0]:grad):colOf(k,sh);ctx.fill();},
+    s(k,w,fn,dash,sh){ctx.beginPath();if(dash)ctx.setLineDash(dash);fn(ctx);ctx.lineWidth=line?Math.min(w,.04):w;
+      ctx.strokeStyle=line?rgb(mc[0]):metal&&k!==-1?(k==="k"?metal[0]:grad):colOf(k,sh);ctx.stroke();ctx.setLineDash([]);},
+    clip(fn){ctx.save();ctx.beginPath();fn(ctx);ctx.clip();},unclip(){ctx.restore();}};
+  const stamp=(name,x,y,s,a)=>{const r=s*.62;
+    for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){const X=x+ox,Y=y+oy;if(X<-r||X>1+r||Y<-r||Y>1+r)continue;
+      ctx.setTransform(N,0,0,N,0,0);ctx.translate(X,Y);ctx.rotate(a);ctx.scale(s,s);ctx.lineCap="round";ctx.lineJoin="round";
+      if(metal){grad=ctx.createLinearGradient(-.5,-.5,.5,.5);metal.forEach((m,q)=>grad.addColorStop(q/(metal.length-1),m));}
+      IC[name](S);}};
+  const rot=()=>p.rotation==="libre"?R()*TAU:p.rotation==="legere"?(R()-.5)*.5:0;
+  // message répété en bandes
+  const text=(rowsY,fsU,shift)=>{if(!msg)return;const fam=WFONTS[p.police]||WFONTS.script,wt=p.police==="moderne"?"600 ":"";ctx.setTransform(1,0,0,1,0,0);
+    ctx.font=`${wt}${fsU*N}px ${fam}`;let tw=ctx.measureText(msg).width/N;
+    if(tw+fsU*1.6>.92){fsU*=.8/(tw+fsU*1.6);ctx.font=`${wt}${fsU*N}px ${fam}`;tw=ctx.measureText(msg).width/N;} // le message tient toujours dans la largeur
+    const m=Math.max(1,Math.floor(1/(tw+fsU*1.6))),sp=1/m;ctx.textAlign="center";ctx.textBaseline="middle";
+    const tc=mc.slice().sort((a,b)=>Math.abs(lumOf(b)-lumOf(bgc))-Math.abs(lumOf(a)-lumOf(bgc)))[0];
+    ctx.fillStyle=metal?metal[lumOf(bgc)>140?0:2]:line?rgb(mc[0]):rgb(tc);
+    rowsY.forEach((yy,ri)=>{for(let q=-1;q<=m;q++){const xx=(q+.5+(shift&&ri%2?.5:0))*sp;for(const oy of[-1,0,1])ctx.fillText(msg,xx*N,(yy+oy)*N);}});};
+  if(p.disposition==="disperse"){
+    const s=Math.min(.45,p.taille*1.15/n),bands=msg?Math.max(1,Math.round(n/2)):0,by=[];for(let k=0;k<bands;k++)by.push((k+.5)/bands);
+    const pts=[],target=n*n,minD=s*.85;
+    for(let t=0;t<target*40&&pts.length<target;t++){const x=R(),y=R();
+      if(by.some(b=>{let d=Math.abs(y-b);d=Math.min(d,1-d);return d<s*.75;}))continue;
+      if(pts.every(q=>{const dx=Math.min(Math.abs(x-q[0]),1-Math.abs(x-q[0])),dy=Math.min(Math.abs(y-q[1]),1-Math.abs(y-q[1]));return dx*dx+dy*dy>minD*minD;}))pts.push([x,y]);}
+    pts.forEach(([x,y])=>stamp(set[Math.floor(R()*set.length)],x,y,s*(.85+.3*R()),rot()));
+    text(by,s*.42,true);
+  }else{
+    // avec message : une rangée de motifs, une rangée de texte (nombre de rangées de motifs pair → raccord du quinconce)
+    const rows=msg?4*Math.max(1,Math.round(n/4)):2*Math.max(1,Math.round(n/2)),w=1/n,h=1/rows,s=Math.min(w,h*(msg?1.5:1))*p.taille,alt=p.disposition==="alterne",ty=[];
+    let mr=0;
+    for(let j=0;j<rows;j++){if(msg&&(j&1)){ty.push((j+.5)*h);continue;}
+      const off=!alt&&(mr&1)?.5:0;
+      for(let i=0;i<n;i++){const name=set[(i*3+mr*2+(mr>>1))%set.length];stamp(name,(i+.5+off)*w,(j+.5)*h,s,(alt&&(mr&1)?Math.PI:0)+rot());}
+      mr++;}
+    text(ty,Math.min(h*.55,w*.3),!alt);
+  }
+  ctx.setTransform(1,0,0,1,0,0);
+}
+for(const[k,set]of Object.entries(WRAP_SETS)){if(k==="meres"||k==="peres")continue;CATS["emb_"+k]={px:wrapBg,post:(c,o)=>wrapPost(c,o,set)};}
+CATS.emb_fetes={px:wrapBg,post:(c,o)=>wrapPost(c,o,WRAP_SETS[o.p.fete==="peres"?"peres":"meres"])};
 const LIGHTS={hg:[-.7071,-.7071],h:[0,-1],hd:[.7071,-.7071]};
 // Relief : éclaire la carte de hauteur (voisins pris en boucle → reste raccordable)
 function shadeHeight(col,H,Nk,rel,light){
@@ -1093,6 +1265,83 @@ const META={
     {k:"disposition",l:"Disposition",opts:[["pistes","Pistes"],["pistes","Pistes"],["eparpillees","Éparpillées"]]},{k:"pistes",l:"Nombre de pistes",min:1,max:8,step:1,r:[1,4]},
     {k:"taille",l:"Taille des empreintes",min:.03,max:.12,step:.005,r:[.05,.09]},{k:"profondeur",l:"Profondeur",min:.3,max:1,step:.05,r:[.6,1]}],
     pals:[P("Sentier",["#4a3a2a","#7a6448","#a48a68","#c8b08e"]),P("Poussière grise",["#4a4846","#706c68","#98948e","#bcb8b0"]),P("Terre rouge",["#4a2214","#7a3e24","#a45a38","#c47e58"])]},
+  emb_noel:{name:"Noël",params:[{k:"disposition",l:"Disposition",opts:[["disperse","Dispersée"],["quinconce","En quinconce"],["alterne","Rangées tête-bêche"]]},
+    {k:"densite",l:"Motifs par côté",min:2,max:12,step:1,r:[3,6]},{k:"taille",l:"Taille des motifs",min:.4,max:1,step:.05,r:[.6,.85]},
+    {k:"rotation",l:"Rotation",opts:[["droite","Droite"],["legere","Légère"],["libre","Libre"]],rw:["droite","legere","legere","libre"]},
+    {k:"fond",l:"Fond",opts:[["uni","Uni"],["rayures","Rayures"],["pois","Petits pois"],["kraft","Kraft"]],rw:["uni","uni","uni","rayures","pois","kraft"]},
+    {k:"style",l:"Style des motifs",opts:[["colore","Coloré"],["dore","Doré"],["argente","Argenté"],["ligne","Trait"]],rw:["colore","colore","colore","dore","argente","ligne"]},
+    {k:"message",l:"Message (facultatif)",text:true,suggest:["Joyeux Noël", "Joyeuses fêtes", "Ho ho ho"]},
+    {k:"police",l:"Police du message",opts:[["script","Manuscrite"],["classique","Classique"],["moderne","Moderne"]]}],pals:[P("Rouge et vert",["#b3121f","#0f4a2a","#f7f3ea","#d4a52c"]),P("Vert sapin",["#0f3d2a","#b3121f","#f7f3ea","#d4a52c"]),P("Bleu nuit et or",["#14213d","#d4a52c","#f7f3ea","#8aa6c8"]),P("Blanc et rouge",["#f7f3ea","#b3121f","#0f4a2a","#d4a52c"]),P("Kraft",["#b08654","#f7f3ea","#b3121f","#1e3a24"])],note:"1re couleur : fond ; les autres : motifs"},
+  emb_anniv:{name:"Anniversaire",params:[{k:"disposition",l:"Disposition",opts:[["disperse","Dispersée"],["quinconce","En quinconce"],["alterne","Rangées tête-bêche"]]},
+    {k:"densite",l:"Motifs par côté",min:2,max:12,step:1,r:[3,6]},{k:"taille",l:"Taille des motifs",min:.4,max:1,step:.05,r:[.6,.85]},
+    {k:"rotation",l:"Rotation",opts:[["droite","Droite"],["legere","Légère"],["libre","Libre"]],rw:["droite","legere","legere","libre"]},
+    {k:"fond",l:"Fond",opts:[["uni","Uni"],["rayures","Rayures"],["pois","Petits pois"],["kraft","Kraft"]],rw:["uni","uni","uni","rayures","pois","kraft"]},
+    {k:"style",l:"Style des motifs",opts:[["colore","Coloré"],["dore","Doré"],["argente","Argenté"],["ligne","Trait"]],rw:["colore","colore","colore","dore","argente","ligne"]},
+    {k:"message",l:"Message (facultatif)",text:true,suggest:["Joyeux anniversaire", "Bonne fête", "Hourra !"]},
+    {k:"police",l:"Police du message",opts:[["script","Manuscrite"],["classique","Classique"],["moderne","Moderne"]]}],pals:[P("Confettis",["#fff8ec","#ff5a5f","#ffb400","#00a699","#3d5afe"]),P("Rose",["#ffd6e0","#ff5a8a","#ffffff","#ffb400","#7a3cff"]),P("Bleu",["#1b3a6a","#ffd23f","#ff5a5f","#ffffff","#3ec1d3"]),P("Pastel",["#f4f0ff","#f8a8c0","#a8d8f0","#ffe08a","#b8e0b0"])],note:"1re couleur : fond ; les autres : motifs"},
+  emb_valentin:{name:"Saint-Valentin",params:[{k:"disposition",l:"Disposition",opts:[["disperse","Dispersée"],["quinconce","En quinconce"],["alterne","Rangées tête-bêche"]]},
+    {k:"densite",l:"Motifs par côté",min:2,max:12,step:1,r:[3,6]},{k:"taille",l:"Taille des motifs",min:.4,max:1,step:.05,r:[.6,.85]},
+    {k:"rotation",l:"Rotation",opts:[["droite","Droite"],["legere","Légère"],["libre","Libre"]],rw:["droite","legere","legere","libre"]},
+    {k:"fond",l:"Fond",opts:[["uni","Uni"],["rayures","Rayures"],["pois","Petits pois"],["kraft","Kraft"]],rw:["uni","uni","uni","rayures","pois","kraft"]},
+    {k:"style",l:"Style des motifs",opts:[["colore","Coloré"],["dore","Doré"],["argente","Argenté"],["ligne","Trait"]],rw:["colore","colore","colore","dore","argente","ligne"]},
+    {k:"message",l:"Message (facultatif)",text:true,suggest:["Je t'aime", "Pour toi", "Mon amour"]},
+    {k:"police",l:"Police du message",opts:[["script","Manuscrite"],["classique","Classique"],["moderne","Moderne"]]}],pals:[P("Rouge",["#c8102e","#ffffff","#ffb3c1","#590d22"]),P("Rose",["#ffe5ec","#c9184a","#ff8fab","#590d22"]),P("Blanc",["#fdf8f6","#c9184a","#ff8fab","#590d22"])],note:"1re couleur : fond ; les autres : motifs"},
+  emb_paques:{name:"Pâques",params:[{k:"disposition",l:"Disposition",opts:[["disperse","Dispersée"],["quinconce","En quinconce"],["alterne","Rangées tête-bêche"]]},
+    {k:"densite",l:"Motifs par côté",min:2,max:12,step:1,r:[3,6]},{k:"taille",l:"Taille des motifs",min:.4,max:1,step:.05,r:[.6,.85]},
+    {k:"rotation",l:"Rotation",opts:[["droite","Droite"],["legere","Légère"],["libre","Libre"]],rw:["droite","legere","legere","libre"]},
+    {k:"fond",l:"Fond",opts:[["uni","Uni"],["rayures","Rayures"],["pois","Petits pois"],["kraft","Kraft"]],rw:["uni","uni","uni","rayures","pois","kraft"]},
+    {k:"style",l:"Style des motifs",opts:[["colore","Coloré"],["dore","Doré"],["argente","Argenté"],["ligne","Trait"]],rw:["colore","colore","colore","dore","argente","ligne"]},
+    {k:"message",l:"Message (facultatif)",text:true,suggest:["Joyeuses Pâques"]},
+    {k:"police",l:"Police du message",opts:[["script","Manuscrite"],["classique","Classique"],["moderne","Moderne"]]}],pals:[P("Pastel",["#fdf6e3","#f7c6d0","#b8e0c2","#fff1a8","#c9b6e4"]),P("Printemps",["#dff0d0","#f4c430","#ef7aa0","#8e6cc8","#5fb36b"]),P("Jaune",["#fff6c8","#8e6cc8","#5fb36b","#ef7aa0","#4a9fd8"])],note:"1re couleur : fond ; les autres : motifs"},
+  emb_mariage:{name:"Mariage",params:[{k:"disposition",l:"Disposition",opts:[["disperse","Dispersée"],["quinconce","En quinconce"],["alterne","Rangées tête-bêche"]]},
+    {k:"densite",l:"Motifs par côté",min:2,max:12,step:1,r:[3,6]},{k:"taille",l:"Taille des motifs",min:.4,max:1,step:.05,r:[.6,.85]},
+    {k:"rotation",l:"Rotation",opts:[["droite","Droite"],["legere","Légère"],["libre","Libre"]],rw:["droite","legere","legere","libre"]},
+    {k:"fond",l:"Fond",opts:[["uni","Uni"],["rayures","Rayures"],["pois","Petits pois"],["kraft","Kraft"]],rw:["uni","uni","uni","rayures","pois","kraft"]},
+    {k:"style",l:"Style des motifs",opts:[["colore","Coloré"],["dore","Doré"],["argente","Argenté"],["ligne","Trait"]],rw:["colore","colore","colore","dore","argente","ligne"]},
+    {k:"message",l:"Message (facultatif)",text:true,suggest:["Félicitations", "Vive les mariés", "Pour la vie"]},
+    {k:"police",l:"Police du message",opts:[["script","Manuscrite"],["classique","Classique"],["moderne","Moderne"]]}],pals:[P("Blanc et or",["#fbf8f2","#c9a227","#e8d9a8","#9aa0a6"]),P("Sauge",["#e6ece2","#7a9a7a","#c9a227","#b8c8b0"]),P("Rose poudré",["#f6e1de","#c9a227","#b88a86","#e8c4c0"]),P("Bleu marine",["#1b2a4a","#e8d9a8","#c9a227","#8aa6c8"])],note:"1re couleur : fond ; les autres : motifs"},
+  emb_naissance:{name:"Naissance",params:[{k:"disposition",l:"Disposition",opts:[["disperse","Dispersée"],["quinconce","En quinconce"],["alterne","Rangées tête-bêche"]]},
+    {k:"densite",l:"Motifs par côté",min:2,max:12,step:1,r:[3,6]},{k:"taille",l:"Taille des motifs",min:.4,max:1,step:.05,r:[.6,.85]},
+    {k:"rotation",l:"Rotation",opts:[["droite","Droite"],["legere","Légère"],["libre","Libre"]],rw:["droite","legere","legere","libre"]},
+    {k:"fond",l:"Fond",opts:[["uni","Uni"],["rayures","Rayures"],["pois","Petits pois"],["kraft","Kraft"]],rw:["uni","uni","uni","rayures","pois","kraft"]},
+    {k:"style",l:"Style des motifs",opts:[["colore","Coloré"],["dore","Doré"],["argente","Argenté"],["ligne","Trait"]],rw:["colore","colore","colore","dore","argente","ligne"]},
+    {k:"message",l:"Message (facultatif)",text:true,suggest:["Bienvenue bébé", "C'est une fille", "C'est un garçon"]},
+    {k:"police",l:"Police du message",opts:[["script","Manuscrite"],["classique","Classique"],["moderne","Moderne"]]}],pals:[P("Bleu",["#dceaf7","#5a8ac4","#f4c430","#ffffff"]),P("Rose",["#fbe4ea","#d87a94","#f4c430","#ffffff"]),P("Neutre",["#f4efe6","#b8a88a","#8aa68a","#ffffff"]),P("Menthe",["#dff3ea","#5fae8a","#f4c430","#ffffff"])],note:"1re couleur : fond ; les autres : motifs"},
+  emb_halloween:{name:"Halloween",params:[{k:"disposition",l:"Disposition",opts:[["disperse","Dispersée"],["quinconce","En quinconce"],["alterne","Rangées tête-bêche"]]},
+    {k:"densite",l:"Motifs par côté",min:2,max:12,step:1,r:[3,6]},{k:"taille",l:"Taille des motifs",min:.4,max:1,step:.05,r:[.6,.85]},
+    {k:"rotation",l:"Rotation",opts:[["droite","Droite"],["legere","Légère"],["libre","Libre"]],rw:["droite","legere","legere","libre"]},
+    {k:"fond",l:"Fond",opts:[["uni","Uni"],["rayures","Rayures"],["pois","Petits pois"],["kraft","Kraft"]],rw:["uni","uni","uni","rayures","pois","kraft"]},
+    {k:"style",l:"Style des motifs",opts:[["colore","Coloré"],["dore","Doré"],["argente","Argenté"],["ligne","Trait"]],rw:["colore","colore","colore","dore","argente","ligne"]},
+    {k:"message",l:"Message (facultatif)",text:true,suggest:["Bouh !", "Joyeuse Halloween", "Des bonbons !"]},
+    {k:"police",l:"Police du message",opts:[["script","Manuscrite"],["classique","Classique"],["moderne","Moderne"]]}],pals:[P("Orange et noir",["#14110f","#f26b1d","#f6e7c1","#8fd14f","#5b2a86"]),P("Violet",["#2b1240","#f26b1d","#f6e7c1","#8fd14f","#141414"]),P("Orange",["#f28a2a","#141414","#ffffff","#5b2a86","#3a2a4a"])],note:"1re couleur : fond ; les autres : motifs"},
+  emb_nouvelan:{name:"Nouvel An",params:[{k:"disposition",l:"Disposition",opts:[["disperse","Dispersée"],["quinconce","En quinconce"],["alterne","Rangées tête-bêche"]]},
+    {k:"densite",l:"Motifs par côté",min:2,max:12,step:1,r:[3,6]},{k:"taille",l:"Taille des motifs",min:.4,max:1,step:.05,r:[.6,.85]},
+    {k:"rotation",l:"Rotation",opts:[["droite","Droite"],["legere","Légère"],["libre","Libre"]],rw:["droite","legere","legere","libre"]},
+    {k:"fond",l:"Fond",opts:[["uni","Uni"],["rayures","Rayures"],["pois","Petits pois"],["kraft","Kraft"]],rw:["uni","uni","uni","rayures","pois","kraft"]},
+    {k:"style",l:"Style des motifs",opts:[["colore","Coloré"],["dore","Doré"],["argente","Argenté"],["ligne","Trait"]],rw:["colore","colore","colore","dore","argente","ligne"]},
+    {k:"message",l:"Message (facultatif)",text:true,suggest:["Bonne année", "Meilleurs vœux"]},
+    {k:"police",l:"Police du message",opts:[["script","Manuscrite"],["classique","Classique"],["moderne","Moderne"]]}],pals:[P("Noir et or",["#0d0d0d","#c9a227","#e8d9a8","#ffffff"]),P("Bleu nuit",["#0e1530","#c9a227","#c0c6cc","#ffffff"]),P("Argent",["#e6e8ea","#1c2340","#9aa0a6","#c9a227"])],note:"1re couleur : fond ; les autres : motifs"},
+  emb_fetes:{name:"Fête des mères / des pères",params:[{k:"fete",l:"Fête",opts:[["meres","Fête des mères"],["peres","Fête des pères"]]},{k:"disposition",l:"Disposition",opts:[["disperse","Dispersée"],["quinconce","En quinconce"],["alterne","Rangées tête-bêche"]]},
+    {k:"densite",l:"Motifs par côté",min:2,max:12,step:1,r:[3,6]},{k:"taille",l:"Taille des motifs",min:.4,max:1,step:.05,r:[.6,.85]},
+    {k:"rotation",l:"Rotation",opts:[["droite","Droite"],["legere","Légère"],["libre","Libre"]],rw:["droite","legere","legere","libre"]},
+    {k:"fond",l:"Fond",opts:[["uni","Uni"],["rayures","Rayures"],["pois","Petits pois"],["kraft","Kraft"]],rw:["uni","uni","uni","rayures","pois","kraft"]},
+    {k:"style",l:"Style des motifs",opts:[["colore","Coloré"],["dore","Doré"],["argente","Argenté"],["ligne","Trait"]],rw:["colore","colore","colore","dore","argente","ligne"]},
+    {k:"message",l:"Message (facultatif)",text:true,suggest:["Bonne fête", "Merci", "Je t'aime"]},
+    {k:"police",l:"Police du message",opts:[["script","Manuscrite"],["classique","Classique"],["moderne","Moderne"]]}],pals:[P("Fleuri",["#fdf0f2","#d16a8c","#6b8f71","#f4b6c2","#f4c430"]),P("Chic",["#1b2a4a","#e0d6c2","#c9a227","#a9b4c2"]),P("Kraft",["#b08654","#ffffff","#1b2a4a","#d16a8c"]),P("Bleu ciel",["#dceaf7","#1b3a6a","#c9a227","#b3121f"])],note:"1re couleur : fond ; les autres : motifs"},
+  emb_diplome:{name:"Diplôme",params:[{k:"disposition",l:"Disposition",opts:[["disperse","Dispersée"],["quinconce","En quinconce"],["alterne","Rangées tête-bêche"]]},
+    {k:"densite",l:"Motifs par côté",min:2,max:12,step:1,r:[3,6]},{k:"taille",l:"Taille des motifs",min:.4,max:1,step:.05,r:[.6,.85]},
+    {k:"rotation",l:"Rotation",opts:[["droite","Droite"],["legere","Légère"],["libre","Libre"]],rw:["droite","legere","legere","libre"]},
+    {k:"fond",l:"Fond",opts:[["uni","Uni"],["rayures","Rayures"],["pois","Petits pois"],["kraft","Kraft"]],rw:["uni","uni","uni","rayures","pois","kraft"]},
+    {k:"style",l:"Style des motifs",opts:[["colore","Coloré"],["dore","Doré"],["argente","Argenté"],["ligne","Trait"]],rw:["colore","colore","colore","dore","argente","ligne"]},
+    {k:"message",l:"Message (facultatif)",text:true,suggest:["Félicitations", "Bravo", "Diplômé !"]},
+    {k:"police",l:"Police du message",opts:[["script","Manuscrite"],["classique","Classique"],["moderne","Moderne"]]}],pals:[P("Bleu et or",["#14213d","#c9a227","#ffffff","#8aa6c8"]),P("Noir et or",["#111111","#c9a227","#ffffff","#888888"]),P("Bordeaux",["#5e0b12","#e8d9a8","#ffffff","#c9a227"])],note:"1re couleur : fond ; les autres : motifs"},
+  emb_toutes:{name:"Toutes occasions",params:[{k:"disposition",l:"Disposition",opts:[["disperse","Dispersée"],["quinconce","En quinconce"],["alterne","Rangées tête-bêche"]]},
+    {k:"densite",l:"Motifs par côté",min:2,max:12,step:1,r:[3,6]},{k:"taille",l:"Taille des motifs",min:.4,max:1,step:.05,r:[.6,.85]},
+    {k:"rotation",l:"Rotation",opts:[["droite","Droite"],["legere","Légère"],["libre","Libre"]],rw:["droite","legere","legere","libre"]},
+    {k:"fond",l:"Fond",opts:[["uni","Uni"],["rayures","Rayures"],["pois","Petits pois"],["kraft","Kraft"]],rw:["uni","uni","uni","rayures","pois","kraft"]},
+    {k:"style",l:"Style des motifs",opts:[["colore","Coloré"],["dore","Doré"],["argente","Argenté"],["ligne","Trait"]],rw:["colore","colore","colore","dore","argente","ligne"]},
+    {k:"message",l:"Message (facultatif)",text:true,suggest:["Pour toi", "Merci", "Surprise !"]},
+    {k:"police",l:"Police du message",opts:[["script","Manuscrite"],["classique","Classique"],["moderne","Moderne"]]}],pals:[P("Crème et marine",["#f4efe6","#1b2a4a","#c9a227","#b3121f"]),P("Kraft",["#b08654","#ffffff","#1b2a4a","#c9a227"]),P("Pastel",["#f8f0f4","#c8a8e0","#a8d0e8","#f8c8d4"]),P("Noir et blanc",["#ffffff","#141414","#c9a227"])],note:"1re couleur : fond ; les autres : motifs"},
   bois:{name:"Bois",params:[{k:"lames",l:"Lames par tuile",min:1,max:10,step:1,r:[2,6]},{k:"veinage",l:"Densité du veinage",min:3,max:30,step:1,r:[5,16]},{k:"noeuds",l:"Nœuds",min:0,max:5,step:1,r:[0,3]}],
     pals:[P("Chêne",["#5a3a1e","#8a5a2b","#b9874d","#d8b07a"]),P("Noyer",["#2e1c12","#4a2e1c","#6e4429","#8c5a37"]),P("Pin",["#8a5a2c","#c48a4a","#e0b47c","#f0d2a0"]),P("Érable",["#9c6b3a","#c9965e","#e5c18f","#f3dcb4"]),P("Acajou",["#3d1410","#6a2418","#93402a","#b9643e"]),P("Bois grisé",["#4b4a46","#77746c","#a29d92","#c9c3b6"])]},
   parquet:{name:"Parquet",params:[{k:"style",l:"Pose",opts:[["vannerie","Vannerie"],["batons","À l'anglaise"]]},{k:"cellules",l:"Taille du motif",min:2,max:8,step:1,r:[2,5]},{k:"veinage",l:"Densité du veinage",min:3,max:30,step:1,r:[6,18]}],
@@ -1147,6 +1396,7 @@ const FAMILIES=[["Bois et nature",["bois","parquet","ecorce","sable","galets","t
   ["Décoratif",["vitrail","mosaique","ecailles","camouflage","nidabeille","craquele"]],
   ["Hiver et nature",["neige","glace","liege","lave"]],["Ciel et eau",["nuages","eau","ciel"]],
   ["Empreintes",["plage","neigeemp","boue","sablesec","poussiere"]],
+  ["Papiers d'emballage",["emb_noel","emb_anniv","emb_valentin","emb_paques","emb_mariage","emb_naissance","emb_halloween","emb_nouvelan","emb_fetes","emb_diplome","emb_toutes"]],
   ["Abstrait",["degrade","encre","coulee","flux","niveaux","vagues","plasma","bokeh","neon","aquarelleabs"]],
   ["Géométrique",["lowpoly","truchet","labyrinthe","cubes","artdeco","memphis","etoiles","opart"]]];
 const SCALES=[.5,.75,1,1.25,1.5,1.75,2];
@@ -1165,7 +1415,8 @@ function save(){if(resetting)return;try{localStorage.setItem("texture-settings",
 
 /* ---------- Recettes ---------- */
 function randParams(r,cat){const p={};for(const d of META[cat].params){
-  if(d.opts)p[d.k]=pick(r,d.opts)[0];
+  if(d.text){p[d.k]=d.suggest&&r()<.3?pick(r,d.suggest):"";continue;}
+  if(d.opts)p[d.k]=d.rw?pick(r,d.rw):pick(r,d.opts)[0];
   else{const[a,b]=d.r||[d.min,d.max];let v=a+r()*(b-a);v=Math.round(v/d.step)*d.step;p[d.k]=+v.toFixed(4);}}return p;}
 // Texture verrouillée : « Générer » garde ses couleurs et/ou sa structure
 let lockBase=null;
@@ -1180,7 +1431,7 @@ function makeSpec(seed){
 }
 function mutate(s,seed){
   const r=mulberry32(seed),p=Object.assign({},s.p);
-  for(const d of META[s.cat].params){if(d.opts){if(r()<.25)p[d.k]=pick(r,d.opts)[0];continue;}
+  for(const d of META[s.cat].params){if(d.text)continue;if(d.opts){if(r()<.25)p[d.k]=pick(r,d.opts)[0];continue;}
     let v=p[d.k]*(.75+r()*.5);v=Math.min(d.max,Math.max(d.min,Math.round(v/d.step)*d.step));p[d.k]=+v.toFixed(4);}
   return Object.assign({},s,{seed:r()<.6?seed:s.seed,p});
 }
@@ -1233,6 +1484,11 @@ function syncCats(){document.querySelectorAll("#cats button").forEach(b=>b.setAt
 function buildParams(){
   const M=META[state.cat],box=$("#catParams"),fx=state.fixed[state.cat]||(state.fixed[state.cat]={});box.innerHTML="";
   for(const d of M.params){
+    if(d.text){const el=document.createElement("div");el.className="field";
+      el.innerHTML=`<div class="lbl"><span>${d.l}</span></div><input type="text" class="txt" maxlength="40" placeholder="ex. : ${(d.suggest||[""])[0]} Léa" aria-label="${d.l}">`;
+      const inp=el.querySelector("input");inp.value=fx[d.k]||"";
+      inp.addEventListener("input",()=>{const v=inp.value.trim();if(v)fx[d.k]=inp.value;else delete fx[d.k];scheduleRedraw();});inp.addEventListener("change",save);
+      box.appendChild(el);const h=document.createElement("p");h.className="hint";h.textContent="Vide : certains exemples reçoivent un message suggéré au hasard.";el.appendChild(h);continue;}
     const el=document.createElement("div");el.className="field";const varied=!(d.k in fx);el.classList.toggle("varied",varied);
     const ctl=d.opts?`<select aria-label="${d.l}">${d.opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join("")}</select>`
       :`<input type="range" min="${d.min}" max="${d.max}" step="${d.step}" aria-label="${d.l}">`;
@@ -1322,7 +1578,7 @@ function makeCard(spec,fav){
     <button class="icon lk" type="button" title="Verrouiller cette texture comme base pour « Générer »" aria-label="Verrouiller cette texture">${ICON_LOCK}</button>
     <button class="icon ln" type="button" title="Copier un lien vers cette texture" aria-label="Copier un lien vers cette texture">${ICON_LINK}</button>
     <button class="icon m" type="button" title="Aperçu en mosaïque" aria-label="Aperçu en mosaïque">${ICON_TILE}</button>
-    <button class="icon fs" type="button" title="Plein écran : générer la texture aux dimensions d'un écran" aria-label="Plein écran">${ICON_FS}</button>
+    <button class="icon fs" type="button" title="Plein écran ou impression : générer la texture aux dimensions d'un écran ou d'une feuille" aria-label="Plein écran ou impression">${ICON_FS}</button>
     <button class="icon v" type="button" title="Variantes de cette texture" aria-label="Variantes de cette texture">${ICON_VAR}</button></span></div></div>`;
   const canvas=el.querySelector("canvas"),fb=el.querySelector(".fav");
   const card={spec,el,fav,dead:false,J:()=>fav?fav.J:resolve(spec),
@@ -1418,7 +1674,7 @@ $("#zipBtn").addEventListener("click",async()=>{
 });
 function validJ(x){
   if(!x||!META[x.cat]||!Array.isArray(x.pal))return null;const pal=x.pal.filter(c=>/^#[0-9a-f]{6}$/i.test(c)).slice(0,8);if(pal.length<1)return null;
-  const p={};for(const d of META[x.cat].params){const v=x.p&&x.p[d.k];if(d.opts)p[d.k]=d.opts.some(o=>o[0]===v)?v:d.opts[0][0];else p[d.k]=Math.min(d.max,Math.max(d.min,+v||d.min));}
+  const p={};for(const d of META[x.cat].params){const v=x.p&&x.p[d.k];if(d.text){p[d.k]=String(v||"").slice(0,40);continue;}if(d.opts)p[d.k]=d.opts.some(o=>o[0]===v)?v:d.opts[0][0];else p[d.k]=Math.min(d.max,Math.max(d.min,+v||d.min));}
   return{cat:x.cat,seed:x.seed>>>0,p,pal,palName:typeof x.palName==="string"?x.palName.slice(0,40):"",scale:SCALES.includes(x.scale)?x.scale:1,
     relief:Math.min(100,Math.max(0,+x.relief||0)),light:["hg","h","hd"].includes(x.light)?x.light:"hg"};
 }
@@ -1453,7 +1709,7 @@ const ZOOM={bois:{lames:1,noeuds:[2,20]},parquet:{cellules:1},brique:{colonnes:1
   lin:{fils:1},jean:{fils:1},tricot:{mailles:1},mosaique:{tesselles:1},ecailles:{ecailles:1},jute:{fils:1},tweed:{fils:1},velours:{cotes:1},canevas:{fils:1},
   carton:{cannelures:1},papiermarbre:{bandes:1,peigne:1},larmee:{motifs:1},or:{feuilles:1},ardoise:{rangees:1},camouflage:{pixels:1},nidabeille:{alveoles:1},
   degrade:{taches:[2,40],ondulation:-1},flux:{lignes:[2,12000]},vagues:{bandes:1,frequence:1},plasma:{frequence:1},bokeh:{nombre:[2,1500]},neon:{traits:[2,300]},
-  aquarelleabs:{taches:[2,60]},lowpoly:{facettes:1},truchet:{cases:1},labyrinthe:{cases:1},cubes:{cubes:1},artdeco:{ecailles:1},memphis:{formes:[2,900]},etoiles:{motifs:1},opart:{frequence:1},plage:{pistes:1},neigeemp:{pistes:1},boue:{pistes:1},sablesec:{pistes:1},poussiere:{pistes:1}};
+  aquarelleabs:{taches:[2,60]},lowpoly:{facettes:1},truchet:{cases:1},labyrinthe:{cases:1},cubes:{cubes:1},artdeco:{ecailles:1},memphis:{formes:[2,900]},etoiles:{motifs:1},opart:{frequence:1},emb_noel:{densite:1},emb_anniv:{densite:1},emb_valentin:{densite:1},emb_paques:{densite:1},emb_mariage:{densite:1},emb_naissance:{densite:1},emb_halloween:{densite:1},emb_nouvelan:{densite:1},emb_fetes:{densite:1},emb_diplome:{densite:1},emb_toutes:{densite:1},plage:{pistes:1},neigeemp:{pistes:1},boue:{pistes:1},sablesec:{pistes:1},poussiere:{pistes:1}};
 function zoomJ(J,k){const z=ZOOM[J.cat]||{},p=Object.assign({},J.p);
   for(const key in z){if(!(key in p))continue;const r=z[key],v=+p[key];
     if(r===1)p[key]=Math.max(1,Math.round(v*k));else if(r===-1)p[key]=v/k;else p[key]=Math.min(r[1],Math.round(v*k*k));}
@@ -1461,7 +1717,8 @@ function zoomJ(J,k){const z=ZOOM[J.cat]||{},p=Object.assign({},J.p);
 const SCREENS=[["Ordinateur",[["1920x1080","Full HD · 1920 × 1080"],["2560x1440","QHD · 2560 × 1440"],["3840x2160","4K · 3840 × 2160"],["1920x1200","16:10 · 1920 × 1200"],
     ["2560x1600","MacBook Air · 2560 × 1600"],["3024x1964","MacBook Pro 14 po · 3024 × 1964"],["3456x2234","MacBook Pro 16 po · 3456 × 2234"],["3440x1440","Ultra-large · 3440 × 1440"]]],
   ["Téléphone",[["1179x2556","iPhone 15 / 16 · 1179 × 2556"],["1290x2796","iPhone Pro Max · 1290 × 2796"],["1080x2400","Android · 1080 × 2400"]]],
-  ["Tablette",[["1640x2360","iPad Air · 1640 × 2360"],["2048x2732","iPad Pro 12,9 po · 2048 × 2732"]]]];
+  ["Tablette",[["1640x2360","iPad Air · 1640 × 2360"],["2048x2732","iPad Pro 12,9 po · 2048 × 2732"]]],
+  ["Impression",[["2480x3508","A4 · 300 ppp · 2480 × 3508"],["2550x3300","Lettre US · 300 ppp · 2550 × 3300"],["2339x3307","A3 · 200 ppp · 2339 × 3307"],["2200x3400","Tabloïd · 200 ppp · 2200 × 3400"]]]];
 const MAXSIDE=3840;
 function myScreen(){const d=window.devicePixelRatio||1;let w=Math.round(screen.width*d),h=Math.round(screen.height*d);const m=Math.max(w,h);if(m>MAXSIDE){w=Math.round(w*MAXSIDE/m);h=Math.round(h*MAXSIDE/m);}return[w,h];}
 (()=>{const[w,h]=myScreen();$("#scrFmt").innerHTML=`<option value="auto">Mon écran · ${w} × ${h}</option>`+SCREENS.map(([g,l])=>`<optgroup label="${g}">${l.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</optgroup>`).join("");})();
