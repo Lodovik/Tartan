@@ -128,6 +128,8 @@ dialog::backdrop{background:rgba(10,8,5,.6)}
 #seamLayer{position:absolute;inset:0;pointer-events:none;display:none}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1f1c18;color:#fff;padding:9px 14px;border-radius:9px;font-size:13px;opacity:0;transition:.2s;pointer-events:none}
 .toast.on{opacity:.95}
+.reset{width:100%;margin-top:18px;color:var(--muted)}
+.reset:hover{color:var(--text)}
 footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px}
 </style>
 </head>
@@ -218,6 +220,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
       <div class="field"><div class="lbl"><span>Nombre de motifs</span><span id="countOut"></span></div>
         <input type="range" id="count" min="4" max="36" step="4" aria-label="Nombre de motifs"></div>
     </section>
+    <button class="btn reset" type="button" id="resetBtn" title="Revenir aux réglages d'origine (les favoris sont conservés)">↺ Réinitialiser les réglages</button>
   </aside>
 
   <main>
@@ -948,6 +951,12 @@ fillPresets();renderSwatches();updateVisibility();
 if(shared){ppt.value=state.ppt;updatePpt();document.querySelectorAll(".seg[data-key]").forEach(seg=>seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===String(state[seg.dataset.key])))));}
 generate(shared||undefined);
 if(shared){cards[0].el.classList.add("shared");toast("Motif partagé chargé (encadré) : tu peux changer la taille, faire des variantes…");}
+/* ---------- Réinitialisation des réglages (les favoris sont conservés) ---------- */
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  if(!confirm("Remettre tous les réglages à zéro ?\nTes favoris sont conservés."))return;
+  save=()=>{};try{localStorage.removeItem("tartan-settings");}catch(e){}
+  location.replace(location.pathname);
+});
 </script>
 </body>
 </html>

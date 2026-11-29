@@ -116,6 +116,8 @@ dialog#zoom{position:fixed;inset:16px 16px auto auto;margin:0;border:1px solid v
 .stage canvas{display:block;max-width:100%}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1f1c18;color:#fff;padding:9px 14px;border-radius:9px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:5}
 .toast.on{opacity:.95}
+.reset{width:100%;margin-top:18px;color:var(--muted)}
+.reset:hover{color:var(--text)}
 footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px}
 </style>
 </head>
@@ -173,6 +175,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
       <p class="hint" style="margin:-4px 0 4px">Les réglages ci-dessous modifient l'exemple sélectionné (encadré).</p>
       <div id="editor"></div>
     </section>
+    <button class="btn reset" type="button" id="resetBtn" title="Revenir aux réglages d'origine (les favoris sont conservés)">↺ Réinitialiser les réglages</button>
   </aside>
 
   <main>
@@ -1044,6 +1047,12 @@ const shared=readLink();
 renderColors();buildEditor();R_k.set(state.k);R_size.set(state.size);R_h.set(state.height);R_rel.set(state.relief);R_sh.set(state.shadow);syncSegs();
 updateImageUI();applyBg();generate(shared||state.cur,true);
 if(shared){openZoom();toast("Dentelle partagée chargée : tu peux la modifier (longueur, couleurs, motifs…)");}
+/* ---------- Réinitialisation des réglages (les favoris sont conservés) ---------- */
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  if(!confirm("Remettre tous les réglages à zéro ?\nTes favoris sont conservés."))return;
+  save=()=>{};try{localStorage.removeItem("dentelle-settings");}catch(e){}
+  location.replace(location.pathname);
+});
 </script>
 </body>
 </html>
