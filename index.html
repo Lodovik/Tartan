@@ -96,6 +96,11 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .meta-foot{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .tags{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acts{display:flex;gap:4px;flex-shrink:0}
+.row-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.favbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 14px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
+.hint{font-size:12px;color:var(--muted)}
+.icon.fav[aria-pressed="true"]{color:#c98a00;border-color:#c98a00}
+.icon.fav[aria-pressed="true"] svg{fill:currentColor}
 .icon{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);background:var(--bg);border-radius:7px;cursor:pointer;padding:0;color:var(--muted)}
 .icon:hover{color:var(--text);border-color:var(--muted)}
 .icon svg{width:16px;height:16px}
@@ -197,12 +202,23 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
   <main>
     <div class="gallery-head">
       <p id="status" aria-live="polite"></p>
-      <button class="btn" id="backBtn" type="button" hidden>← Retour aux motifs</button>
+      <div class="row-r">
+        <button class="btn" id="backBtn" type="button" hidden>← Retour aux motifs</button>
+        <button class="btn" id="favBtn" type="button" aria-pressed="false"></button>
+      </div>
+    </div>
+    <div class="favbar" id="favBar" hidden>
+      <button class="btn acc" type="button" id="zipBtn">Tout télécharger (.zip)</button>
+      <button class="btn" type="button" id="expBtn" title="Enregistrer la liste des favoris dans un fichier">Exporter</button>
+      <button class="btn" type="button" id="impBtn" title="Ajouter des favoris depuis un fichier exporté">Importer</button>
+      <input type="file" id="impFile" accept=".json,application/json" hidden>
+      <button class="btn" type="button" id="clrBtn">Vider</button>
+      <span class="hint">Le .zip contient chaque favori en PNG, à la taille choisie à gauche.</span>
     </div>
     <div class="grid" id="grid"></div>
   </main>
 </div>
-<footer>Chaque image se raccorde sans coupure en mosaïque. L'application fonctionne entièrement hors ligne.</footer>
+<footer>Chaque image se raccorde sans coupure en mosaïque. Les favoris sont enregistrés dans ce navigateur. L'application fonctionne entièrement hors ligne.</footer>
 
 <dialog id="mosaic">
   <div class="dlg-head">
@@ -601,31 +617,54 @@ const ppt=$("#ppt"),count=$("#count");
 ppt.value=state.ppt;count.value=state.count;
 function updatePpt(){$("#pptOut").textContent=(+state.ppt).toFixed(1).replace(".",",")+" px";}
 updatePpt();$("#countOut").textContent=state.count;
-ppt.addEventListener("input",()=>{state.ppt=+ppt.value;updatePpt();cards.forEach(c=>{finalize(c.spec);c.meta();});scheduleRedraw();});
+ppt.addEventListener("input",()=>{state.ppt=+ppt.value;updatePpt();cards.forEach(c=>{c.fin();c.meta();});scheduleRedraw();});
 ppt.addEventListener("change",save);
 count.addEventListener("input",()=>{state.count=+count.value;$("#countOut").textContent=state.count;});
-count.addEventListener("change",()=>{save();if(variantMode)return;
+count.addEventListener("change",()=>{save();if(mode!=="examples")return;
   if(state.count<cards.length){cards.splice(state.count).forEach(c=>c.el.remove());updateLabels();}
   else{const add=[];for(let i=cards.length;i<state.count;i++)add.push(makeSpec(newSeed()));appendCards(add);}});
 
-/* ---------- Galerie ---------- */
+/* ---------- Galerie : motifs, variantes ou favoris ---------- */
 const grid=$("#grid");
-let cards=[],variantMode=false,saved=null;
+let cards=[],mode="examples",saved=null;
 const PREVIEW=Math.round(Math.min(2,window.devicePixelRatio||1)*240);
 const ICON_TILE='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1"/><rect x="9" y="9" width="5.5" height="5.5" rx="1"/></svg>';
 const ICON_VAR='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.4 3.4l2 2M10.6 10.6l2 2M3.4 12.6l2-2M10.6 5.4l2-2"/></svg>';
 const ICON_DL='<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 7 8 10.5 11.5 7M2.5 13.5h11"/></svg>';
+const ICON_STAR='<svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"><path d="M8 1.6l1.95 4 4.4.6-3.2 3.05.78 4.35L8 11.5l-3.93 2.1.78-4.35L1.65 6.2l4.4-.6z"/></svg>';
 
-function makeCard(spec){
-  finalize(spec);
+/* Favoris : on stocke la « recette » du motif et les réglages qui l'affectent (quelques centaines d'octets) */
+const SNAP_KEYS=["palette","ppt","weave","texture"];
+const cleanSpec=s=>{const o=Object.assign({},s);delete o.T;delete o.warpThreads;delete o.weftThreads;delete o.warpCounts;return JSON.parse(JSON.stringify(o));};
+const snapNow=()=>({palette:state.palette.slice(),ppt:state.ppt,weave:state.weave,texture:state.texture});
+const favKey=(spec,snap)=>JSON.stringify(cleanSpec(spec))+"|"+JSON.stringify(snap||snapNow());
+let favs=[];
+try{const f=JSON.parse(localStorage.getItem("tartan-favs")||"[]");if(Array.isArray(f))favs=f.filter(x=>x&&x.spec&&Array.isArray(x.palette));}catch(e){}
+function saveFavs(){try{localStorage.setItem("tartan-favs",JSON.stringify(favs));}catch(e){toast("Stockage du navigateur plein : exporte puis vide quelques favoris");}}
+function withSnap(snap,fn){if(!snap)return fn();const keep={};for(const k of SNAP_KEYS){keep[k]=state[k];state[k]=snap[k];}try{return fn();}finally{Object.assign(state,keep);}}
+const isFav=spec=>{const k=favKey(spec);return favs.some(f=>f.key===k);};
+function toggleFav(spec){
+  const k=favKey(spec),i=favs.findIndex(f=>f.key===k);
+  if(i>=0){favs.splice(i,1);toast("Retiré des favoris");}
+  else{favs.push(Object.assign({key:k,spec:cleanSpec(spec),added:Date.now()},snapNow()));toast("Ajouté aux favoris");}
+  saveFavs();updateFavUI();
+}
+
+function makeCard(spec,fav){
+  withSnap(fav,()=>finalize(spec));
   const el=document.createElement("article");el.className="card";
   el.innerHTML=`<button class="thumb" type="button"><canvas width="${PREVIEW}" height="${PREVIEW}"></canvas><span class="dl">${ICON_DL}<span class="dlt"></span></span></button>
     <div class="meta"><div class="sett"></div><div class="meta-foot"><span class="tags"></span><span class="acts">
+    <button class="icon fav" type="button">${ICON_STAR}</button>
     <button class="icon m" type="button" title="Aperçu en mosaïque" aria-label="Aperçu en mosaïque">${ICON_TILE}</button>
     <button class="icon v" type="button" title="Variantes de ce motif" aria-label="Variantes de ce motif">${ICON_VAR}</button></span></div></div>`;
-  const canvas=el.querySelector("canvas");
-  const card={spec,el,draw:()=>paint(canvas,spec,PREVIEW),meta:()=>{
-    const k=spec.warp?spec.warp.order.length:0,name=state.type==="tartan"&&spec.type==="tartan"?"":TYPES[spec.type];
+  const canvas=el.querySelector("canvas"),fb=el.querySelector(".fav");
+  const card={spec,el,fav,
+    fin:()=>withSnap(fav,()=>finalize(spec)),
+    draw:()=>withSnap(fav,()=>paint(canvas,spec,PREVIEW)),
+    meta:()=>withSnap(fav,()=>{
+    const on=fav?true:isFav(spec);fb.setAttribute("aria-pressed",String(on));fb.title=on?"Retirer des favoris":"Ajouter aux favoris";fb.setAttribute("aria-label",fb.title);
+    const k=spec.warp?spec.warp.order.length:0,name=state.type==="tartan"&&spec.type==="tartan"&&!fav?"":TYPES[spec.type];
     if(spec.kind==="sett"){
       el.querySelector(".sett").innerHTML=spec.warp.order.map((o,i)=>{
         const piv=spec.sym&&(i===0||i===k-1)?"/":"";
@@ -645,15 +684,16 @@ function makeCard(spec){
       el.querySelector(".sett").innerHTML=used.map(o=>`<span class="chip"><i style="background:${state.palette[spec.ci[o]]}"></i></span>`).join("");
       el.querySelector(".tags").textContent=[TYPES[spec.type],spec.repeats+"× par tuile"].join(" · ");
     }
-  }};
-  el.querySelector(".thumb").addEventListener("click",()=>download(spec));
-  el.querySelector(".m").addEventListener("click",()=>openMosaic(spec));
-  el.querySelector(".v").addEventListener("click",()=>showVariants(spec));
+  })};
+  el.querySelector(".thumb").addEventListener("click",()=>download(spec,fav));
+  el.querySelector(".m").addEventListener("click",()=>openMosaic(spec,fav));
+  el.querySelector(".v").addEventListener("click",()=>{if(fav){resume(fav);showVariants(cleanSpec(fav.spec));}else showVariants(spec);});
+  fb.addEventListener("click",()=>{if(fav){favs.splice(favs.indexOf(fav),1);saveFavs();showFavs();toast("Retiré des favoris");}else toggleFav(spec);});
   card.meta();
   return card;
 }
-function appendCards(specs){const nc=specs.map(makeCard);nc.forEach(c=>grid.appendChild(c.el));cards=cards.concat(nc);updateLabels();queueDraw(nc);}
-function setCards(specs){grid.innerHTML="";cards=[];appendCards(specs);}
+function appendCards(list){const nc=list.map(x=>x.key&&x.spec?makeCard(cleanSpec(x.spec),x):makeCard(x));nc.forEach(c=>grid.appendChild(c.el));cards=cards.concat(nc);updateLabels();queueDraw(nc);}
+function setCards(list){grid.innerHTML="";cards=[];appendCards(list);}
 let drawToken=0;
 function queueDraw(list){
   const tok=++drawToken;let i=0;
@@ -669,51 +709,106 @@ function updateLabels(){
   const N=state.size;
   grid.querySelectorAll(".dlt").forEach(s=>s.textContent=`Télécharger PNG · ${N} px`);
   grid.querySelectorAll(".thumb").forEach((b,i)=>b.setAttribute("aria-label",`Télécharger le motif ${i+1} en PNG ${N} × ${N}`));
-  $("#status").textContent=variantMode
-    ?`Variantes : le premier est le motif d'origine · ${N} × ${N} px`
+  $("#status").textContent=mode==="favs"?`${favs.length} favori${favs.length>1?"s":""} · ${N} × ${N} px · cliquez pour télécharger`
+    :mode==="variants"?`Variantes : le premier est le motif d'origine · ${N} × ${N} px`
     :`${cards.length} motifs · ${N} × ${N} px · cliquez pour télécharger`;
 }
-function generate(){
-  save();variantMode=false;saved=null;$("#backBtn").hidden=true;
+function updateFavUI(){
+  const fb=$("#favBtn");fb.textContent=mode==="favs"?"← Retour aux motifs":`★ Favoris (${favs.length})`;fb.setAttribute("aria-pressed",String(mode==="favs"));
+  $("#favBar").hidden=mode!=="favs";cards.forEach(c=>{if(!c.fav)c.meta();});updateLabels();
+}
+function generate(first){
+  save();mode="examples";saved=null;$("#backBtn").hidden=true;
   const specs=[];for(let i=0;i<state.count;i++)specs.push(makeSpec(newSeed()));
-  setCards(specs);
+  if(first)specs[0]=first;
+  setCards(specs);updateFavUI();
 }
 function showVariants(spec){
-  if(!variantMode)saved=cards.map(c=>c.spec);
-  variantMode=true;$("#backBtn").hidden=false;
+  if(mode==="examples")saved=cards.map(c=>c.spec);
+  mode="variants";$("#backBtn").hidden=false;
   const specs=[spec];for(let i=1;i<state.count;i++)specs.push(mutate(spec,newSeed()));
-  setCards(specs);window.scrollTo({top:0,behavior:"smooth"});
+  setCards(specs);updateFavUI();window.scrollTo({top:0,behavior:"smooth"});
 }
-$("#backBtn").addEventListener("click",()=>{variantMode=false;$("#backBtn").hidden=true;setCards(saved||[]);saved=null;});
-$("#generate").addEventListener("click",generate);
+function showFavs(){mode="favs";$("#backBtn").hidden=true;setCards(favs.slice().reverse());updateFavUI();}
+// reprendre un favori : sa palette et ses réglages de rendu redeviennent actifs
+function resume(fav){
+  state.palette=fav.palette.slice();state.ppt=fav.ppt;state.weave=fav.weave;state.texture=fav.texture;state.preset="custom";
+  fillPresets();renderSwatches();ppt.value=state.ppt;updatePpt();
+  document.querySelectorAll(".seg[data-key]").forEach(seg=>seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===String(state[seg.dataset.key])))));
+  save();
+}
+$("#favBtn").addEventListener("click",()=>{
+  if(mode==="favs"){const back=saved;saved=null;if(back&&back.length){mode="examples";setCards(back);updateFavUI();}else generate();}
+  else{if(mode==="examples")saved=cards.map(c=>c.spec);showFavs();}});
+$("#backBtn").addEventListener("click",()=>{mode="examples";$("#backBtn").hidden=true;setCards(saved||[]);saved=null;updateFavUI();});
+$("#generate").addEventListener("click",()=>generate());
+
+/* ---------- ZIP (sans compression : les PNG le sont déjà) ---------- */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+function makeZip(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){
+    const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length,lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(12,0x21,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(lh.buffer),nm,f.data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(14,0x21,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    cen.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+sz;
+  }
+  const cs=cen.reduce((s,a)=>s+a.length,0),end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cs,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(end.buffer)],{type:"application/zip"});
+}
+const canvasBytes=c=>new Promise(res=>c.toBlob(b=>b.arrayBuffer().then(a=>res(new Uint8Array(a))),"image/png"));
+function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),8000);toast("Téléchargé : "+name);}
+$("#zipBtn").addEventListener("click",async()=>{
+  if(!favs.length){toast("Aucun favori");return;}
+  const files=[],list=favs.slice();
+  for(let i=0;i<list.length;i++){
+    const f=list[i],spec=cleanSpec(f.spec);toast(`Préparation ${i+1} / ${list.length}…`);await new Promise(r=>setTimeout(r,30));
+    const c=document.createElement("canvas");withSnap(f,()=>{finalize(spec);paint(c,spec,state.size);});
+    files.push({name:`${String(i+1).padStart(2,"0")}-${spec.type}-${(spec.seed>>>0).toString(36)}-${state.size}.png`,data:await canvasBytes(c)});
+  }
+  saveBlob(makeZip(files),`tartan-favoris-${state.size}px-${new Date().toISOString().slice(0,10)}.zip`);
+});
+$("#expBtn").addEventListener("click",()=>saveBlob(new Blob([JSON.stringify({app:"tartan",version:1,favs},null,1)],{type:"application/json"}),"tartan-favoris.json"));
+$("#impBtn").addEventListener("click",()=>$("#impFile").click());
+$("#impFile").addEventListener("change",async e=>{
+  const file=e.target.files[0];e.target.value="";if(!file)return;
+  try{const data=JSON.parse(await file.text()),list=Array.isArray(data)?data:data.favs;if(!Array.isArray(list))throw 0;let n=0;
+    for(const x of list){if(!x||!x.spec||!Array.isArray(x.palette)||!x.palette.every(c=>/^#[0-9a-f]{6}$/i.test(c)))continue;
+      const snap={palette:x.palette.slice(0,8),ppt:Math.min(8,Math.max(2,+x.ppt||4)),weave:x.weave==="plain"?"plain":"twill",texture:["none","light","strong"].includes(x.texture)?x.texture:"light"};
+      const key=favKey(x.spec,snap);if(favs.some(f=>f.key===key))continue;
+      try{const t=cleanSpec(x.spec);withSnap(snap,()=>{finalize(t);paint(document.createElement("canvas"),t,8);});}catch(err){continue;} // ignore les recettes invalides
+      favs.push(Object.assign({key,spec:cleanSpec(x.spec),added:Date.now()},snap));n++;}
+    saveFavs();showFavs();toast(`${n} favori${n>1?"s":""} importé${n>1?"s":""}`);}catch(err){toast("Fichier non reconnu");}
+});
+$("#clrBtn").addEventListener("click",()=>{if(!favs.length)return;if(confirm(`Supprimer les ${favs.length} favoris ? (pense à les exporter avant)`)){favs=[];saveFavs();showFavs();}});
 
 /* ---------- Export PNG ---------- */
-function renderFull(spec){const c=document.createElement("canvas");paint(c,spec,state.size);return c;}
+function renderFull(spec,snap){const c=document.createElement("canvas");withSnap(snap,()=>{if(snap)finalize(spec);paint(c,spec,state.size);});return c;}
 // laisse le temps d'afficher un message avant un gros rendu (2000 / 4000 px)
 function heavy(fn){if(state.size>=2000){toast(`Création de l'image ${state.size} × ${state.size}…`);setTimeout(fn,60);}else fn();}
-function download(spec){heavy(()=>{
-  const c=renderFull(spec);
-  c.toBlob(b=>{if(!b){toast("Échec de l'export");return;}
-    const url=URL.createObjectURL(b),a=document.createElement("a");
-    a.href=url;a.download=`${spec.type}-${spec.seed.toString(36)}-${state.size}.png`;
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),4000);
-    toast(`Téléchargé : ${a.download}`);
-  },"image/png");
+function download(spec,snap){heavy(()=>{
+  const c=renderFull(spec,snap);
+  c.toBlob(b=>{if(!b){toast("Échec de l'export");return;}saveBlob(b,`${spec.type}-${(spec.seed>>>0).toString(36)}-${state.size}.png`);},"image/png");
 });}
 
 /* ---------- Aperçu en mosaïque ---------- */
 const dlg=$("#mosaic"),view=$("#mosaicView"),seamLayer=$("#seamLayer");
-let mosaicSpec=null,mosaicUrl=null,zoom=0.5;
+let mosaicSpec=null,mosaicSnap=null,mosaicUrl=null,zoom=0.5;
 function applyZoom(){
   const px=state.size/(window.devicePixelRatio||1)*zoom;
   view.style.backgroundSize=seamLayer.style.backgroundSize=`${px}px ${px}px`;
   $("#zoomSeg").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.z===zoom)));
 }
 seamLayer.style.backgroundImage="linear-gradient(to right,rgba(255,40,90,.9) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,40,90,.9) 1px,transparent 1px)";
-function openMosaic(spec){
-  mosaicSpec=spec;
-  heavy(()=>renderFull(spec).toBlob(b=>{
+function openMosaic(spec,snap){
+  mosaicSpec=spec;mosaicSnap=snap||null;
+  heavy(()=>renderFull(spec,snap).toBlob(b=>{
     if(mosaicUrl)URL.revokeObjectURL(mosaicUrl);
     mosaicUrl=URL.createObjectURL(b);view.style.backgroundImage=`url(${mosaicUrl})`;applyZoom();
     if(!dlg.open)dlg.showModal();
@@ -721,7 +816,7 @@ function openMosaic(spec){
 }
 $("#zoomSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){zoom=+b.dataset.z;applyZoom();}});
 $("#seams").addEventListener("change",e=>{seamLayer.style.display=e.target.checked?"block":"none";});
-$("#mosaicDl").addEventListener("click",()=>mosaicSpec&&download(mosaicSpec));
+$("#mosaicDl").addEventListener("click",()=>mosaicSpec&&download(mosaicSpec,mosaicSnap));
 $("#mosaicClose").addEventListener("click",()=>dlg.close());
 dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close();});
 dlg.addEventListener("close",()=>{if(mosaicUrl){URL.revokeObjectURL(mosaicUrl);mosaicUrl=null;}view.style.backgroundImage="";});

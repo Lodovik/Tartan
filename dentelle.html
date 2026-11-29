@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dentelle</title>
-<meta name="description" content="Générateur de bandes de dentelle unicolores sur fond transparent, raccordables, en PNG et SVG.">
+<meta name="description" content="Générateur de bandes et de coins de dentelle unicolores sur fond transparent, raccordables, en PNG et SVG.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23334'/%3E%3Cpath d='M0 6h16v3a2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0z' fill='%23fff'/%3E%3Ccircle cx='2' cy='10' r='.8' fill='%23334'/%3E%3Ccircle cx='6' cy='10' r='.8' fill='%23334'/%3E%3Ccircle cx='10' cy='10' r='.8' fill='%23334'/%3E%3Ccircle cx='14' cy='10' r='.8' fill='%23334'/%3E%3C/svg%3E">
 <style>
 :root{
   --bg:#f5f1ea; --panel:#fffdf9; --text:#1f1c18; --muted:#6d655a; --line:#e2dbcf;
-  --chip:#f0ebe2; --accent:#9e1b32; --accent-ink:#fff; --focus:#1b4d8c;
+  --chip:#f0ebe2; --accent:#9e1b32; --accent-ink:#fff; --focus:#1b4d8c; --star:#c98a00;
   --shadow:0 1px 2px rgba(30,20,10,.06),0 6px 20px rgba(30,20,10,.07);
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#14120f; --panel:#1e1b17; --text:#efe9df; --muted:#a69e91; --line:#353029;
-    --chip:#2a261f; --accent:#d9475f; --accent-ink:#fff; --focus:#7fb0ff;
+    --chip:#2a261f; --accent:#d9475f; --accent-ink:#fff; --focus:#7fb0ff; --star:#f2c14e;
     --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.3);
     color-scheme:dark;
   }
@@ -40,9 +40,9 @@ header p{margin:6px 0 0;color:var(--muted)}
 @media (max-width:860px){.layout{grid-template-columns:1fr;padding:16px;gap:16px}header{padding:24px 16px 18px}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow);align-self:start}
 .group+.group{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.group h2{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .h2row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .h2row h2{margin:0!important}
-.group h2{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .field{margin-top:10px}
 .field>.lbl{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:5px}
 select{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
@@ -55,11 +55,13 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--muted)}
 .btn.acc{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-.primary{width:100%;margin-top:14px;padding:11px 14px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+.primary{width:100%;margin-top:12px;padding:11px 14px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-weight:600;cursor:pointer}
+.hint{margin:6px 0 0;font-size:12px;color:var(--muted)}
 .colors{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .cs{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);cursor:pointer;padding:0;box-shadow:inset 0 0 0 2px var(--panel)}
 .cs[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px}
 .colors input[type=color]{width:34px;height:30px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px;cursor:pointer}
+.sub{border:1px solid var(--line);border-radius:10px;padding:2px 12px 12px;margin-top:12px}
 
 .zone{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;margin-top:10px}
 .zone-h{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px}
@@ -67,10 +69,29 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .dice:hover{color:var(--text);border-color:var(--muted)}
 .dice svg{width:16px;height:16px}
 
-.hint{margin:-4px 0 4px;font-size:12px;color:var(--muted)}
 .gallery-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px;flex-wrap:wrap}
 #status{margin:0;color:var(--muted);font-size:14px}
 .row-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.favbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 14px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
+.favbar .hint{margin:0 0 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.card.sel{outline:2px solid var(--accent)}
+.thumb{display:grid;place-items:center;height:150px;padding:10px;border:0;cursor:pointer;width:100%}
+.thumb canvas{max-width:100%;max-height:130px;display:block}
+.card-foot{display:flex;align-items:center;gap:5px;padding:8px 10px}
+.card-foot .nm{margin-right:auto;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mini{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:4px 8px;font-size:12px;cursor:pointer;white-space:nowrap}
+.mini:hover{border-color:var(--muted)}
+.icon{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line);background:var(--bg);border-radius:7px;cursor:pointer;padding:0;color:var(--muted);flex-shrink:0}
+.icon:hover{color:var(--text);border-color:var(--muted)}
+.icon svg{width:15px;height:15px}
+.icon.fav[aria-pressed="true"]{color:var(--star);border-color:var(--star)}
+.icon.fav[aria-pressed="true"] svg{fill:currentColor}
+.bg-damier{background:repeating-conic-gradient(#9a9a9a 0 25%,#848484 0 50%) 0 0/20px 20px}
+.bg-clair{background:#f2efe9}
+.bg-fonce{background:#26231f}
+
 dialog#zoom{position:fixed;inset:16px 16px auto auto;margin:0;border:1px solid var(--line);padding:0;border-radius:14px;background:var(--panel);color:var(--text);
   width:min(1150px,calc(100vw - 400px));max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.45);z-index:4}
 @media (max-width:860px){dialog#zoom{inset:8px 8px auto 8px;width:auto}}
@@ -79,21 +100,6 @@ dialog#zoom{position:fixed;inset:16px 16px auto auto;margin:0;border:1px solid v
 .dlg-t .info{color:var(--muted);font-size:12px}
 .stage{display:grid;place-items:center;padding:20px;min-height:200px}
 .stage canvas{display:block;max-width:100%}
-.bg-damier{background:repeating-conic-gradient(#9a9a9a 0 25%,#848484 0 50%) 0 0/20px 20px}
-.bg-clair{background:#f2efe9}
-.bg-fonce{background:#26231f}
-
-h3{margin:26px 0 12px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-h3 span{color:var(--muted);font-weight:400;font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
-.card.sel{outline:2px solid var(--accent)}
-.thumb{display:grid;place-items:center;height:150px;padding:10px;border:0;cursor:pointer;width:100%}
-.thumb canvas{max-width:100%;max-height:130px;display:block}
-.card-foot{display:flex;align-items:center;gap:6px;padding:8px 10px}
-.card-foot .nm{margin-right:auto;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mini{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:4px 8px;font-size:12px;cursor:pointer}
-.mini:hover{border-color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1f1c18;color:#fff;padding:9px 14px;border-radius:9px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:5}
 .toast.on{opacity:.95}
 footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px}
@@ -103,7 +109,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
 <header>
   <div>
     <h1>Dentelle</h1>
-    <p>Bandes de dentelle unicolores sur fond transparent, raccordables, en PNG ou SVG.</p>
+    <p>Bandes et coins de dentelle unicolores sur fond transparent, raccordables, en PNG ou SVG.</p>
   </div>
   <a class="switch" href="index.html">← Tartan et tissus</a>
 </header>
@@ -113,24 +119,51 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
     <section class="group">
       <h2>Image</h2>
       <div class="field"><div class="lbl">Format</div>
-        <div class="seg" data-key="fmt"><button type="button" data-v="bande" title="L'image contient seulement la bande">Bande seule</button><button type="button" data-v="carre" title="Image carrée, bande centrée sur fond transparent">Carré</button></div></div>
+        <div class="seg" data-key="fmt"><button type="button" data-v="bande" title="L'image contient seulement la bande">Bande seule</button><button type="button" data-v="carre" title="Image carrée, bande centrée sur fond transparent">Carré</button><button type="button" data-v="coin" title="Coin de cadre, à assembler avec les bandes">Coin</button></div></div>
       <div class="field"><div class="lbl">Longueur de la bande (pixels)</div>
         <div class="seg" data-key="size"><button type="button" data-v="1000">1000</button><button type="button" data-v="2000">2000</button><button type="button" data-v="3000">3000</button><button type="button" data-v="4000">4000</button></div></div>
-      <div class="field"><div class="lbl">Orientation</div>
+      <div class="field" data-hidefmt="coin"><div class="lbl">Orientation</div>
         <div class="seg" data-key="orient"><button type="button" data-v="h">Horizontale</button><button type="button" data-v="v">Verticale</button></div></div>
       <div class="field"><div class="lbl"><span>Répétitions sur la longueur</span><span id="kOut"></span></div>
         <input type="range" id="k" min="2" max="24" step="1" aria-label="Répétitions sur la longueur"></div>
+      <div class="sub" data-showfmt="coin">
+        <div class="field"><div class="lbl">Type de coin</div>
+          <div class="seg" data-key="cType"><button type="button" data-v="carre" title="Angle droit à 45°">Carré</button><button type="button" data-v="arrondi">Arrondi</button><button type="button" data-v="biseau" title="Angle coupé (pan coupé)">Biseauté</button></div></div>
+        <div class="field" id="cSizeField"><div class="lbl"><span id="cSizeLbl">Rayon</span><span id="cSizeOut"></span></div>
+          <input type="range" id="cSize" min="0.1" max="2" step="0.05" aria-label="Taille du coin"></div>
+        <div class="field"><div class="lbl">Ornement au coin</div>
+          <select id="cOrn" aria-label="Ornement au coin"><option value="aucun">Aucun</option><option value="rosace">Rosace</option><option value="fleur">Fleur</option><option value="etoile">Étoile</option><option value="coeur">Cœur</option><option value="papillon">Papillon</option><option value="flocon">Flocon</option><option value="noeud">Nœud</option></select></div>
+        <div class="field"><div class="lbl"><span>Longueur des bras</span><span id="cArmsOut"></span></div>
+          <input type="range" id="cArms" min="1" max="4" step="1" aria-label="Longueur des bras"></div>
+        <label class="check"><input type="checkbox" id="cOut"> Festons vers l'extérieur du cadre</label>
+        <p class="hint">Coin inférieur gauche, à la même échelle que les bandes de mêmes réglages : tourne l'image de 90° pour les autres coins.</p>
+      </div>
     </section>
 
     <section class="group">
       <div class="h2row"><h2>Couleur</h2><button class="btn" type="button" id="randColor" title="Choisir une couleur au hasard">Au hasard</button></div>
       <div class="colors" id="colors"></div>
+    </section>
+
+    <section class="group">
+      <h2>Relief</h2>
+      <div class="field"><div class="lbl"><span>Relief (dégradés)</span><span id="reliefOut"></span></div>
+        <input type="range" id="relief" min="0" max="100" step="5" aria-label="Relief"></div>
+      <div class="field"><div class="lbl">Lumière venant de</div>
+        <div class="seg" data-key="light"><button type="button" data-v="hg">Haut gauche</button><button type="button" data-v="h">Haut</button><button type="button" data-v="hd">Haut droite</button></div></div>
+      <div class="field"><div class="lbl"><span>Ombre portée</span><span id="shadowOut"></span></div>
+        <input type="range" id="shadow" min="0" max="100" step="5" aria-label="Ombre portée"></div>
+    </section>
+
+    <section class="group">
+      <h2>Exemples</h2>
+      <div class="field"><div class="lbl">Thème</div><select id="theme" aria-label="Thème des exemples"></select></div>
       <button class="primary" type="button" id="randLace" title="Remplir la page de nouveaux exemples">Au hasard</button>
     </section>
 
     <section class="group">
       <h2>Dentelle sélectionnée</h2>
-      <p class="hint">Les réglages ci-dessous modifient l'exemple sélectionné (encadré).</p>
+      <p class="hint" style="margin:-4px 0 4px">Les réglages ci-dessous modifient l'exemple sélectionné (encadré).</p>
       <div id="editor"></div>
     </section>
   </aside>
@@ -140,8 +173,17 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
       <p id="status" aria-live="polite"></p>
       <div class="row-r">
         <button class="mini" type="button" id="backBtn" hidden>← Retour aux exemples</button>
+        <button class="btn" type="button" id="favBtn" aria-pressed="false"></button>
         <div class="seg" data-key="bg" aria-label="Fond des aperçus"><button type="button" data-v="damier">Damier</button><button type="button" data-v="clair">Clair</button><button type="button" data-v="fonce">Foncé</button></div>
       </div>
+    </div>
+    <div class="favbar" id="favBar" hidden>
+      <button class="btn acc" type="button" id="zipBtn">Tout télécharger (.zip)</button>
+      <button class="btn" type="button" id="expBtn" title="Enregistrer la liste des favoris dans un fichier">Exporter</button>
+      <button class="btn" type="button" id="impBtn" title="Ajouter des favoris depuis un fichier exporté">Importer</button>
+      <input type="file" id="impFile" accept=".json,application/json" hidden>
+      <button class="btn" type="button" id="clrBtn">Vider</button>
+      <span class="hint">Le .zip contient chaque favori en PNG et en SVG, au format et à la taille choisis à gauche.</span>
     </div>
     <div class="grid" id="grid"></div>
   </main>
@@ -149,6 +191,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
 <dialog id="zoom" aria-label="Dentelle agrandie">
   <div class="dlg-head">
     <div class="dlg-t"><strong id="zname"></strong><span class="info" id="info"></span></div>
+    <button class="btn" type="button" id="zFav">☆ Favori</button>
     <button class="btn" type="button" id="varBtn">Variantes</button>
     <button class="btn" type="button" id="svgBtn">SVG</button>
     <button class="btn acc" type="button" id="pngBtn">Télécharger PNG</button>
@@ -156,7 +199,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
   </div>
   <div class="stage" id="stage"><canvas id="big"></canvas></div>
 </dialog>
-<footer>Le fond est transparent et la bande se raccorde parfaitement bout à bout. L'application fonctionne entièrement hors ligne.</footer>
+<footer>Fond transparent, bandes raccordables bout à bout. Les favoris sont enregistrés dans ce navigateur. L'application fonctionne entièrement hors ligne.</footer>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -169,20 +212,43 @@ const pick=(r,arr)=>arr[Math.floor(r()*arr.length)];
 const newSeed=()=>(Math.random()*4294967296)>>>0;
 const TAU=Math.PI*2;
 const F=v=>String(Math.round(v*100)/100);
+const Fm=v=>String(Math.round(v*1e6)/1e6);
+
+/* ---------- ZIP (sans compression : les PNG le sont déjà) ---------- */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+function makeZip(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){
+    const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length,lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(12,0x21,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(lh.buffer),nm,f.data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(14,0x21,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    cen.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+sz;
+  }
+  const cs=cen.reduce((s,a)=>s+a.length,0),end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cs,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(end.buffer)],{type:"application/zip"});
+}
+const canvasBytes=c=>new Promise(res=>c.toBlob(b=>b.arrayBuffer().then(a=>res(new Uint8Array(a))),"image/png"));
 
 /* ---------- Géométrie (unités : une répétition = 100 de large) ---------- */
-// Toutes les formes fermées sont des polygones orientés dans le même sens → les unions (nonzero) sont fiables
+// Polygones toujours orientés dans le même sens → unions (nonzero) fiables
 function polyD(pts){
   let a=0;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];a+=p[0]*q[1]-q[0]*p[1];}
   if(a<0)pts=pts.slice().reverse();
   return"M"+pts.map(p=>F(p[0])+","+F(p[1])).join("L")+"Z";
 }
 const lineD=pts=>"M"+pts.map(p=>F(p[0])+","+F(p[1])).join("L");
-function circPts(cx,cy,r){const n=Math.max(10,Math.min(72,Math.round(10+r*3))),a=[];for(let i=0;i<n;i++){const t=i/n*TAU;a.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]);}return a;}
-const circ=(cx,cy,r)=>r>0.08?polyD(circPts(cx,cy,r)):"";
-const ring=(cx,cy,r,th)=>circ(cx,cy,r)+circ(cx,cy,Math.max(0,r-th)); // à remplir en evenodd
+function ellPts(cx,cy,rx,ry){const n=Math.max(10,Math.min(72,Math.round(10+Math.max(rx,ry)*3))),a=[];for(let i=0;i<n;i++){const t=i/n*TAU;a.push([cx+rx*Math.cos(t),cy+ry*Math.sin(t)]);}return a;}
+const circ=(cx,cy,r)=>r>0.08?polyD(ellPts(cx,cy,r,r)):"";
+const ring=(cx,cy,r,th)=>circ(cx,cy,r)+circ(cx,cy,Math.max(0,r-th)); // remplir en evenodd
 const rect=(x0,y0,x1,y1)=>polyD([[x0,y0],[x1,y0],[x1,y1],[x0,y1]]);
 const dia=(cx,cy,h,w)=>polyD([[cx,cy-h],[cx+w,cy],[cx,cy+h],[cx-w,cy]]);
+const hexPts=(cx,cy,r)=>{const a=[];for(let i=0;i<6;i++){const t=Math.PI/2+i*Math.PI/3;a.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]);}return a;};
 function stadium(cx,cy,w,h){const r=h/2,pts=[];for(let i=0;i<=12;i++){const a=-Math.PI/2+i/12*Math.PI;pts.push([cx+w/2-r+r*Math.cos(a),cy+r*Math.sin(a)]);}
   for(let i=0;i<=12;i++){const a=Math.PI/2+i/12*Math.PI;pts.push([cx-w/2+r+r*Math.cos(a),cy+r*Math.sin(a)]);}return polyD(pts);}
 // pétale ('petal') ou feuille pointue ('leaf') partant de (cx,cy), orientée selon l'angle a
@@ -195,8 +261,9 @@ function lobe(cx,cy,a,r0,r1,wd,kind){
 function heartPts(cx,cy,R){const p=[];for(let i=0;i<64;i++){const t=i/64*TAU,x=16*Math.pow(Math.sin(t),3),y=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));p.push([cx+x*R/17,cy+(y+2)*R/17]);}return p;}
 function starPts(cx,cy,R,p,inner){const a=[];for(let i=0;i<2*p;i++){const r=i%2?R*inner:R,t=-Math.PI/2+i*Math.PI/p;a.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]);}return a;}
 const scalePts=(pts,cx,cy,f)=>pts.map(([x,y])=>[cx+(x-cx)*f,cy+(y-cy)*f]);
+const rotPts=(pts,cx,cy,a)=>{const c=Math.cos(a),s=Math.sin(a);return pts.map(([x,y])=>[cx+(x-cx)*c-(y-cy)*s,cy+(x-cx)*s+(y-cy)*c]);};
 
-/* Motifs : sil = silhouette ; layers = découpes/remplissages successifs pour l'ajouré */
+/* Motifs : sil = silhouette ; layers = découpes/remplissages successifs (ajouré) */
 const SHAPES={
   fleur(cx,cy,R,p){
     const wd=Math.min(0.42,Math.sin(Math.PI/p)*0.95)*R;let sil=circ(cx,cy,0.26*R),cut=circ(cx,cy,0.15*R);
@@ -207,12 +274,52 @@ const SHAPES={
     let sil=circ(cx,cy,dd*f*R),cut=circ(cx,cy,0.4*R);
     for(let i=0;i<p;i++){const a=-Math.PI/2+i*TAU/p,x=cx+Math.cos(a)*dd*f*R,y=cy+Math.sin(a)*dd*f*R;sil+=circ(x,y,rl*f*R);cut+=circ(x,y,rl*f*R*0.45);}
     return{sil,layers:[{t:"cut",d:cut},{t:"fill",d:circ(cx,cy,0.25*R)},{t:"cut",d:circ(cx,cy,0.1*R)}]};},
+  tulipe(cx,cy,R){
+    const by=cy+0.05*R,up=-Math.PI/2,ly=cy+0.8*R;
+    let sil=lobe(cx,by,up,0,0.85*R,0.3*R,"petal")+lobe(cx,by,up-0.42,0,0.78*R,0.26*R,"petal")+lobe(cx,by,up+0.42,0,0.78*R,0.26*R,"petal");
+    sil+=rect(cx-0.045*R,by,cx+0.045*R,cy+R)+lobe(cx,ly,up-0.9,0,0.55*R,0.15*R,"leaf")+lobe(cx,ly,up+0.9,0,0.55*R,0.15*R,"leaf");
+    const cut=lobe(cx,by,up,0.25*R,0.72*R,0.09*R,"petal")+lobe(cx,ly,up-0.9,0.12*R,0.45*R,0.04*R,"leaf")+lobe(cx,ly,up+0.9,0.12*R,0.45*R,0.04*R,"leaf");
+    return{sil,layers:[{t:"cut",d:cut}]};},
+  trefle(cx,cy,R){
+    let sil=lobe(cx,cy,Math.PI/2,0,0.95*R,0.06*R,"leaf")+circ(cx,cy,0.14*R),cut="";
+    for(let i=0;i<3;i++){const a=-Math.PI/2+(i-1)*2.1,hx=cx+Math.cos(a)*0.48*R,hy=cy+Math.sin(a)*0.48*R,hp=rotPts(heartPts(hx,hy,0.4*R),hx,hy,a+Math.PI/2);
+      sil+=polyD(hp);cut+=polyD(scalePts(hp,hx,hy,0.45));}
+    return{sil,layers:[{t:"cut",d:cut},{t:"fill",d:""}]};},
   feuilles(cx,cy,R){
     let sil=circ(cx,cy,0.18*R)+circ(cx,cy-0.78*R,0.12*R)+circ(cx,cy+0.78*R,0.12*R),cut=circ(cx,cy,0.08*R);
     for(const a of[-2.4,-0.74,0.74,2.4]){sil+=lobe(cx,cy,a,0.1*R,R,0.3*R,"leaf");cut+=lobe(cx,cy,a,0.3*R,0.86*R,0.07*R,"leaf");}
     return{sil,layers:[{t:"cut",d:cut}]};},
+  coeur(cx,cy,R){const p=heartPts(cx,cy,R);return{sil:polyD(p),layers:[{t:"cut",d:polyD(scalePts(p,cx,cy,0.66))},{t:"fill",d:polyD(scalePts(p,cx,cy,0.38))}]};},
+  noeud(cx,cy,R){
+    let sil=circ(cx,cy,0.16*R),cut="";
+    for(const a of[Math.PI,0]){sil+=lobe(cx,cy,a,0.05*R,0.95*R,0.42*R,"petal");cut+=lobe(cx,cy,a,0.3*R,0.8*R,0.2*R,"petal");}
+    for(const a of[Math.PI/2+0.45,Math.PI/2-0.45])sil+=lobe(cx,cy,a,0.05*R,0.85*R,0.13*R,"leaf");
+    return{sil,layers:[{t:"cut",d:cut}]};},
+  papillon(cx,cy,R){
+    let sil=polyD(ellPts(cx,cy,0.09*R,0.5*R)),cut="",fill="";
+    for(const[a,len,wd]of[[-2.25,R,0.46*R],[-0.89,R,0.46*R],[2.35,0.72*R,0.32*R],[0.79,0.72*R,0.32*R]]){
+      sil+=lobe(cx,cy,a,0.05*R,len,wd,"petal");cut+=lobe(cx,cy,a,0.32*len,0.82*len,wd*0.4,"petal");
+      fill+=circ(cx+Math.cos(a)*0.57*len,cy+Math.sin(a)*0.57*len,wd*0.17);}
+    sil+=lobe(cx,cy-0.35*R,-1.95,0.05*R,0.55*R,0.04*R,"leaf")+lobe(cx,cy-0.35*R,-1.19,0.05*R,0.55*R,0.04*R,"leaf");
+    return{sil,layers:[{t:"cut",d:cut},{t:"fill",d:fill}]};},
+  goutte(cx,cy,R){
+    const tp=f=>{const a=[];for(let i=0;i<48;i++){const t=i/48*TAU;a.push([cx+f*0.62*R*Math.sin(t)*Math.pow(Math.sin(t/2),1.1),cy+0.25*R*(1-f)-f*R*Math.cos(t)]);}return a;};
+    return{sil:polyD(tp(1)),layers:[{t:"cut",d:polyD(tp(0.66))},{t:"fill",d:polyD(tp(0.36))}]};},
   losange(cx,cy,R){return{sil:dia(cx,cy,R,0.72*R),layers:[{t:"cut",d:dia(cx,cy,0.72*R,0.5*R)},{t:"fill",d:dia(cx,cy,0.45*R,0.32*R)},{t:"cut",d:dia(cx,cy,0.2*R,0.14*R)}]};},
   cercles(cx,cy,R){return{sil:circ(cx,cy,R),layers:[{t:"cut",d:circ(cx,cy,0.78*R)},{t:"fill",d:circ(cx,cy,0.56*R)},{t:"cut",d:circ(cx,cy,0.34*R)},{t:"fill",d:circ(cx,cy,0.14*R)}]};},
+  etoile(cx,cy,R,p){const s=starPts(cx,cy,R,p,0.48);return{sil:polyD(s),layers:[{t:"cut",d:polyD(scalePts(s,cx,cy,0.6))},{t:"fill",d:circ(cx,cy,0.16*R)}]};},
+  croix(cx,cy,R){
+    R*=0.94;let sil=rect(cx-0.15*R,cy-0.15*R,cx+0.15*R,cy+0.15*R),cut=circ(cx,cy,0.08*R);
+    for(let i=0;i<4;i++){const a=i*Math.PI/2,P=(u,v)=>[cx+u*Math.cos(a)-v*Math.sin(a),cy+u*Math.sin(a)+v*Math.cos(a)];
+      sil+=polyD([P(0.05*R,-0.13*R),P(R,-0.36*R),P(R,0.36*R),P(0.05*R,0.13*R)]);
+      cut+=polyD([P(0.32*R,-0.07*R),P(0.86*R,-0.22*R),P(0.86*R,0.22*R),P(0.32*R,0.07*R)]);}
+    return{sil,layers:[{t:"cut",d:cut}]};},
+  volute(cx,cy,R){
+    const out=[],inn=[],T=3*Math.PI;
+    for(let i=0;i<=120;i++){const th=i/120*T,r=R*(0.92-th/(3.4*Math.PI)*0.9),w=0.17*R*(1-th/T*0.55),a=th-Math.PI/2;
+      out.push([cx+(r+w/2)*Math.cos(a),cy+(r+w/2)*Math.sin(a)]);inn.push([cx+(r-w/2)*Math.cos(a),cy+(r-w/2)*Math.sin(a)]);}
+    const ea=T-Math.PI/2,er=R*(0.92-T/(3.4*Math.PI)*0.9);
+    return{sil:polyD(out.concat(inn.reverse()))+circ(cx+er*Math.cos(ea),cy+er*Math.sin(ea),0.1*R)+circ(cx,cy-R*0.92,0.085*R),layers:[]};},
   eventail(cx,cy,R,p){
     const Rf=R*1.3,oy=cy+0.6*R,a0=Math.PI*1.12,a1=Math.PI*1.88,sec=(r0,r1,b0,b1)=>{const pts=[];
       for(let i=0;i<=16;i++){const a=b0+(b1-b0)*i/16;pts.push([cx+r1*Math.cos(a),oy+r1*Math.sin(a)]);}
@@ -220,8 +327,17 @@ const SHAPES={
     let cut="";const n=Math.max(3,Math.min(p,9)),st=(a1-a0)/n;
     for(let i=0;i<n;i++)cut+=sec(0.3*Rf,0.86*Rf,a0+st*(i+0.2),a0+st*(i+0.8));
     return{sil:sec(0,Rf,a0,a1)+circ(cx,oy,0.16*R),layers:[{t:"cut",d:cut}]};},
-  coeur(cx,cy,R){const p=heartPts(cx,cy,R);return{sil:polyD(p),layers:[{t:"cut",d:polyD(scalePts(p,cx,cy,0.66))},{t:"fill",d:polyD(scalePts(p,cx,cy,0.38))}]};},
-  etoile(cx,cy,R,p){const s=starPts(cx,cy,R,p,0.48);return{sil:polyD(s),layers:[{t:"cut",d:polyD(scalePts(s,cx,cy,0.6))},{t:"fill",d:circ(cx,cy,0.16*R)}]};},
+  flocon(cx,cy,R){
+    let sil=polyD(hexPts(cx,cy,0.22*R));
+    for(let i=0;i<6;i++){const a=-Math.PI/2+i*TAU/6;sil+=lobe(cx,cy,a,0,R,0.07*R,"leaf");
+      for(const f of[0.45,0.68]){const px=cx+Math.cos(a)*f*R,py=cy+Math.sin(a)*f*R,L=(f<0.5?0.32:0.22)*R;sil+=lobe(px,py,a-0.8,0,L,0.05*R,"leaf")+lobe(px,py,a+0.8,0,L,0.05*R,"leaf");}}
+    return{sil,layers:[{t:"cut",d:polyD(hexPts(cx,cy,0.12*R))},{t:"fill",d:circ(cx,cy,0.05*R)}]};},
+  sapin(cx,cy,R){
+    let sil="",cut="";
+    for(const[ty,hw]of[[-0.75,0.32],[-0.35,0.5],[0.1,0.7]]){const top=cy+ty*R,bot=top+0.55*R;sil+=polyD([[cx,top],[cx+hw*R,bot],[cx-hw*R,bot]]);
+      cut+=circ(cx-hw*R*0.45,bot-0.12*R,0.06*R)+circ(cx+hw*R*0.45,bot-0.12*R,0.06*R);}
+    sil+=rect(cx-0.1*R,cy+0.6*R,cx+0.1*R,cy+0.95*R)+polyD(starPts(cx,cy-0.82*R,0.16*R,5,0.45));
+    return{sil,layers:[{t:"cut",d:cut}]};},
 };
 const SMALL={
   points:(cx,cy,r)=>({sil:circ(cx,cy,r*0.6),layers:[]}),
@@ -257,9 +373,10 @@ function edgePts(style,c,D,base,dir,xa,xb){
   return pts;
 }
 
-/* Construction complète d'une bande de k répétitions (plus une de chaque côté pour le raccord) */
-function build(s,k){
-  const t=s.t,X0=-100,X1=(k+1)*100,ops=[];
+/* Bande complète : répétitions de -from à k (les extra servent au raccord et aux coins) */
+function build(s,k,from){
+  from=from||1;
+  const t=s.t,X0=-from*100,X1=(k+1)*100,ops=[];
   const hasEdge=s.bottom!=="droit",D=hasEdge?s.depth:0,w=100/s.scallops;
   const rp=1.1+0.6*t,pOver=hasEdge&&s.edgePicots>0?2*rp+0.4:0,sym=s.top==="miroir"&&hasEdge,m0=0.8*t;
   let y=m0,lisFill="",lisRing="";
@@ -268,13 +385,13 @@ function build(s,k){
   else if(s.top==="double"){lisFill=rect(X0,y,X1,y+1.3*t)+rect(X0,y+3*t,X1,y+4.3*t);y+=4.3*t;}
   else if(s.top==="picots"){
     const pr=1.3+0.7*t,n=s.topPicots,th=Math.max(0.5,0.75*t);
-    for(let i=-1;i<=k;i++)for(let j=0;j<n;j++)lisRing+=ring(i*100+(j+0.5)*100/n,y+pr,pr,th);
+    for(let i=-from;i<=k;i++)for(let j=0;j<n;j++)lisRing+=ring(i*100+(j+0.5)*100/n,y+pr,pr,th);
     const y0=y+pr*1.5;lisFill=rect(X0,y0,X1,y0+2.2*t);y=y0+2.2*t;}
   const topBase=y;
   let rib="";
   if(s.ribbon!=="aucun"){
     const hr=12+1.5*t,c=s.ribbonCount,yc=y+hr/2,sp=100/c;rib=rect(X0,y,X1,y+hr);
-    for(let i=-1;i<=k;i++)for(let j=0;j<c;j++){const xc=i*100+(j+0.5)*sp;
+    for(let i=-from;i<=k;i++)for(let j=0;j<c;j++){const xc=i*100+(j+0.5)*sp;
       if(s.ribbon==="oeillets")rib+=circ(xc,yc,Math.min(hr*0.28,sp*0.3));
       else if(s.ribbon==="fentes")rib+=stadium(xc,yc,Math.max(hr*0.5,Math.min(sp*0.62,sp-3)),hr*0.42);
       else rib+=dia(xc,yc,hr*0.32,Math.min(sp*0.3,hr*0.6));}
@@ -292,7 +409,7 @@ function build(s,k){
   else if(s.ground==="points"){let d="";hexRows((x,yy)=>{d+=circ(x,yy,gT*1.5+0.15);});g.push({t:"fill",d});}
   else if(s.ground!=="vide"){
     let d=rect(X0-sg,ya-sg,X1+sg,yb+sg);
-    if(s.ground==="tulle"){const R=(sg/2-gT/2)/0.8660254;hexRows((x,yy)=>{const p=[];for(let i=0;i<6;i++){const a=Math.PI/2+i*Math.PI/3;p.push([x+R*Math.cos(a),yy+R*Math.sin(a)]);}d+=polyD(p);});}
+    if(s.ground==="tulle"){const R=(sg/2-gT/2)/0.8660254;hexRows((x,yy)=>{d+=polyD(hexPts(x,yy,R));});}
     else if(s.ground==="filet"){const h=sg/2-gT*0.71;for(let j=0,yy=ya;yy<yb;j++,yy+=sg/2)for(let x=X0+(j&1?sg/2:0);x<X1+sg;x+=sg)d+=dia(x,yy,h,h);}
     else{const h=sg/2-gT/2;for(let yy=ya;yy<yb;yy+=sg)for(let x=X0;x<X1+sg;x+=sg)d+=rect(x+sg/2-h,yy+sg/2-h,x+sg/2+h,yy+sg/2+h);}
     g.push({t:"fill",d,rule:"evenodd"});}
@@ -339,24 +456,73 @@ function build(s,k){
       const ber=circ(px,py+o*0.3*Lf,br)+circ(px-0.28*Lf,py+o*0.12*Lf,br*0.85)+circ(px+0.28*Lf,py+o*0.12*Lf,br*0.85);
       inst.push({sil:sil+ber,layers:[{t:"cut",d:vein}]});}
     pushShapes(ops,inst,mode,t);
-  }else if(s.motif!=="aucun"){
+  }else if(s.motif!=="aucun"&&SHAPES[s.motif]){
     const R=Math.max(2,Math.min(s.bodyH/2-1.6*t,50/m-1)*s.motifSize),inst=[];
-    for(let i=-1;i<=k;i++)for(let j=0;j<m;j++)inst.push(SHAPES[s.motif](i*100+(j+0.5)*100/m,cyM,R,s.petals));
+    for(let i=-from;i<=k;i++)for(let j=0;j<m;j++)inst.push(SHAPES[s.motif](i*100+(j+0.5)*100/m,cyM,R,s.petals));
     pushShapes(ops,inst,mode,t);
     if(s.secondary!=="aucun"){
       const gap=100/m-2*R,small=[];let rs=Math.min(R*0.35,gap/2*0.85),ys=[cyM];
       if(rs<1.2){rs=Math.min(s.bodyH*0.11,R*0.3);ys=[yBody+s.bodyH*0.16,yB-s.bodyH*0.16];}
-      if(rs>0.8)for(let i=-1;i<=k;i++)for(let j=0;j<m;j++)for(const yy of ys)small.push(SMALL[s.secondary](i*100+j*100/m,yy,rs));
+      if(rs>0.8)for(let i=-from;i<=k;i++)for(let j=0;j<m;j++)for(const yy of ys)small.push(SMALL[s.secondary](i*100+j*100/m,yy,rs));
       pushShapes(ops,small,gp?"cutout":s.motifFill==="contour"?"contour":"ajoure",t);
     }
   }
   return{ops,Hu};
 }
 
-/* ---------- Rendu canvas et SVG ---------- */
+/* ---------- Coins de cadre ---------- */
+// Applique une fonction de déformation à un chemin (avec subdivision des longs segments)
+function mapPath(d,fn){
+  let out="",prev=null,start=null;const re=/([MLZ])([^MLZ]*)/g;let mm;
+  const seg=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/1.5));let s="";for(let i=1;i<=n;i++){const p=fn(a[0]+dx*i/n,a[1]+dy*i/n);s+="L"+F(p[0])+","+F(p[1]);}return s;};
+  while((mm=re.exec(d))){
+    if(mm[1]==="Z"){if(prev&&start)out+=seg(prev,start);out+="Z";prev=start;continue;}
+    const xy=mm[2].split(",").map(Number);
+    if(mm[1]==="M"){const p=fn(xy[0],xy[1]);out+="M"+F(p[0])+","+F(p[1]);start=xy;}else out+=seg(prev,xy);
+    prev=xy;
+  }
+  return out;
+}
+const mapOps=(ops,fn)=>ops.map(o=>o.t==="clip"?Object.assign({},o,{clip:mapPath(o.clip,fn),ops:mapOps(o.ops,fn)}):Object.assign({},o,{d:o.d?mapPath(o.d,fn):o.d}));
+const mul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
+const SWAP=[0,1,1,0,0,0],ID=[1,0,0,1,0,0],mir=p=>p.map(([x,y])=>[y,x]);
+function cornerW(Hu){const m=state.cArms;if(state.cType==="arrondi")return Hu+state.cSize*Hu+m*100;if(state.cType==="biseau")return Hu+state.cSize*Hu/Math.SQRT2+m*100;return Hu+m*100;}
+// Coin supérieur gauche en coordonnées de dessin (retourné ensuite verticalement → coin inférieur gauche)
+function cornerOps(spec){
+  const Hu=bandHeight(spec),m=state.cArms,out=state.cOut,ops=[],pieces=[];let oc,orR=Hu*0.48;
+  if(state.cType==="arrondi"){
+    const r=state.cSize*Hu,C=Hu+r,Rm=r+Hu/2,W=C+m*100,from=Math.ceil((Rm*Math.PI/4+Hu)/100)+1;
+    // droit pour x ≥ 0, quart de cercle ensuite, puis droit vers le bas (cette partie est masquée par la diagonale)
+    const fn=(x,y)=>{const rho=r+(out?y:Hu-y);if(x>=0)return[C+x,C-rho];const ph=x/Rm;
+      if(ph<-Math.PI/2)return[C-rho,C+(-ph-Math.PI/2)*Rm];return[C+rho*Math.sin(ph),C-rho*Math.cos(ph)];};
+    const band=mapOps(build(spec,m,from).ops,fn),tri=[[0,0],[W+1,0],[W+1,W+1]];
+    pieces.push([tri,ID,band],[mir(tri),SWAP,band]);oc=[C-Rm/Math.SQRT2,C-Rm/Math.SQRT2];
+  }else if(state.cType==="biseau"){
+    const Lc=state.cSize*Hu,Xj=Hu+Lc/Math.SQRT2,W=Xj+m*100,from=Math.ceil((Lc+2*Hu)/100)+1;
+    const M1=out?[1,0,0,-1,Xj,Hu]:[1,0,0,1,Xj,0],band=build(spec,m,from).ops;
+    const th=67.5*Math.PI/180,c2=Math.cos(2*th),s2=Math.sin(2*th),J=[Xj,Hu];
+    const R1=[c2,s2,s2,-c2,J[0]-c2*J[0]-s2*J[1],J[1]-s2*J[0]+c2*J[1]]; // symétrie par rapport à l'onglet à 67,5°
+    const O1=[Xj-Hu*Math.tan(Math.PI/8),0],Qi=[(Xj+Hu)/2,(Xj+Hu)/2],Qo=[O1[0]/2,O1[0]/2];
+    const arm=[O1,[W+1,0],[W+1,Hu],J],ch=[J,O1,Qo,Qi],RM=mul(R1,M1);
+    pieces.push([arm,M1,band],[ch,RM,band],[mir(arm),mul(SWAP,M1),band],[mir(ch),mul(SWAP,RM),band]);
+    oc=[(Qi[0]+Qo[0])/2,(Qi[1]+Qo[1])/2];
+  }else{
+    const W=Hu+m*100,from=Math.ceil(Hu/100)+1,M1=out?[1,0,0,-1,Hu,Hu]:[1,0,0,1,Hu,0],band=build(spec,m,from).ops,tri=[[0,0],[W+1,0],[W+1,W+1]];
+    pieces.push([tri,M1,band],[mir(tri),mul(SWAP,M1),band]);oc=[Hu/2,Hu/2];orR=Hu*0.5;
+  }
+  for(const[clip,mtx,o]of pieces)ops.push({t:"piece",clip:polyD(clip),m:mtx,ops:o});
+  if(state.cOrn!=="aucun"&&SHAPES[state.cOrn]){
+    ops.push({t:"cut",d:circ(oc[0],oc[1],orR*1.06)});
+    pushShapes(ops,[SHAPES[state.cOrn](oc[0],oc[1],orR,8)],"ajoure",spec.t);
+  }
+  return ops;
+}
+
+/* ---------- Rendu canvas, relief et SVG ---------- */
 function drawOps(ctx,ops,color){
   for(const o of ops){
     if(o.t==="clip"){ctx.save();ctx.clip(new Path2D(o.clip));drawOps(ctx,o.ops,color);ctx.restore();continue;}
+    if(o.t==="piece"){ctx.save();ctx.clip(new Path2D(o.clip));ctx.transform(...o.m);drawOps(ctx,o.ops,color);ctx.restore();continue;}
     if(!o.d)continue;
     const cut=o.t==="cut"||o.t==="cutstroke",p=new Path2D(o.d);
     ctx.globalCompositeOperation=cut?"destination-out":"source-over";
@@ -365,30 +531,69 @@ function drawOps(ctx,ops,color){
   }
   ctx.globalCompositeOperation="source-over";
 }
+// Flou rapide (boîte, 2 passes) d'une carte d'opacité
+function blurA(src,w,h,r){
+  const tmp=new Float32Array(w*h),out=new Float32Array(w*h),n=2*r+1;
+  for(let pass=0;pass<2;pass++){const a=pass?out:src;
+    for(let y=0;y<h;y++){const o=y*w;let s=0;for(let x=-r;x<=r;x++)s+=a[o+Math.min(w-1,Math.max(0,x))];
+      for(let x=0;x<w;x++){tmp[o+x]=s/n;s+=a[o+Math.min(w-1,x+r+1)]-a[o+Math.max(0,x-r)];}}
+    for(let x=0;x<w;x++){let s=0;for(let y=-r;y<=r;y++)s+=tmp[Math.min(h-1,Math.max(0,y))*w+x];
+      for(let y=0;y<h;y++){out[y*w+x]=s/n;s+=tmp[Math.min(h-1,y+r+1)*w+x]-tmp[Math.max(0,y-r)*w+x];}}
+  }
+  return out;
+}
+const LIGHTS={hg:[-0.7071,-0.7071],h:[0,-1],hd:[0.7071,-0.7071]};
+// Relief : éclaircit les bords tournés vers la lumière, assombrit les autres ; ombre portée en dessous
+function applyRelief(cv,threadPx){
+  const rel=state.relief/100,sh=state.shadow/100;if(!rel&&!sh)return;
+  const w=cv.width,h=cv.height,ctx=cv.getContext("2d"),img=ctx.getImageData(0,0,w,h),d=img.data,N=w*h,A=new Float32Array(N);
+  for(let i=0;i<N;i++)A[i]=d[i*4+3]/255;
+  const r=Math.max(1,Math.round(threadPx*0.45)),L=LIGHTS[state.light]||LIGHTS.hg,lx=L[0],ly=L[1];
+  if(rel){const B=blurA(A,w,h,r),g=r*2.4*rel;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!A[i])continue;
+      const gx=B[x<w-1?i+1:i]-B[x>0?i-1:i],gy=B[y<h-1?i+w:i]-B[y>0?i-w:i];
+      let b=(-gx*lx-gy*ly)*g;b=b>1?1:b<-1?-1:b;const p=i*4;
+      if(b>0){d[p]+=(255-d[p])*b*0.85;d[p+1]+=(255-d[p+1])*b*0.85;d[p+2]+=(255-d[p+2])*b*0.85;}
+      else{const k=1+b*0.7;d[p]*=k;d[p+1]*=k;d[p+2]*=k;}
+    }}
+  if(sh){const r2=Math.max(2,Math.round(threadPx*1.1)),S=blurA(A,w,h,r2),ox=Math.round(-lx*r2*0.9),oy=Math.round(-ly*r2*0.9),op=sh*0.65;
+    for(let y=0;y<h;y++){const sy=y-oy;if(sy<0||sy>=h)continue;
+      for(let x=0;x<w;x++){const sx=x-ox;if(sx<0||sx>=w)continue;const i=y*w+x,a=A[i];if(a>=1)continue;
+        const sa=S[sy*w+sx]*op;if(sa<=0.002)continue;const oa=a+sa*(1-a),p=i*4,f=a/oa;
+        d[p]*=f;d[p+1]*=f;d[p+2]*=f;d[p+3]=oa*255;}}}
+  ctx.putImageData(img,0,0);
+}
 function bandHeight(spec){return build(spec,0).Hu;}
 function outDims(spec){
-  const Hu=bandHeight(spec);let k=state.k;
-  if(state.fmt==="carre")k=Math.max(k,Math.ceil(Hu/95));
-  const L=state.size,sc=L/(k*100),bandPx=Hu*sc,across=state.fmt==="carre"?L:Math.ceil(bandPx);
-  const o={k,sc,off:(across-bandPx)/2,horiz:state.orient==="h",bumped:k!==state.k};
-  if(o.horiz){o.cw=L;o.ch=across;}else{o.cw=across;o.ch=L;}
+  const Hu=bandHeight(spec),sc=state.size/(state.k*100);
+  if(state.fmt==="coin"){const W=cornerW(Hu),c=Math.ceil(W*sc);return{corner:true,W,sc,cw:c,ch:c,k:state.k};}
+  let k=state.k;if(state.fmt==="carre")k=Math.max(k,Math.ceil(Hu/95));
+  const s2=state.size/(k*100),bandPx=Hu*s2,across=state.fmt==="carre"?state.size:Math.ceil(bandPx);
+  const o={k,sc:s2,off:(across-bandPx)/2,horiz:state.orient==="h",bumped:k!==state.k};
+  if(o.horiz){o.cw=state.size;o.ch=across;}else{o.cw=across;o.ch=state.size;}
   return o;
 }
-function thumbDims(spec,W){const Hu=bandHeight(spec),sc=W/300,ch=Math.ceil(Hu*sc);return{k:3,sc,off:(ch-Hu*sc)/2,horiz:true,cw:W,ch};}
+function thumbDims(spec,W){
+  const Hu=bandHeight(spec);
+  if(state.fmt==="coin"){const Wc=cornerW(Hu),c=Math.round(W*0.5);return{corner:true,W:Wc,sc:c/Wc,cw:c,ch:c};}
+  const sc=W/300,ch=Math.ceil(Hu*sc);return{k:3,sc,off:(ch-Hu*sc)/2,horiz:true,cw:W,ch};
+}
 function renderTo(canvas,spec,o,f){
-  const cw=Math.max(1,Math.round(o.cw*f)),ch=Math.max(1,Math.round(o.ch*f)),sc=o.sc*f,off=o.off*f;
+  const cw=Math.max(1,Math.round(o.cw*f)),ch=Math.max(1,Math.round(o.ch*f)),sc=o.sc*f;
   canvas.width=cw;canvas.height=ch;
   const ctx=canvas.getContext("2d");ctx.clearRect(0,0,cw,ch);
-  if(o.horiz)ctx.setTransform(sc,0,0,sc,0,off);else ctx.setTransform(0,sc,-sc,0,cw-off,0);
-  drawOps(ctx,build(spec,o.k).ops,state.color);
+  if(o.corner){ctx.setTransform(sc,0,0,-sc,0,ch);drawOps(ctx,cornerOps(spec),state.color);}
+  else{const off=o.off*f;if(o.horiz)ctx.setTransform(sc,0,0,sc,0,off);else ctx.setTransform(0,sc,-sc,0,cw-off,0);drawOps(ctx,build(spec,o.k).ops,state.color);}
   ctx.setTransform(1,0,0,1,0,0);
+  applyRelief(canvas,spec.t*sc);
 }
 function toSVG(spec){
-  const o=outDims(spec),{ops}=build(spec,o.k),c=state.color;let defs="",id=0;
-  const big='x="-100000" y="-100000" width="200000" height="200000"';
+  const o=outDims(spec),c=state.color;let defs="",id=0;
+  const ops=o.corner?cornerOps(spec):build(spec,o.k).ops,big='x="-100000" y="-100000" width="200000" height="200000"';
   function rend(list){let out="";
     for(const op of list){
       if(op.t==="clip"){const cid="c"+id++;defs+=`<clipPath id="${cid}"><path d="${op.clip}"/></clipPath>`;out+=`<g clip-path="url(#${cid})">${rend(op.ops)}</g>`;continue;}
+      if(op.t==="piece"){const cid="c"+id++;defs+=`<clipPath id="${cid}"><path d="${op.clip}"/></clipPath>`;out+=`<g clip-path="url(#${cid})"><g transform="matrix(${op.m.map(Fm).join(" ")})">${rend(op.ops)}</g></g>`;continue;}
       if(!op.d)continue;
       const rule=op.rule?` fill-rule="${op.rule}"`:"";
       if(op.t==="cut"||op.t==="cutstroke"){const mid="m"+id++;
@@ -398,8 +603,18 @@ function toSVG(spec){
       else out+=`<path d="${op.d}" fill="${c}"${rule}/>`;
     }return out;}
   const body=rend(ops);
-  const tr=o.horiz?`matrix(${o.sc} 0 0 ${o.sc} 0 ${F(o.off)})`:`matrix(0 ${o.sc} ${-o.sc} 0 ${F(o.cw-o.off)} 0)`;
-  return`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${o.cw}" height="${o.ch}" viewBox="0 0 ${o.cw} ${o.ch}"><defs>${defs}</defs><g transform="${tr}">${body}</g></svg>`;
+  const tr=o.corner?`matrix(${Fm(o.sc)} 0 0 ${Fm(-o.sc)} 0 ${o.ch})`:o.horiz?`matrix(${Fm(o.sc)} 0 0 ${Fm(o.sc)} 0 ${F(o.off)})`:`matrix(0 ${Fm(o.sc)} ${Fm(-o.sc)} 0 ${F(o.cw-o.off)} 0)`;
+  let g=`<g transform="${tr}">${body}</g>`;
+  const rel=state.relief/100,sh=state.shadow/100;
+  if(rel||sh){ // relief approché par les filtres SVG (affichage écran ; ignoré par les machines de découpe)
+    const tp=spec.t*o.sc,L=LIGHTS[state.light]||LIGHTS.hg,az={hg:225,h:270,hd:315}[state.light]||225,r2=1.1*tp;
+    let f=`<filter id="relief" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">`;
+    f+=rel?`<feGaussianBlur in="SourceAlpha" stdDeviation="${F(0.45*tp)}" result="b"/><feDiffuseLighting in="b" surfaceScale="${F(1.2*tp*rel)}" diffuseConstant="1" lighting-color="#fff" result="l"><feDistantLight azimuth="${az}" elevation="55"/></feDiffuseLighting><feComposite in="SourceGraphic" in2="l" operator="arithmetic" k1="${F(rel*1.22)}" k2="${F(1-rel)}" result="m"/><feComposite in="m" in2="SourceAlpha" operator="in" result="g"/>`
+            :`<feMerge result="g"><feMergeNode in="SourceGraphic"/></feMerge>`;
+    if(sh)f+=`<feGaussianBlur in="SourceAlpha" stdDeviation="${F(r2*0.6)}" result="sb"/><feOffset in="sb" dx="${F(-L[0]*r2*0.9)}" dy="${F(-L[1]*r2*0.9)}" result="so"/><feComponentTransfer in="so" result="sa"><feFuncA type="linear" slope="${F(sh*0.65)}"/></feComponentTransfer><feMerge><feMergeNode in="sa"/><feMergeNode in="g"/></feMerge>`;
+    f+=`</filter>`;defs+=f;g=`<g filter="url(#relief)">${g}</g>`;
+  }
+  return`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${o.cw}" height="${o.ch}" viewBox="0 0 ${o.cw} ${o.ch}"><defs>${defs}</defs>${g}</svg>`;
 }
 
 /* ---------- Paramètres de la dentelle ---------- */
@@ -409,7 +624,11 @@ const SCHEMA=[
   {zone:"Bord du haut",key:"topPicots",label:"Picots par répétition",type:"range",min:3,max:14,step:1,show:s=>s.top==="picots"},
   {zone:"Passe-ruban",key:"ribbon",type:"select",options:[["aucun","Aucun"],["oeillets","Œillets"],["fentes","Fentes"],["losanges","Losanges"]]},
   {zone:"Passe-ruban",key:"ribbonCount",label:"Ouvertures par répétition",type:"range",min:1,max:6,step:1,show:s=>s.ribbon!=="aucun"},
-  {zone:"Motif principal",key:"motif",type:"select",options:[["fleur","Fleur"],["rosace","Rosace"],["feuilles","Feuilles"],["vigne","Vigne"],["losange","Losange"],["cercles","Cercles"],["eventail","Éventail"],["coeur","Cœur"],["etoile","Étoile"],["aucun","Aucun"]]},
+  {zone:"Motif principal",key:"motif",type:"select",options:[
+    ["fleur","Fleur","Floral"],["rosace","Rosace","Floral"],["tulipe","Tulipe","Floral"],["trefle","Trèfle","Floral"],["feuilles","Feuilles","Floral"],["vigne","Vigne","Floral"],
+    ["coeur","Cœur","Romantique"],["noeud","Nœud","Romantique"],["papillon","Papillon","Romantique"],["goutte","Goutte","Romantique"],
+    ["losange","Losange","Géométrique"],["cercles","Cercles","Géométrique"],["etoile","Étoile","Géométrique"],["croix","Croix","Géométrique"],["volute","Volute","Géométrique"],["eventail","Éventail","Géométrique"],
+    ["flocon","Flocon","Fêtes et hiver"],["sapin","Sapin","Fêtes et hiver"],["aucun","Aucun"]]},
   {zone:"Motif principal",key:"motifFill",label:"Rendu",type:"select",options:[["ajoure","Ajouré"],["plein","Plein"],["contour","Contour"]],show:s=>s.motif!=="aucun"&&s.ground!=="plein"},
   {zone:"Motif principal",key:"motifCount",label:"Motifs par répétition",type:"range",min:1,max:3,step:1,show:s=>s.motif!=="aucun"},
   {zone:"Motif principal",key:"motifSize",label:"Taille du motif",type:"range",min:0.4,max:1,step:0.05,show:s=>s.motif!=="aucun",fmt:v=>Math.round(v*100)+" %"},
@@ -426,26 +645,37 @@ const SCHEMA=[
   {zone:"Bord du bas",key:"edgePicots",label:"Picots par feston",type:"range",min:0,max:5,step:1,show:s=>s.bottom!=="droit",fmt:v=>v?String(v):"aucun"},
 ];
 const ZONES=[...new Set(SCHEMA.map(f=>f.zone))];
+const ALL_MOTIFS=SCHEMA.find(f=>f.key==="motif").options.map(o=>o[0]).filter(v=>v!=="aucun");
+const THEMES={
+  tous:{name:"Tous les thèmes"},
+  classique:{name:"Classique",motifs:["fleur","rosace","losange","cercles","eventail"],bottoms:["festons","festons","eventails","vagues"]},
+  floral:{name:"Floral",motifs:["fleur","rosace","tulipe","trefle","feuilles","vigne"],bottoms:["festons","vagues","festons"]},
+  romantique:{name:"Romantique",motifs:["coeur","noeud","papillon","goutte","fleur"],bottoms:["festons","vagues","festons"],secondary:["points","fleurettes","anneaux","aucun"]},
+  geometrique:{name:"Géométrique",motifs:["losange","cercles","etoile","croix","volute"],bottoms:["pointes","creneaux","droit","festons"],grounds:["grille","filet","tulle","plein"]},
+  nature:{name:"Nature",motifs:["feuilles","vigne","papillon","trefle","tulipe","goutte"],bottoms:["vagues","festons","festons"]},
+  fetes:{name:"Fêtes et hiver",motifs:["flocon","sapin","etoile","coeur","noeud"],bottoms:["pointes","festons","vagues"]},
+};
 function randomSpec(r){
   const s={t:pick(r,[1.2,1.5,1.8,2,2,2.4,3]),
     top:pick(r,["aucun","ligne","ligne","double","picots","miroir","miroir"]),topPicots:randInt(r,4,12),
     ribbon:pick(r,["aucun","aucun","aucun","oeillets","fentes","losanges"]),ribbonCount:randInt(r,1,4),
-    motif:pick(r,["fleur","fleur","rosace","rosace","feuilles","vigne","losange","cercles","eventail","coeur","etoile"]),
-    motifFill:pick(r,["ajoure","ajoure","ajoure","plein","contour"]),motifCount:pick(r,[1,1,1,2,2,3]),
+    motif:pick(r,ALL_MOTIFS),motifFill:pick(r,["ajoure","ajoure","ajoure","plein","contour"]),motifCount:pick(r,[1,1,1,2,2,3]),
     motifSize:Math.round((0.65+r()*0.35)*20)/20,petals:randInt(r,5,10),
     secondary:pick(r,["aucun","aucun","points","anneaux","fleurettes"]),bodyH:randInt(r,28,70),filets:r()<0.35,
     ground:pick(r,["tulle","tulle","tulle","filet","grille","points","plein","vide"]),groundSize:randInt(r,10,24),
     bottom:pick(r,["festons","festons","festons","vagues","pointes","eventails","creneaux","droit"]),
     scallops:pick(r,[1,1,2,2,3,4]),depth:randInt(r,12,34),
     edgeDeco:pick(r,["aucun","oeillets","oeillets","trefle","rayons","contour"]),edgePicots:pick(r,[0,0,1,1,3,5])};
+  const th=THEMES[state.theme];
+  if(th&&th.motifs){s.motif=pick(r,th.motifs);s.bottom=pick(r,th.bottoms);if(th.grounds)s.ground=pick(r,th.grounds);if(th.secondary)s.secondary=pick(r,th.secondary);}
   if(s.ground==="vide"&&s.motif==="aucun")s.motif="fleur";
   return s;
 }
-function clampSpec(s){for(const f of SCHEMA)if(f.type==="range")s[f.key]=Math.min(f.max,Math.max(f.min,+s[f.key]));return s;}
+function clampSpec(s){for(const f of SCHEMA){if(f.type==="range")s[f.key]=Math.min(f.max,Math.max(f.min,+s[f.key]||f.min));
+  else if(f.type==="select"&&!f.options.some(o=>o[0]===s[f.key]))s[f.key]=f.options[0][0];}return s;}
 function newSpec(seed){const s=randomSpec(mulberry32(seed));s.seed=seed;return s;}
 function mutate(spec,seed){
-  const r=mulberry32(seed),v=Object.assign({},spec,{seed}),rnd=randomSpec(r);
-  const zs=ZONES.filter(z=>z!=="Fil");
+  const r=mulberry32(seed),v=Object.assign({},spec,{seed}),rnd=randomSpec(r),zs=ZONES.filter(z=>z!=="Fil");
   for(let i=0,n=randInt(r,1,2);i<n;i++){const z=pick(r,zs);for(const f of SCHEMA)if(f.zone===z)v[f.key]=rnd[f.key];}
   v.bodyH=Math.round(v.bodyH*(0.8+r()*0.4));v.depth=Math.round(v.depth*(0.75+r()*0.5));
   if(r()<0.4)v.t=Math.round(v.t*(0.8+r()*0.4)*10)/10;
@@ -454,26 +684,59 @@ function mutate(spec,seed){
 
 /* ---------- État ---------- */
 const COLORS=[["#ffffff","Blanc"],["#f7f1e3","Ivoire"],["#eadbc0","Crème"],["#e6cfa3","Champagne"],["#c9a227","Or"],["#c0c6cc","Argent"],["#e7bfc4","Rose poudré"],["#b9d3ea","Bleu ciel"],["#c9b6e4","Lavande"],["#6d1a2a","Bordeaux"],["#1b2a4a","Marine"],["#111111","Noir"]];
-const state={fmt:"bande",size:2000,orient:"h",k:6,color:"#ffffff",bg:"damier",cur:null};
+const state={fmt:"bande",size:2000,orient:"h",k:6,color:"#ffffff",bg:"damier",theme:"tous",
+  cType:"carre",cSize:0.5,cOrn:"aucun",cArms:2,cOut:true,relief:0,light:"hg",shadow:0,cur:null};
+const SAVED_KEYS=["fmt","size","orient","k","color","bg","theme","cType","cSize","cOrn","cArms","cOut","relief","light","shadow"];
 try{const s=JSON.parse(localStorage.getItem("dentelle-settings")||"null");
-  if(s){for(const k of["fmt","size","orient","k","color","bg"])if(k in s&&typeof s[k]===typeof state[k])state[k]=s[k];
-    if(s.cur&&typeof s.cur==="object"){const base=randomSpec(mulberry32(1));state.cur=clampSpec(Object.assign(base,s.cur));}}}catch(e){}
+  if(s){for(const k of SAVED_KEYS)if(k in s&&typeof s[k]===typeof state[k])state[k]=s[k];
+    if(s.cur&&typeof s.cur==="object"){state.cur=clampSpec(Object.assign(randomSpec(mulberry32(1)),s.cur));}}}catch(e){}
 if(![1000,2000,3000,4000].includes(state.size))state.size=2000;
 if(!/^#[0-9a-f]{6}$/i.test(state.color))state.color="#ffffff";
+if(!THEMES[state.theme])state.theme="tous";
 if(!state.cur)state.cur=newSpec(newSeed());
 function save(){try{localStorage.setItem("dentelle-settings",JSON.stringify(state));}catch(e){}}
 
+/* ---------- Favoris : seules les « recettes » sont stockées (quelques centaines d'octets chacune) ---------- */
+let favs=[];
+try{const f=JSON.parse(localStorage.getItem("dentelle-favs")||"[]");if(Array.isArray(f))favs=f.filter(x=>x&&x.spec);}catch(e){}
+const SNAP_KEYS=["color","relief","light","shadow"];
+const favKey=(spec,snap)=>JSON.stringify(spec)+"|"+SNAP_KEYS.map(k=>(snap||state)[k]).join("|");
+function saveFavs(){try{localStorage.setItem("dentelle-favs",JSON.stringify(favs));return true;}catch(e){toast("Stockage du navigateur plein : exporte puis vide quelques favoris");return false;}}
+function withSnap(snap,fn){if(!snap)return fn();const keep={};for(const k of SNAP_KEYS){keep[k]=state[k];state[k]=snap[k];}try{return fn();}finally{Object.assign(state,keep);}}
+const isFav=spec=>favs.some(f=>f.key===favKey(spec));
+function toggleFav(spec){
+  const k=favKey(spec),i=favs.findIndex(f=>f.key===k);
+  if(i>=0){favs.splice(i,1);toast("Retiré des favoris");}
+  else{const snap={};for(const kk of SNAP_KEYS)snap[kk]=state[kk];favs.push(Object.assign({key:k,spec:JSON.parse(JSON.stringify(spec)),added:Date.now()},snap));toast("Ajouté aux favoris");}
+  saveFavs();updateFavUI();
+}
+
 /* ---------- Interface ---------- */
-let toastTimer;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("on"),2400);}
+let toastTimer;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("on"),2600);}
+const ICON_VAR='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.4 3.4l2 2M10.6 10.6l2 2M3.4 12.6l2-2M10.6 5.4l2-2"/></svg>';
+const ICON_STAR='<svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"><path d="M8 1.6l1.95 4 4.4.6-3.2 3.05.78 4.35L8 11.5l-3.93 2.1.78-4.35L1.65 6.2l4.4-.6z"/></svg>';
+function updateFmtUI(){
+  document.querySelectorAll("[data-showfmt]").forEach(el=>el.hidden=state.fmt!==el.dataset.showfmt);
+  document.querySelectorAll("[data-hidefmt]").forEach(el=>el.hidden=state.fmt===el.dataset.hidefmt);
+  $("#cSizeField").hidden=state.cType==="carre";
+  $("#cSizeLbl").textContent=state.cType==="arrondi"?"Rayon intérieur":"Longueur du pan coupé";
+  $("#cSizeOut").textContent=Math.round(state.cSize*100)+" %";
+}
+function settingsChanged(thumbsToo){save();updateFmtUI();scheduleBig();if(thumbsToo)scheduleThumbs();}
 document.querySelectorAll(".seg[data-key]").forEach(seg=>{
   const key=seg.dataset.key,sync=()=>seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===String(state[key]))));
-  seg.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state[key]=key==="size"?+b.dataset.v:b.dataset.v;sync();save();
-    if(key==="bg")applyBg();else renderBig();});
+  seg.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state[key]=key==="size"?+b.dataset.v:b.dataset.v;sync();
+    if(key==="bg"){save();applyBg();}else settingsChanged(["fmt","cType","light"].includes(key));});
   sync();
 });
-const kIn=$("#k");kIn.value=state.k;$("#kOut").textContent=state.k;
-kIn.addEventListener("input",()=>{state.k=+kIn.value;$("#kOut").textContent=state.k;scheduleBig();});
-kIn.addEventListener("change",save);
+function bindRange(id,key,fmt,thumbs){const el=$("#"+id),out=$("#"+id+"Out");el.value=state[key];const show=()=>{if(out)out.textContent=fmt?fmt(state[key]):state[key];};show();
+  el.addEventListener("input",()=>{state[key]=+el.value;show();updateFmtUI();scheduleBig();if(thumbs)scheduleThumbs();});el.addEventListener("change",save);}
+bindRange("k","k");bindRange("cSize","cSize",v=>Math.round(v*100)+" %",true);bindRange("cArms","cArms",v=>v+(v>1?" répétitions":" répétition"),true);
+bindRange("relief","relief",v=>v?v+" %":"aucun",true);bindRange("shadow","shadow",v=>v?v+" %":"aucune",true);
+const cOrn=$("#cOrn");cOrn.value=state.cOrn;cOrn.addEventListener("change",()=>{state.cOrn=cOrn.value;settingsChanged(true);});
+const cOut=$("#cOut");cOut.checked=state.cOut;cOut.addEventListener("change",()=>{state.cOut=cOut.checked;settingsChanged(true);});
+const themeSel=$("#theme");themeSel.innerHTML=Object.entries(THEMES).map(([k,t])=>`<option value="${k}">${t.name}</option>`).join("");themeSel.value=state.theme;
+themeSel.addEventListener("change",()=>{state.theme=themeSel.value;save();generate();});
 
 function renderColors(){
   const box=$("#colors");box.innerHTML="";
@@ -484,9 +747,11 @@ function renderColors(){
   inp.addEventListener("change",()=>{save();renderColors();});
   box.appendChild(inp);
 }
-function setColor(c){state.color=c;save();renderColors();renderBig();redrawThumbs();}
+function setColor(c){state.color=c;save();renderColors();renderBig();if(mode!=="favs")redrawThumbs();}
 
 const DICE='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="12" height="12" rx="3"/><circle cx="5.5" cy="5.5" r=".9" fill="currentColor"/><circle cx="10.5" cy="10.5" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/></svg>';
+const optHTML=opts=>{const groups=new Map(),flat=[];for(const o of opts){if(o[2]){if(!groups.has(o[2]))groups.set(o[2],[]);groups.get(o[2]).push(o);}else flat.push(o);}
+  const op=([v,l])=>`<option value="${v}">${l}</option>`;return[...groups].map(([g,os])=>`<optgroup label="${g}">${os.map(op).join("")}</optgroup>`).join("")+flat.map(op).join("");};
 const fieldEls=[];
 function buildEditor(){
   const box=$("#editor");box.innerHTML="";fieldEls.length=0;
@@ -497,7 +762,7 @@ function buildEditor(){
     for(const f of SCHEMA.filter(f=>f.zone===z)){
       const el=document.createElement("div");el.className="field";let input,out;
       if(f.type==="select"){
-        el.innerHTML=(f.label?`<div class="lbl">${f.label}</div>`:"")+`<select aria-label="${f.label||z}">${f.options.map(([v,l])=>`<option value="${v}">${l}</option>`).join("")}</select>`;
+        el.innerHTML=(f.label?`<div class="lbl">${f.label}</div>`:"")+`<select aria-label="${f.label||z}">${optHTML(f.options)}</select>`;
         input=el.querySelector("select");input.addEventListener("change",()=>{state.cur[f.key]=input.value;changed();});
       }else if(f.type==="range"){
         el.innerHTML=`<div class="lbl"><span>${f.label}</span><span class="o"></span></div><input type="range" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${f.label}">`;
@@ -522,7 +787,7 @@ function syncEditor(){
   }
 }
 // les réglages modifient l'exemple sélectionné, en direct
-function changed(live){syncEditor();redrawSelected();scheduleBig();if(!live)save();}
+function changed(live){syncEditor();redrawSelected();scheduleBig();if(!live)save();updateFavUI();}
 
 /* Agrandissement : fenêtre non bloquante, les réglages de gauche restent actifs */
 const dlg=$("#zoom"),big=$("#big"),stage=$("#stage"),grid=$("#grid");
@@ -536,66 +801,91 @@ function renderBig(){
   renderTo(big,state.cur,o,f);
   big.style.width=(big.width/dpr)+"px";big.style.height=(big.height/dpr)+"px";
   $("#zname").textContent=describe(state.cur);
-  $("#info").textContent=`${o.cw} × ${o.ch} px · ${o.k} répétitions`+(o.bumped?" (augmenté pour tenir dans le carré)":"");
+  $("#info").textContent=`${o.cw} × ${o.ch} px · `+(o.corner?`coin ${{carre:"carré",arrondi:"arrondi",biseau:"biseauté"}[state.cType]}`:`${o.k} répétitions`+(o.bumped?" (augmenté pour tenir dans le carré)":""));
+  updateFavUI();
 }
 let bigPending=false;function scheduleBig(){if(bigPending)return;bigPending=true;requestAnimationFrame(()=>{bigPending=false;renderBig();});}
 window.addEventListener("resize",scheduleBig);
 function openZoom(){if(!dlg.open)dlg.show();renderBig();}
 $("#zClose").addEventListener("click",()=>dlg.close());
+$("#zFav").addEventListener("click",()=>toggleFav(state.cur));
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dlg.open)dlg.close();});
 
 /* Téléchargements */
-const fname=(spec,ext,o)=>`dentelle-${(spec.seed>>>0).toString(36)}-${o.cw}x${o.ch}.${ext}`;
-function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast("Téléchargé : "+name);}
-function downloadPNG(spec){
+const fname=(spec,ext,o,pre)=>`${pre||""}dentelle-${state.fmt==="coin"?"coin-":""}${(spec.seed>>>0).toString(36)}-${o.cw}x${o.ch}.${ext}`;
+function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),8000);toast("Téléchargé : "+name);}
+function downloadPNG(spec,snap){
   const o=outDims(spec);toast(`Création de l'image ${o.cw} × ${o.ch}…`);
-  setTimeout(()=>{const c=document.createElement("canvas");renderTo(c,spec,o,1);c.toBlob(b=>b?saveBlob(b,fname(spec,"png",o)):toast("Échec de l'export"),"image/png");},50);
+  setTimeout(()=>{const c=document.createElement("canvas");withSnap(snap,()=>renderTo(c,spec,o,1));c.toBlob(b=>b?saveBlob(b,fname(spec,"png",o)):toast("Échec de l'export"),"image/png");},50);
 }
-function downloadSVG(spec){const o=outDims(spec);saveBlob(new Blob([toSVG(spec)],{type:"image/svg+xml"}),fname(spec,"svg",o));}
+function downloadSVG(spec,snap){const o=outDims(spec);saveBlob(new Blob([withSnap(snap,()=>toSVG(spec))],{type:"image/svg+xml"}),fname(spec,"svg",o));}
 $("#pngBtn").addEventListener("click",()=>downloadPNG(state.cur));
 $("#svgBtn").addEventListener("click",()=>downloadSVG(state.cur));
 
-/* Galerie */
+/* Galerie : exemples, variantes ou favoris */
 const COUNT=18;
-let cards=[],saved=null,variantMode=false;
+let cards=[],saved=null,mode="examples";
 const TW=Math.round(Math.min(2,window.devicePixelRatio||1)*260);
-const describe=s=>{const o=SCHEMA.find(f=>f.key==="motif").options.find(x=>x[0]===s.motif)[1],b=SCHEMA.find(f=>f.key==="bottom").options.find(x=>x[0]===s.bottom)[1],g=SCHEMA.find(f=>f.key==="ground").options.find(x=>x[0]===s.ground)[1].split(" (")[0];return`${o} · ${g} · ${b}`;};
-function makeCard(spec){
+const optName=(key,v)=>{const o=SCHEMA.find(f=>f.key===key).options.find(x=>x[0]===v);return o?o[1]:v;};
+const describe=s=>`${optName("motif",s.motif)} · ${optName("ground",s.ground).split(" (")[0]} · ${optName("bottom",s.bottom)}`;
+function makeCard(spec,fav){
   const el=document.createElement("article");el.className="card";
-  el.innerHTML=`<button class="thumb bg-${state.bg}" type="button" title="Agrandir et modifier"><canvas></canvas></button>
-    <div class="card-foot"><span class="nm"></span><button class="mini" type="button" data-a="svg">SVG</button><button class="mini" type="button" data-a="png">PNG</button></div>`;
-  const cv=el.querySelector("canvas"),card={spec,el,
-    meta:()=>{el.querySelector(".nm").textContent=describe(spec);el.querySelector(".thumb").setAttribute("aria-label","Agrandir : "+describe(spec));},
-    draw:()=>{const dpr=Math.min(2,window.devicePixelRatio||1);renderTo(cv,spec,thumbDims(spec,TW),1);cv.style.width=(cv.width/dpr)+"px";}};
-  el.querySelector(".thumb").addEventListener("click",()=>{select(card);openZoom();});
-  el.querySelector('[data-a="png"]').addEventListener("click",()=>downloadPNG(spec));
-  el.querySelector('[data-a="svg"]').addEventListener("click",()=>downloadSVG(spec));
+  el.innerHTML=`<button class="thumb bg-${state.bg}" type="button"><canvas></canvas></button>
+    <div class="card-foot"><span class="nm"></span>
+      <button class="icon fav" type="button">${ICON_STAR}</button>
+      <button class="icon var" type="button" title="Variantes de ce motif" aria-label="Variantes de ce motif">${ICON_VAR}</button>
+      <button class="mini" type="button" data-a="svg">SVG</button><button class="mini" type="button" data-a="png">PNG</button></div>`;
+  const cv=el.querySelector("canvas"),th=el.querySelector(".thumb"),fb=el.querySelector(".fav"),card={spec,el,fav,
+    meta:()=>{el.querySelector(".nm").textContent=describe(spec);th.title=fav?"Reprendre ce favori":"Agrandir et modifier";th.setAttribute("aria-label",(fav?"Reprendre : ":"Agrandir : ")+describe(spec));
+      const on=fav?true:isFav(spec);fb.setAttribute("aria-pressed",String(on));fb.title=on?"Retirer des favoris":"Ajouter aux favoris";fb.setAttribute("aria-label",fb.title);},
+    draw:()=>{const dpr=Math.min(2,window.devicePixelRatio||1);withSnap(fav,()=>renderTo(cv,spec,thumbDims(spec,TW),1));cv.style.width=(cv.width/dpr)+"px";}};
+  th.addEventListener("click",()=>{if(fav){resume(fav);openZoom();}else{select(card);openZoom();}});
+  fb.addEventListener("click",()=>{if(fav){favs.splice(favs.indexOf(fav),1);saveFavs();showFavs();toast("Retiré des favoris");}else toggleFav(spec);});
+  el.querySelector(".var").addEventListener("click",()=>{if(fav)resume(fav);else select(card);showVariants();});
+  el.querySelector('[data-a="png"]').addEventListener("click",()=>downloadPNG(spec,fav));
+  el.querySelector('[data-a="svg"]').addEventListener("click",()=>downloadSVG(spec,fav));
   card.meta();return card;
 }
-function select(card){state.cur=card.spec;syncEditor();markSel();save();}
-function markSel(){cards.forEach(c=>c.el.classList.toggle("sel",c.spec===state.cur));}
-function setCards(specs){grid.innerHTML="";cards=specs.map(makeCard);cards.forEach(c=>grid.appendChild(c.el));select(cards[0]);redrawThumbs();scheduleBig();}
+// reprendre un favori : sa couleur et son relief redeviennent les réglages actifs
+function resume(fav){for(const k of SNAP_KEYS)state[k]=fav[k];renderColors();for(const id of["relief","shadow"]){$("#"+id).value=state[id];$("#"+id).dispatchEvent(new Event("input"));}
+  document.querySelector('.seg[data-key="light"]').querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===state.light)));
+  const s=JSON.parse(JSON.stringify(fav.spec));generate(s);}
+function select(card){if(card.fav)return;state.cur=card.spec;syncEditor();markSel();save();updateFavUI();}
+function markSel(){cards.forEach(c=>c.el.classList.toggle("sel",!c.fav&&c.spec===state.cur));}
+function setCards(list){grid.innerHTML="";cards=list.map(x=>x.spec?makeCard(x.spec,x):makeCard(x));cards.forEach(c=>grid.appendChild(c.el));
+  if(cards.length&&!cards[0].fav)select(cards[0]);redrawThumbs();updateStatus();scheduleBig();}
 let tok=0;function redrawThumbs(){const t=++tok;let i=0;
   const step=()=>{if(t!==tok)return;const t0=performance.now();while(i<cards.length&&performance.now()-t0<24)cards[i++].draw();if(i<cards.length)requestAnimationFrame(step);};requestAnimationFrame(step);}
-let thPending=false;function scheduleThumbs(){if(thPending)return;thPending=true;setTimeout(()=>{thPending=false;redrawThumbs();},120);}
-let selPending=false;function redrawSelected(){if(selPending)return;selPending=true;requestAnimationFrame(()=>{selPending=false;const c=cards.find(c=>c.spec===state.cur);if(c){c.meta();c.draw();}});}
+let thPending=false;function scheduleThumbs(){if(thPending)return;thPending=true;setTimeout(()=>{thPending=false;redrawThumbs();},150);}
+let selPending=false;function redrawSelected(){if(selPending)return;selPending=true;requestAnimationFrame(()=>{selPending=false;const c=cards.find(c=>!c.fav&&c.spec===state.cur);if(c){c.meta();c.draw();}});}
 function updateStatus(){
-  $("#status").textContent=(variantMode?`Variantes : la première est la dentelle d'origine`:`${cards.length} exemples`)+` · longueur ${state.size} px · cliquez sur un exemple pour l'agrandir`;
+  const what=state.fmt==="coin"?"coins":"dentelles";
+  $("#status").textContent=mode==="favs"?`${favs.length} favori${favs.length>1?"s":""} · cliquez pour reprendre un favori`
+    :(mode==="variants"?`Variantes : la première est la dentelle d'origine`:`${cards.length} ${what}${state.theme!=="tous"?" · thème "+THEMES[state.theme].name.toLowerCase():""}`)+` · cliquez sur un exemple pour l'agrandir`;
+}
+function updateFavUI(){
+  const fb=$("#favBtn");fb.textContent=mode==="favs"?"← Retour aux exemples":`★ Favoris (${favs.length})`;fb.setAttribute("aria-pressed",String(mode==="favs"));
+  $("#favBar").hidden=mode!=="favs";$("#zFav").textContent=isFav(state.cur)?"★ Favori":"☆ Favori";
+  cards.forEach(c=>{if(!c.fav)c.meta();});
+  if(mode==="favs")updateStatus();
 }
 function generate(first){
-  variantMode=false;saved=null;$("#backBtn").hidden=true;
+  mode="examples";saved=null;$("#backBtn").hidden=true;
   const a=[];for(let i=0;i<COUNT;i++)a.push(newSpec(newSeed()));
   if(first)a[0]=first;
-  setCards(a);
+  setCards(a);updateFavUI();
 }
-$("#randLace").addEventListener("click",()=>generate());
-$("#varBtn").addEventListener("click",()=>{
-  if(!variantMode)saved=cards.map(c=>c.spec);
-  variantMode=true;$("#backBtn").hidden=false;
+function showVariants(){
+  if(mode==="examples")saved=cards.map(c=>c.spec);
+  mode="variants";$("#backBtn").hidden=false;
   const base=state.cur,a=[base];for(let i=1;i<COUNT;i++)a.push(mutate(base,newSeed()));
-  setCards(a);
-});
-$("#backBtn").addEventListener("click",()=>{variantMode=false;$("#backBtn").hidden=true;setCards(saved||[newSpec(newSeed())]);saved=null;});
+  setCards(a);updateFavUI();window.scrollTo({top:0,behavior:"smooth"});
+}
+function showFavs(){mode="favs";$("#backBtn").hidden=true;setCards(favs.slice().reverse());updateFavUI();if(dlg.open)dlg.close();}
+$("#favBtn").addEventListener("click",()=>{if(mode==="favs")generate(state.cur);else{if(mode==="examples")saved=cards.map(c=>c.spec);showFavs();}});
+$("#randLace").addEventListener("click",()=>generate());
+$("#varBtn").addEventListener("click",showVariants);
+$("#backBtn").addEventListener("click",()=>{mode="examples";$("#backBtn").hidden=true;setCards(saved||[newSpec(newSeed())]);saved=null;updateFavUI();});
 $("#randColor").addEventListener("click",()=>{
   // tons de dentelle : surtout clairs et doux, parfois profonds
   const r=Math.random,h=r()*360,deep=r()<0.3,s=deep?40+r()*35:20+r()*50,l=deep?18+r()*22:72+r()*20;
@@ -603,7 +893,32 @@ $("#randColor").addEventListener("click",()=>{
   setColor("#"+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,"0")).join(""));
 });
 
-renderColors();buildEditor();applyBg();generate(state.cur);
+/* Favoris : ZIP, export, import */
+$("#zipBtn").addEventListener("click",async()=>{
+  if(!favs.length){toast("Aucun favori");return;}
+  const files=[],list=favs.slice();
+  for(let i=0;i<list.length;i++){
+    const f=list[i],o=outDims(f.spec),pre=String(i+1).padStart(2,"0")+"-";toast(`Préparation ${i+1} / ${list.length}…`);
+    await new Promise(r=>setTimeout(r,30));
+    const c=document.createElement("canvas");withSnap(f,()=>renderTo(c,f.spec,o,1));
+    files.push({name:fname(f.spec,"png",o,pre),data:await canvasBytes(c)});
+    files.push({name:fname(f.spec,"svg",o,pre),data:new TextEncoder().encode(withSnap(f,()=>toSVG(f.spec)))});
+  }
+  saveBlob(makeZip(files),`dentelles-favoris-${new Date().toISOString().slice(0,10)}.zip`);
+});
+$("#expBtn").addEventListener("click",()=>saveBlob(new Blob([JSON.stringify({app:"dentelle",version:1,favs},null,1)],{type:"application/json"}),"dentelle-favoris.json"));
+$("#impBtn").addEventListener("click",()=>$("#impFile").click());
+$("#impFile").addEventListener("change",async e=>{
+  const file=e.target.files[0];e.target.value="";if(!file)return;
+  try{const data=JSON.parse(await file.text()),list=Array.isArray(data)?data:data.favs;if(!Array.isArray(list))throw 0;let n=0;
+    for(const x of list){if(!x||!x.spec)continue;const spec=clampSpec(Object.assign(randomSpec(mulberry32(1)),x.spec));spec.seed=x.spec.seed>>>0;
+      const snap={color:/^#[0-9a-f]{6}$/i.test(x.color)?x.color:"#ffffff",relief:+x.relief||0,light:LIGHTS[x.light]?x.light:"hg",shadow:+x.shadow||0},key=favKey(spec,snap);
+      if(!favs.some(f=>f.key===key)){favs.push(Object.assign({key,spec,added:Date.now()},snap));n++;}}
+    saveFavs();showFavs();toast(`${n} favori${n>1?"s":""} importé${n>1?"s":""}`);}catch(err){toast("Fichier non reconnu");}
+});
+$("#clrBtn").addEventListener("click",()=>{if(!favs.length)return;if(confirm(`Supprimer les ${favs.length} favoris ? (pense à les exporter avant)`)){favs=[];saveFavs();showFavs();}});
+
+renderColors();buildEditor();updateFmtUI();applyBg();generate(state.cur);
 </script>
 </body>
 </html>
