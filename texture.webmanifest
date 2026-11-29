@@ -1,0 +1,17 @@
+{
+  "id": "./texture.html",
+  "name": "Texture",
+  "short_name": "Texture",
+  "description": "Générateur de textures raccordables (bois, brique, sable, vitrail, tissus…), en PNG.",
+  "lang": "fr",
+  "start_url": "./texture.html",
+  "scope": "./texture.html",
+  "display": "standalone",
+  "background_color": "#5a3a1e",
+  "theme_color": "#5a3a1e",
+  "icons": [
+    { "src": "icons/texture-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/texture-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/texture-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -39,8 +39,11 @@ header::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;
   background:radial-gradient(circle at 6px 0,#d9d2c4 5px,transparent 5.5px) 0 0/12px 8px repeat-x}
 h1{margin:0;font:600 30px/1.1 Georgia,"Times New Roman",serif;letter-spacing:.01em}
 header p{margin:6px 0 0;color:var(--muted)}
-.switch{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:9px;padding:7px 12px;background:var(--panel);font-size:14px}
-.switch:hover{border-color:var(--muted)}
+.apps{display:flex;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;background:var(--panel)}
+.apps a{padding:6px 12px;border-radius:7px;color:var(--muted);text-decoration:none;font-size:14px}
+.apps a:hover{color:var(--text)}
+.apps a[aria-current="page"]{background:var(--bg);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+
 
 .layout{display:grid;grid-template-columns:330px 1fr;gap:24px;padding:24px;max-width:1500px;margin:0 auto}
 @media (max-width:860px){.layout{grid-template-columns:1fr;padding:16px;gap:16px}header{padding:24px 16px 18px}}
@@ -147,7 +150,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
     <h1>Dentelle</h1>
     <p>Bandes de dentelle sur fond transparent, raccordables, en PNG ou SVG.</p>
   </div>
-  <a class="switch" href="index.html">← Tartan et tissus</a>
+  <nav class="apps" aria-label="Applications"><a href="index.html">Tartan</a><a href="dentelle.html" aria-current="page">Dentelle</a><a href="texture.html">Texture</a></nav>
 </header>
 
 <div class="layout">

@@ -1,9 +1,10 @@
-// Mise en cache pour le fonctionnement hors ligne des applications Tartan et Dentelle.
+// Mise en cache pour le fonctionnement hors ligne des applications Tartan, Dentelle et Texture.
 // Pages : réseau d'abord (les mises à jour arrivent tout de suite), copie en cache si hors ligne.
-const CACHE = "tartan-dentelle-v1";
-const ASSETS = ["./", "./index.html", "./dentelle.html", "./tartan.webmanifest", "./dentelle.webmanifest",
+const CACHE = "tartan-dentelle-texture-v2";
+const ASSETS = ["./", "./index.html", "./dentelle.html", "./texture.html", "./tartan.webmanifest", "./dentelle.webmanifest", "./texture.webmanifest",
   "./icons/tartan-180.png", "./icons/tartan-192.png", "./icons/tartan-512.png",
-  "./icons/dentelle-180.png", "./icons/dentelle-192.png", "./icons/dentelle-512.png"];
+  "./icons/dentelle-180.png", "./icons/dentelle-192.png", "./icons/dentelle-512.png",
+  "./icons/texture-180.png", "./icons/texture-192.png", "./icons/texture-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
