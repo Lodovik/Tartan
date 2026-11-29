@@ -821,6 +821,97 @@ Object.assign(CATS,{
       else{const tx=u*K+sx*K*.9*fall,ty=v*K+sy*K*.9*fall;s=st==="damier"?Math.sin(TAU*tx)*Math.sin(TAU*ty):Math.sin(TAU*tx);}
       const t=.5+.5*Math.tanh(s*6);putRGB(o,i,mixC(c0,c1,t),1);o.H[i]=0;}}}},
 });
+/* ---------- Étape 5 : sols avec empreintes ---------- */
+// Empreintes dessinées en blanc (opacité = profondeur), longueur 1 vers +x, pouce/gros orteil du côté +y
+const FP=(()=>{
+  const E=(c,x,y,rx,ry,a,rot)=>{c.globalAlpha=a;c.beginPath();c.ellipse(x,y,rx,ry,rot||0,0,TAU);c.fill();};
+  const sole=(c,wF,wH,hx)=>{c.beginPath();c.ellipse(.14,0,.34,wF,0,-Math.PI/2,Math.PI/2);c.lineTo(hx,wH);c.ellipse(hx,0,.2,wH,0,Math.PI/2,Math.PI*1.5);c.closePath();};
+  return{
+    piedsnus(c){c.globalAlpha=1;c.beginPath();
+      c.moveTo(-.48,0);c.bezierCurveTo(-.48,.13,-.3,.15,-.18,.1);c.bezierCurveTo(-.06,.06,-.02,.17,.1,.2);c.bezierCurveTo(.22,.22,.28,.12,.27,.02);
+      c.bezierCurveTo(.27,-.1,.2,-.18,.06,-.17);c.bezierCurveTo(-.12,-.15,-.3,-.15,-.4,-.11);c.bezierCurveTo(-.46,-.08,-.48,-.04,-.48,0);c.fill();
+      c.globalAlpha=.45;c.beginPath();c.ellipse(-.1,.1,.09,.05,0,0,TAU);c.fill();
+      for(const[x,y,r]of[[.37,.12,.075],[.38,.02,.05],[.36,-.06,.046],[.33,-.12,.04],[.28,-.17,.035]])E(c,x,y,r,r*.9,1);},
+    chaussures(c){c.save();c.globalAlpha=.35;sole(c,.19,.15,-.3);c.fill();c.clip();c.globalAlpha=1;for(let k=0;k<11;k++)c.fillRect(-.52+k*.1,-.3,.05,.6);c.restore();
+      c.globalAlpha=.15;c.fillRect(-.13,-.22,.07,.44);},
+    bottes(c){c.save();c.globalAlpha=.6;sole(c,.22,.19,-.28);c.fill();c.clip();c.globalAlpha=1;
+      for(let i=0;i<9;i++)for(let j=-2;j<=2;j++){c.save();c.translate(-.46+i*.11,j*.085);c.rotate((j&1)?.5:-.5);c.fillRect(-.035,-.018,.07,.036);c.restore();}c.restore();},
+    chien(c){c.globalAlpha=1;c.beginPath();c.moveTo(-.38,0);c.quadraticCurveTo(-.36,.24,-.1,.2);c.quadraticCurveTo(.02,.14,0,0);c.quadraticCurveTo(.02,-.14,-.1,-.2);c.quadraticCurveTo(-.36,-.24,-.38,0);c.fill();
+      for(const[x,y]of[[.22,.08],[.22,-.08],[.1,.23],[.1,-.23]]){E(c,x,y,.09,.07,1);E(c,x+.15,y*1.1,.025,.025,.8);}},
+    chat(c){E(c,-.14,0,.19,.21,1);for(const[x,y,r]of[[.17,.08,.08],[.17,-.08,.08],[.06,.22,.07],[.06,-.22,.07]])E(c,x,y,r,r,1);},
+    oiseau(c){c.globalAlpha=1;c.lineCap="round";c.lineWidth=.07;c.beginPath();c.moveTo(-.32,0);c.lineTo(0,0);c.lineTo(.48,0);c.moveTo(0,0);c.lineTo(.36,.27);c.moveTo(0,0);c.lineTo(.36,-.27);c.stroke();},
+    canard(c){c.globalAlpha=.6;c.beginPath();c.moveTo(0,0);c.lineTo(.42,.3);c.quadraticCurveTo(.4,.1,.52,0);c.quadraticCurveTo(.4,-.1,.42,-.3);c.closePath();c.fill();
+      c.globalAlpha=1;c.lineCap="round";c.lineWidth=.06;c.beginPath();for(const[x,y]of[[.44,.32],[.54,0],[.44,-.32]]){c.moveTo(0,0);c.lineTo(x,y);}c.stroke();E(c,-.1,0,.05,.05,1);},
+    cerf(c){E(c,.03,.11,.38,.1,1,-.12);E(c,.03,-.11,.38,.1,1,.12);E(c,-.48,.13,.04,.04,.6);E(c,-.48,-.13,.04,.04,.6);},
+    cheval(c){c.globalAlpha=.3;c.beginPath();c.ellipse(.02,0,.32,.3,0,0,TAU);c.fill();c.globalAlpha=1;c.lineWidth=.13;c.lineCap="round";c.beginPath();c.ellipse(.02,0,.38,.36,0,-Math.PI*.78,Math.PI*.78);c.stroke();
+      c.globalAlpha=.55;c.beginPath();c.moveTo(-.28,0);c.lineTo(.12,.11);c.lineTo(.12,-.11);c.closePath();c.fill();},
+    lapinH(c){E(c,0,0,.46,.13,1);for(const y of[-.06,0,.06])E(c,.44,y,.035,.035,.9);},
+    lapinF(c){E(c,0,0,.15,.11,1);},
+    ours(c){c.globalAlpha=1;c.beginPath();c.ellipse(-.06,0,.2,.32,0,0,TAU);c.fill();
+      for(let k=0;k<5;k++){const a=(k-2)*.38,x=.2+.06*Math.cos(a*1.2),y=Math.sin(a)*.34;E(c,x,y,.07,.07,1);E(c,x+.13,y*1.05,.02,.035,.85,a*.4);}},
+  };
+})();
+// démarches : écart des pas (en longueurs d'empreinte), écart latéral, angle des pieds, taille relative
+const GAIT={piedsnus:[2.6,.2,.12,1],chaussures:[2.6,.22,.1,1.05],bottes:[2.4,.24,.1,1.1],chien:[2.2,.18,0,.55],chat:[2.6,.08,0,.42],
+  oiseau:[1.9,.14,.1,.45],canard:[1.6,.3,-.28,.55],cerf:[3.2,.16,0,.5],cheval:[2.3,.28,0,.8],lapin:[4.6,0,0,.5],ours:[1.7,.34,.12,1.1]};
+const ALL_PRINTS=Object.keys(GAIT),ANIMALS=ALL_PRINTS.slice(3);
+function boxBlur(src,w,h,r){if(r<1)return src;const tmp=new Float32Array(w*h),out=new Float32Array(w*h),n=2*r+1;
+  for(let pass=0;pass<2;pass++){const a=pass?out:src;
+    for(let y=0;y<h;y++){const o=y*w;let s=0;for(let x=-r;x<=r;x++)s+=a[o+((x%w)+w)%w];for(let x=0;x<w;x++){tmp[o+x]=s/n;s+=a[o+(x+r+1)%w]-a[o+((x-r)%w+w)%w];}}
+    for(let x=0;x<w;x++){let s=0;for(let y=-r;y<=r;y++)s+=tmp[(((y%h)+h)%h)*w+x];for(let y=0;y<h;y++){out[y*w+x]=s/n;s+=tmp[((y+r+1)%h)*w+x]-tmp[(((y-r)%h+h)%h)*w+x];}}}
+  return out;}
+// carte des empreintes : D = profondeur (0..1), Rm = bourrelet autour ; dessin replié sur les bords → raccordable
+function footprints(o,soften){
+  const{N,p,R}=o,sc=o.J.scale,L=p.taille/sc,cv=newCanvas(N),ctx=cv.getContext("2d"),pk=a=>a[Math.floor(R()*a.length)];
+  ctx.setTransform(N,0,0,N,0,0);ctx.fillStyle="#fff";ctx.strokeStyle="#fff";
+  const stamp=(kind,x,y,a,side,s)=>{x=fract(x);y=fract(y);const r=s*.7;
+    for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){const X=x+ox,Y=y+oy;if(X<-r||X>1+r||Y<-r||Y>1+r)continue;
+      ctx.save();ctx.translate(X,Y);ctx.rotate(a);ctx.scale(s,s*side);FP[kind](ctx);ctx.restore();}};
+  const pickKind=()=>{const m=p.empreintes;return m==="animaux"?pk(ANIMALS):m==="tout"||m==="promeneur"?pk(ALL_PRINTS):m;};
+  function trail(kind,x,y,a,wander){
+    const[step,lat,toe,rel]=GAIT[kind],s=L*rel;let dist=0,side=R()<.5?1:-1,hop=kind==="oiseau"&&R()<.5;
+    while(dist<1.35){
+      const dx=Math.cos(a),dy=Math.sin(a),nx=-dy,ny=dx;
+      if(kind==="lapin"){for(const sd of[1,-1])stamp("lapinH",x+dx*s*1.3+nx*s*.28*sd,y+dy*s*1.3+ny*s*.28*sd,a,sd,s);
+        stamp("lapinF",x+nx*s*.06,y+ny*s*.06,a,1,s);stamp("lapinF",x-dx*s*.55-nx*s*.05,y-dy*s*.55-ny*s*.05,a,1,s);}
+      else if(hop){for(const sd of[1,-1])stamp(kind,x+nx*s*.3*sd,y+ny*s*.3*sd,a+toe*sd,sd,s);}
+      else{stamp(kind,x+nx*s*lat*side,y+ny*s*lat*side,a+toe*side,side,s);
+        if(kind==="chien"||kind==="ours")stamp(kind,x+nx*s*lat*side-dx*s*.35,y+ny*s*lat*side-dy*s*.35,a+toe*side,side,s*.92);
+        side=-side;}
+      const st=s*step*(hop?1.7:1)*(.92+.16*R());x+=dx*st;y+=dy*st;dist+=st;a+=(R()-.5)*wander;
+    }
+  }
+  if(p.disposition==="eparpillees"){const n=Math.round(p.pistes*14*sc*sc);
+    for(let k=0;k<n;k++){const kind=pickKind(),s=L*GAIT[kind][3];stamp(kind==="lapin"?"lapinH":kind,R(),R(),R()*TAU,R()<.5?1:-1,s);}}
+  else for(let t=0;t<Math.max(1,p.pistes|0);t++){
+    const x=R(),y=R(),a=R()*TAU;
+    if(p.empreintes==="promeneur"){const h=pk(["piedsnus","chaussures","bottes"]),nx=-Math.sin(a),ny=Math.cos(a);trail(h,x,y,a,.12);trail("chien",x+nx*L*1.1,y+ny*L*1.1,a,.35);}
+    else{const k=pickKind();trail(k,x,y,a,k==="chien"||k==="oiseau"?.35:.14);}
+  }
+  const d=ctx.getImageData(0,0,N,N).data;let D=new Float32Array(N*N);for(let i=0;i<N*N;i++)D[i]=d[i*4+3]/255;
+  const px=Math.max(1,Math.round(N*L*.012));D=boxBlur(D,N,N,soften?px*2:px);
+  const B=boxBlur(D,N,N,Math.max(1,Math.round(N*L*.1))),Rm=new Float32Array(N*N);for(let i=0;i<N*N;i++)Rm[i]=Math.max(0,B[i]*1.5-D[i]);
+  return{D,Rm};
+}
+Object.assign(CATS,{
+  plage:{px(o){const{N,p,nz,F}=o,{D,Rm}=footprints(o,false),f4=F(4),f2=F(2),g=F(300),dp=p.profondeur;
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,low=nz.fbm(u*f4,v*f4,f4,f4,4),wet=.5+.5*nz.fbm(u*f2+3,v*f2+5,f2,f2,3),gr=nz.vn(u*g,v*g,g,g),d=D[i]*dp,r=Rm[i]*dp;
+      put(o,i,.46+.14*low+.06*gr-.12*wet-.24*d+.06*r,1);o.H[i]=.5+.08*low+.03*gr-.6*d+.25*r;}}}},
+  neigeemp:{px(o){const{N,p,nz,F}=o,{D,Rm}=footprints(o,false),f3=F(3),g=F(400),dp=p.profondeur;
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,drift=nz.fbm(u*f3,v*f3,f3,f3,5),sp=sstep(.86,.97,nz.vn(u*g,v*g,g,g)),d=D[i]*dp,r=Rm[i]*dp;
+      put(o,i,.82+.1*drift-.5*d+.06*r+.2*sp*(1-d),1);o.H[i]=.5+.12*drift-.85*d+.35*r;}}}},
+  boue:{px(o){const{N,p,nz,F}=o,{D,Rm}=footprints(o,false),f3=F(3),f12=F(12),dp=p.profondeur;
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,low=nz.fbm(u*f3,v*f3,f3,f3,4),det=nz.fbm(u*f12,v*f12,f12,f12,3),pud=sstep(.5,.62,.5+.5*nz.fbm(u*f3+7,v*f3+2,f3,f3,4)),d=D[i]*dp,r=Rm[i]*dp;
+      const water=Math.max(pud,sstep(.55,.8,D[i])*dp);let val=.32+.22*low+.1*det-.18*d+.08*r;val=mix(val,.18+.1*low,water*.8);
+      put(o,i,val,1);o.H[i]=mix(.5+.12*det+.1*low-.9*d+.35*r,.3,water);}}}},
+  sablesec:{px(o){const{N,p,nz,F}=o,{D,Rm}=footprints(o,true),fy=F(10),w3=F(3),g=F(380),dp=p.profondeur;
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,w=nz.fbm(u*w3,v*w3,w3,w3,3),ph=fract(v*fy+1.3*w),rip=sstep(0,.75,ph)*(1-sstep(.75,1,ph))*.35,gn=nz.vn(u*g,v*g,g,g),d=D[i]*dp,r=Rm[i]*dp;
+      put(o,i,.52+.16*w+.08*rip+.05*gn-.3*d+.08*r,1);o.H[i]=rip*.3+.08*w+.03*gn-.85*d+.3*r;}}}},
+  poussiere:{px(o){const{N,p,nz,F}=o,{D,Rm}=footprints(o,false),f4=F(4),g=F(250),G=F(40),dp=p.profondeur;
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,low=nz.fbm(u*f4,v*f4,f4,f4,4),gr=nz.vn(u*g,v*g,g,g),V=nz.vor(u*G,v*G,G),
+      peb=nz.h2(V.id,5)<.07?sstep(.22,.12,V.f1):0,tone=nz.h2(V.id,9)<.5?-1:1,d=D[i]*dp,r=Rm[i]*dp;
+      put(o,i,.56+.12*low+.05*gr+.12*peb*tone-.24*d+.06*r,1);o.H[i]=.5+.08*low+.03*gr+.2*peb-.7*d+.25*r;}}}},
+});
 const LIGHTS={hg:[-.7071,-.7071],h:[0,-1],hd:[.7071,-.7071]};
 // Relief : éclaire la carte de hauteur (voisins pris en boucle → reste raccordable)
 function shadeHeight(col,H,Nk,rel,light){
@@ -982,6 +1073,26 @@ const META={
     pals:[AP.zellige,AP.decoOr,AP.decoBleu,AP.terreCuite],note:"fond, étoile, petite étoile, entrelacs"},
   opart:{name:"Op art",params:[{k:"style",l:"Style",opts:[["rayures","Rayures"],["damier","Damier"],["cercles","Cercles"]]},{k:"frequence",l:"Fréquence",min:4,max:40,step:1,r:[8,24]},{k:"deformation",l:"Déformation",min:0,max:1,step:.05,r:[.3,1]}],
     pals:[AP.duoNoir,AP.duoBleu,AP.duoOr,AP.duoMenthe,AP.neon]},
+  plage:{name:"Plage",params:[{k:"empreintes",l:"Empreintes",opts:[["piedsnus","Pieds nus"],["chaussures","Chaussures"],["bottes","Bottes"],["chien","Chien"],["chat","Chat"],["oiseau","Oiseau"],["canard","Canard"],["cerf","Cerf"],["cheval","Cheval"],["lapin","Lapin"],["ours","Ours"],["promeneur","Humain et chien"],["animaux","Animaux mélangés"],["tout","Tout mélangé"]]},
+    {k:"disposition",l:"Disposition",opts:[["pistes","Pistes"],["pistes","Pistes"],["eparpillees","Éparpillées"]]},{k:"pistes",l:"Nombre de pistes",min:1,max:8,step:1,r:[1,4]},
+    {k:"taille",l:"Taille des empreintes",min:.03,max:.12,step:.005,r:[.05,.09]},{k:"profondeur",l:"Profondeur",min:.3,max:1,step:.05,r:[.6,1]}],
+    pals:[P("Sable mouillé",["#5a4630","#8a7050","#b49a74","#d6c29e"]),P("Sable gris",["#4a4844","#76726a","#a29c90","#ccc6b8"]),P("Sable rose",["#6a4a40","#a07a6a","#c8a494","#e6ccbc"])]},
+  neigeemp:{name:"Neige",params:[{k:"empreintes",l:"Empreintes",opts:[["piedsnus","Pieds nus"],["chaussures","Chaussures"],["bottes","Bottes"],["chien","Chien"],["chat","Chat"],["oiseau","Oiseau"],["canard","Canard"],["cerf","Cerf"],["cheval","Cheval"],["lapin","Lapin"],["ours","Ours"],["promeneur","Humain et chien"],["animaux","Animaux mélangés"],["tout","Tout mélangé"]]},
+    {k:"disposition",l:"Disposition",opts:[["pistes","Pistes"],["pistes","Pistes"],["eparpillees","Éparpillées"]]},{k:"pistes",l:"Nombre de pistes",min:1,max:8,step:1,r:[1,4]},
+    {k:"taille",l:"Taille des empreintes",min:.03,max:.12,step:.005,r:[.05,.09]},{k:"profondeur",l:"Profondeur",min:.3,max:1,step:.05,r:[.6,1]}],
+    pals:[P("Poudreuse",["#6a86b0","#a8bedc","#d8e6f4","#ffffff"]),P("Crépuscule",["#5a5a8a","#9a96c4","#d0c8e4","#f8f4ff"]),P("Grise",["#7a828c","#aab0b8","#d6dade","#f6f7f8"])]},
+  boue:{name:"Boue",params:[{k:"empreintes",l:"Empreintes",opts:[["piedsnus","Pieds nus"],["chaussures","Chaussures"],["bottes","Bottes"],["chien","Chien"],["chat","Chat"],["oiseau","Oiseau"],["canard","Canard"],["cerf","Cerf"],["cheval","Cheval"],["lapin","Lapin"],["ours","Ours"],["promeneur","Humain et chien"],["animaux","Animaux mélangés"],["tout","Tout mélangé"]]},
+    {k:"disposition",l:"Disposition",opts:[["pistes","Pistes"],["pistes","Pistes"],["eparpillees","Éparpillées"]]},{k:"pistes",l:"Nombre de pistes",min:1,max:8,step:1,r:[1,4]},
+    {k:"taille",l:"Taille des empreintes",min:.03,max:.12,step:.005,r:[.05,.09]},{k:"profondeur",l:"Profondeur",min:.3,max:1,step:.05,r:[.6,1]}],
+    pals:[P("Boue brune",["#1e140c","#3a2818","#5a4028","#7a5a3a"]),P("Glaise",["#3a2a1a","#6a5038","#8e7254","#b09474"]),P("Boue grise",["#1c1c1a","#363430","#55524c","#75716a"])]},
+  sablesec:{name:"Sable sec",params:[{k:"empreintes",l:"Empreintes",opts:[["piedsnus","Pieds nus"],["chaussures","Chaussures"],["bottes","Bottes"],["chien","Chien"],["chat","Chat"],["oiseau","Oiseau"],["canard","Canard"],["cerf","Cerf"],["cheval","Cheval"],["lapin","Lapin"],["ours","Ours"],["promeneur","Humain et chien"],["animaux","Animaux mélangés"],["tout","Tout mélangé"]]},
+    {k:"disposition",l:"Disposition",opts:[["pistes","Pistes"],["pistes","Pistes"],["eparpillees","Éparpillées"]]},{k:"pistes",l:"Nombre de pistes",min:1,max:8,step:1,r:[1,4]},
+    {k:"taille",l:"Taille des empreintes",min:.03,max:.12,step:.005,r:[.05,.09]},{k:"profondeur",l:"Profondeur",min:.3,max:1,step:.05,r:[.6,1]}],
+    pals:[P("Dune",["#9a6a3a","#c4925a","#dcb07a","#f0d0a0"]),P("Désert rouge",["#7a3a1a","#a85a2e","#c87c48","#e4a46c"]),P("Sable blanc",["#a89e8c","#c8bea8","#e2dac8","#f6f2e8"])]},
+  poussiere:{name:"Terre et poussière",params:[{k:"empreintes",l:"Empreintes",opts:[["piedsnus","Pieds nus"],["chaussures","Chaussures"],["bottes","Bottes"],["chien","Chien"],["chat","Chat"],["oiseau","Oiseau"],["canard","Canard"],["cerf","Cerf"],["cheval","Cheval"],["lapin","Lapin"],["ours","Ours"],["promeneur","Humain et chien"],["animaux","Animaux mélangés"],["tout","Tout mélangé"]]},
+    {k:"disposition",l:"Disposition",opts:[["pistes","Pistes"],["pistes","Pistes"],["eparpillees","Éparpillées"]]},{k:"pistes",l:"Nombre de pistes",min:1,max:8,step:1,r:[1,4]},
+    {k:"taille",l:"Taille des empreintes",min:.03,max:.12,step:.005,r:[.05,.09]},{k:"profondeur",l:"Profondeur",min:.3,max:1,step:.05,r:[.6,1]}],
+    pals:[P("Sentier",["#4a3a2a","#7a6448","#a48a68","#c8b08e"]),P("Poussière grise",["#4a4846","#706c68","#98948e","#bcb8b0"]),P("Terre rouge",["#4a2214","#7a3e24","#a45a38","#c47e58"])]},
   bois:{name:"Bois",params:[{k:"lames",l:"Lames par tuile",min:1,max:10,step:1,r:[2,6]},{k:"veinage",l:"Densité du veinage",min:3,max:30,step:1,r:[5,16]},{k:"noeuds",l:"Nœuds",min:0,max:5,step:1,r:[0,3]}],
     pals:[P("Chêne",["#5a3a1e","#8a5a2b","#b9874d","#d8b07a"]),P("Noyer",["#2e1c12","#4a2e1c","#6e4429","#8c5a37"]),P("Pin",["#8a5a2c","#c48a4a","#e0b47c","#f0d2a0"]),P("Érable",["#9c6b3a","#c9965e","#e5c18f","#f3dcb4"]),P("Acajou",["#3d1410","#6a2418","#93402a","#b9643e"]),P("Bois grisé",["#4b4a46","#77746c","#a29d92","#c9c3b6"])]},
   parquet:{name:"Parquet",params:[{k:"style",l:"Pose",opts:[["vannerie","Vannerie"],["batons","À l'anglaise"]]},{k:"cellules",l:"Taille du motif",min:2,max:8,step:1,r:[2,5]},{k:"veinage",l:"Densité du veinage",min:3,max:30,step:1,r:[6,18]}],
@@ -1035,6 +1146,7 @@ const FAMILIES=[["Bois et nature",["bois","parquet","ecorce","sable","galets","t
   ["Métaux",["brosse","martele","rouille","vertdegris","larmee","or"]],
   ["Décoratif",["vitrail","mosaique","ecailles","camouflage","nidabeille","craquele"]],
   ["Hiver et nature",["neige","glace","liege","lave"]],["Ciel et eau",["nuages","eau","ciel"]],
+  ["Empreintes",["plage","neigeemp","boue","sablesec","poussiere"]],
   ["Abstrait",["degrade","encre","coulee","flux","niveaux","vagues","plasma","bokeh","neon","aquarelleabs"]],
   ["Géométrique",["lowpoly","truchet","labyrinthe","cubes","artdeco","memphis","etoiles","opart"]]];
 const SCALES=[.5,.75,1,1.25,1.5,1.75,2];
@@ -1341,7 +1453,7 @@ const ZOOM={bois:{lames:1,noeuds:[2,20]},parquet:{cellules:1},brique:{colonnes:1
   lin:{fils:1},jean:{fils:1},tricot:{mailles:1},mosaique:{tesselles:1},ecailles:{ecailles:1},jute:{fils:1},tweed:{fils:1},velours:{cotes:1},canevas:{fils:1},
   carton:{cannelures:1},papiermarbre:{bandes:1,peigne:1},larmee:{motifs:1},or:{feuilles:1},ardoise:{rangees:1},camouflage:{pixels:1},nidabeille:{alveoles:1},
   degrade:{taches:[2,40],ondulation:-1},flux:{lignes:[2,12000]},vagues:{bandes:1,frequence:1},plasma:{frequence:1},bokeh:{nombre:[2,1500]},neon:{traits:[2,300]},
-  aquarelleabs:{taches:[2,60]},lowpoly:{facettes:1},truchet:{cases:1},labyrinthe:{cases:1},cubes:{cubes:1},artdeco:{ecailles:1},memphis:{formes:[2,900]},etoiles:{motifs:1},opart:{frequence:1}};
+  aquarelleabs:{taches:[2,60]},lowpoly:{facettes:1},truchet:{cases:1},labyrinthe:{cases:1},cubes:{cubes:1},artdeco:{ecailles:1},memphis:{formes:[2,900]},etoiles:{motifs:1},opart:{frequence:1},plage:{pistes:1},neigeemp:{pistes:1},boue:{pistes:1},sablesec:{pistes:1},poussiere:{pistes:1}};
 function zoomJ(J,k){const z=ZOOM[J.cat]||{},p=Object.assign({},J.p);
   for(const key in z){if(!(key in p))continue;const r=z[key],v=+p[key];
     if(r===1)p[key]=Math.max(1,Math.round(v*k));else if(r===-1)p[key]=v/k;else p[key]=Math.min(r[1],Math.round(v*k*k));}
