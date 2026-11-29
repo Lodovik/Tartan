@@ -1099,6 +1099,97 @@ function wrapPost(ctx,o,set){
 }
 for(const[k,set]of Object.entries(WRAP_SETS)){if(k==="meres"||k==="peres")continue;CATS["emb_"+k]={px:wrapBg,post:(c,o)=>wrapPost(c,o,set)};}
 CATS.emb_fetes={px:wrapBg,post:(c,o)=>wrapPost(c,o,WRAP_SETS[o.p.fete==="peres"?"peres":"meres"])};
+/* ---------- Étape 7 : patchwork ---------- */
+// Géométrie : chaque assemblage renvoie, pour un point de la tuile, la pièce (id), la clé de tissu (key) et le groupe (0 libre, 1 clair, 2 foncé, 3 accent)
+let PG_id=0,PG_key=0,PG_grp=0,PG_t=0;
+const PGEOM={
+  carres(o,u,v){const n=Math.max(2,o.p.blocs|0),i=Math.floor(u*n),j=Math.floor(v*n);PG_id=PG_key=i+j*n;PG_grp=0;},
+  demicarres(o,u,v){const p=o.p,nz=o.nz,ag=p.agencement,n=(ag==="moulin"?2*Math.max(1,Math.round(p.blocs/2)):Math.max(2,p.blocs|0)),i=Math.floor(u*n),j=Math.floor(v*n),lx=u*n-i,ly=v*n-j,c=i+j*n;
+    if(ag==="sablier"){const dx=lx-.5,dy=ly-.5,q=Math.abs(dx)>Math.abs(dy)?(dx<0?0:1):(dy<0?2:3);PG_id=c*4+q;PG_key=PG_id;PG_grp=q<2?1:2;return;}
+    let D,dark;const h=nz.h2(i,j+77);
+    if(ag==="moulin"){const a=i&1,b=j&1;D=a^b;dark=a?1:0;if(b)dark^=1;}
+    else if(ag==="chevrons"){D=i&1;dark=1;}
+    else{D=h<.5?0:1;dark=nz.h2(i+5,j)<.5?1:0;}
+    const s=D?(ly>1-lx?1:0):(ly>lx?1:0);PG_id=c*2+s;PG_key=PG_id;PG_grp=s===dark?2:1;},
+  logcabin(o,u,v){const p=o.p,B=Math.max(1,p.blocs|0),R=Math.max(2,p.tours|0),bi=Math.floor(u*B),bj=Math.floor(v*B),dx=u*B-bi-.5,dy=v*B-bj-.5,c0=.13,w=(.5-c0)/R,blk=bi+bj*B,m=Math.max(Math.abs(dx),Math.abs(dy));
+    if(m<=c0){PG_id=blk*64;PG_key=PG_id;PG_grp=3;return;}
+    const r=Math.min(R-1,Math.max(0,Math.ceil((m-c0)/w)-1)),a=c0+r*w;let side;
+    if(dx>a&&dy>=-a&&dy<=a)side=0;else if(dy>a&&dx>=-a)side=1;else if(dx<-a&&dy>=-a)side=2;else side=3;
+    PG_id=blk*64+1+r*4+side;PG_key=PG_id;PG_grp=side<2?2:1;},
+  etoiles(o,u,v){const p=o.p,B=Math.max(1,p.blocs|0),bi=Math.floor(u*B),bj=Math.floor(v*B),bx=u*B-bi,by=v*B-bj,blk=bi+bj*B,saw=p.modele==="dents",g=saw?4:3,ci=Math.floor(bx*g),cj=Math.floor(by*g),lx=bx*g-ci,ly=by*g-cj,cell=ci+cj*g;
+    let star=false,center=false;
+    if(!saw){if(ci===1&&cj===1)center=true;else if(ci===1||cj===1){const dx=lx-.5,dy=ly-.5,hz=Math.abs(dx)>Math.abs(dy);star=cj!==1?hz:!hz;PG_id=blk*100+cell*4+(hz?(dx<0?0:1):(dy<0?2:3));}}
+    else{if((ci===1||ci===2)&&(cj===1||cj===2))center=true;
+      else if(cj===0&&(ci===1||ci===2))star=ci===1?ly>1-lx:ly>lx;else if(cj===3&&(ci===1||ci===2))star=ci===1?ly<lx:ly<1-lx;
+      else if(ci===0&&(cj===1||cj===2))star=cj===1?lx>1-ly:lx>ly;else if(ci===3&&(cj===1||cj===2))star=cj===1?lx<ly:lx<1-ly;
+      PG_id=blk*100+cell*2+(star?1:0);}
+    if(center){PG_id=blk*100+99;PG_key=blk*10+2;PG_grp=3;}else if(star){PG_key=blk*10+1;PG_grp=2;}else{if(!(ci===1||cj===1)||saw)PG_id=saw?PG_id:blk*100+cell*4;PG_key=blk*10;PG_grp=1;}},
+  hexagones(o,u,v){const n=Math.max(3,o.p.blocs*2|0),rows=2*Math.max(1,Math.round(n/(.866*2))),h=hexNear(o.nz,u*n,v*rows*.866,n,rows);PG_id=PG_key=h.id;PG_grp=0;
+    PG_t=o.p.disposition==="degrade"?.5+.5*o.nz.fbm(h.cx/n*2,h.cy/(rows*.866)*2,2,2,3):-1;},
+  briques(o,u,v){const p=o.p,B=Math.max(2,p.blocs|0);
+    if(p.style==="bandes"){const bi=Math.floor(u*B),bj=Math.floor(v*B),bx=u*B-bi,by=v*B-bj,hz=((bi+bj)&1)===0,s=Math.min(2,Math.floor((hz?by:bx)*3));PG_id=(bi+bj*B)*3+s;PG_key=s;PG_grp=0;return;}
+    const rows=2*B,r=Math.floor(v*rows),uu=u*B+((r&1)?.5:0),c=o.nz.md(Math.floor(uu),B);PG_id=PG_key=c+r*B;PG_grp=0;},
+  crazy(o,u,v){const G=Math.max(2,o.p.blocs|0)*2,V=o.nz.vor(u*G,v*G,G,1);PG_id=PG_key=V.id;PG_grp=0;},
+  losanges(o,u,v){const p=o.p,n=Math.max(2,p.blocs|0);
+    if(p.style==="losanges"){const a=Math.floor((u+v)*n),b=Math.floor((u-v)*n),A=o.nz.md(a,2*n),Bb=o.nz.md(b,2*n);PG_id=PG_key=A*4096+Bb;PG_grp=((a+b)&1)?1:2;return;}
+    const rows=2*Math.max(1,Math.round(n/(.866*2))),xx=u*n,yy=v*rows*.866,h=hexNear(o.nz,xx,yy,n,rows),ang=Math.atan2(yy-h.cy,xx-h.cx)*180/Math.PI,face=ang>=-150&&ang<-30?0:ang>=-30&&ang<90?2:1;
+    PG_id=PG_key=h.id*3+face;PG_grp=[1,0,2][face];},
+};
+const PTHEMES={campagne:["vichy","pois","fleurs","uni","rayures"],jean:["denim"],flanelle:["carreaux","carreaux","vichy","uni"],fleuri:["fleurs","fleurs","pois","uni"],
+  bebe:["etoiles","coeurs","pois","vichy","uni"],noel:["flocons","sapins","carreaux","pois","uni"],retro:["retro","pois","rayures","uni"],hiver:["velours","tweed","carreaux","uni"],cuir:["cuir"],uni:["uni"]};
+// Tissu d'une pièce : motif continu sur la tuile (fréquences entières), décalé par pièce
+function fabric(o,t,u,v,P){const{nz,F}=o;let c=P.c0;
+  const cell=(K,stag)=>{const r=Math.floor(v*K+P.oy),x=u*K+P.ox+(stag&&(r&1)?.5:0);return[fract(x)-.5,fract(v*K+P.oy)-.5,Math.floor(x),r];};
+  switch(t){
+    case"uni":break;
+    case"vichy":{const K=F(36),a=fract(u*K+P.ox)<.5,b=fract(v*K+P.oy)<.5;c=a&&b?P.c0:a||b?mixC(P.c0,P.l,.5):P.l;break;}
+    case"pois":{const[dx,dy]=cell(F(26),1);if(dx*dx+dy*dy<.05)c=P.c1;break;}
+    case"rayures":{const K=F(30);if(fract(u*K+P.ox)<.32)c=P.c1;break;}
+    case"fleurs":{const[dx,dy,ci,cj]=cell(F(20),1),jx=(nz.h2(ci,cj)-.5)*.3,jy=(nz.h2(ci+9,cj)-.5)*.3,x=dx-jx,y=dy-jy,r=Math.hypot(x,y),a=Math.atan2(y,x);
+      if(r<.07)c=P.c2;else if(r<.17+.09*Math.cos(5*a))c=P.c1;else if(Math.hypot(x-.24,y+.16)<.06)c=mixC(P.c0,[60,110,60],.6);break;}
+    case"carreaux":{const K=F(10),a=fract(u*K+P.ox),b=fract(v*K+P.oy),A=a<.34,Bq=b<.34;c=A&&Bq?mixC(P.c1,P.c0,.25):A||Bq?mixC(P.c0,P.c1,.5):P.c0;
+      if(Math.abs(a-.68)<.025||Math.abs(b-.68)<.025)c=P.c2;break;}
+    case"denim":{const K=F(110),d=fract((u+v)*K),sl=nz.vn(u*F(6)+P.ox,v*F(160),F(6),F(160));c=(d<.6?P.c0:mixC(P.c0,[240,240,236],.55)).map(z=>z*(1+.1*sl));c=mixC(c,[220,226,234],P.fade*.4*(.5+.5*nz.fbm(u*F(3)+P.ox,v*F(3),F(3),F(3),3)));break;}
+    case"velours":{const K=F(24),r=Math.pow(Math.sin(Math.PI*fract(u*K+P.ox)),.7);c=P.c0.map(z=>z*(.6+.45*r));break;}
+    case"tweed":{const K=F(70),q=(Math.floor(u*K)-Math.floor(v*K))&3;c=q<2?P.c0:mixC(P.c0,P.c1,.35);if(nz.vn(u*F(40)+P.ox,v*F(40),F(40),F(40))>.75)c=P.c2;break;}
+    case"etoiles":{const[dx,dy]=cell(F(14),1),r=Math.hypot(dx,dy),a=Math.atan2(dy,dx)+Math.PI/2;if(r<.2*(.55+.45*Math.pow(Math.abs(Math.cos(2.5*a)),3)))c=P.c1;break;}
+    case"coeurs":{const[dx,dy]=cell(F(14),1),x=dx*4.2,y=-dy*4.2+.15,q=x*x+y*y-1;if(q*q*q-x*x*y*y*y<0)c=P.c1;break;}
+    case"flocons":{const[dx,dy]=cell(F(12),1),r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if(r<.24&&(Math.abs(Math.sin(3*a))<.13||r<.05))c=P.l;break;}
+    case"sapins":{const[dx,dy]=cell(F(12),1);if(dy>-.24&&dy<.16&&Math.abs(dx)<(dy+.24)*.55)c=P.c1;else if(dy>=.16&&dy<.24&&Math.abs(dx)<.04)c=[110,70,40];break;}
+    case"retro":{const[dx,dy]=cell(F(7),0),r=Math.hypot(dx,dy),k=Math.floor(r*7);c=r<.48?[P.c0,P.c1,P.c2,P.c1][k%4]:P.c0;break;}
+    case"cuir":{const G=F(40),V=nz.vor(u*G+P.ox,v*G,G);c=P.c0.map(z=>z*(.85+.15*(1-V.f1)-.15*(1-sstep(0,.1,V.f2-V.f1))));break;}
+  }
+  return c;}
+function patchPx(o,geom){
+  const{N,p,nz,F,cols,sorted}=o,n=sorted.length,half=Math.max(1,Math.floor(n/2)),light=sorted.slice(n-half),dark=sorted.slice(0,Math.max(1,n-half)),theme=PTHEMES[p.tissus]||PTHEMES.uni;
+  const lightest=sorted[n-1],accentList=cols.slice().sort((a,b)=>{const s=c=>Math.max(...c)-Math.min(...c);return s(b)-s(a);}).slice(0,2);
+  const ids=new Int32Array(N*N),cache=new Map();
+  for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N;PG_t=-1;geom(o,u,v);ids[y*N+x]=PG_id;
+    if(!cache.has(PG_key)){const h=nz.h2(PG_key,3),h2=nz.h2(PG_key,7),h3=nz.h2(PG_key,11);
+      const list=PG_grp===1?light:PG_grp===2?dark:PG_grp===3?accentList:cols;let c0=PG_t>=0?sorted[Math.min(n-1,Math.floor(PG_t*n))]:list[Math.floor(h*list.length)];
+      const others=cols.filter(c=>c!==c0),c1=others.length?others.slice().sort((a,b)=>Math.abs(lumOf(b)-lumOf(c0))-Math.abs(lumOf(a)-lumOf(c0)))[Math.floor(h2*Math.min(2,others.length))]:c0;
+      const c2=others.length?others[Math.floor(h3*others.length)]:c0,type=PG_grp===3&&p.tissus!=="jean"&&p.tissus!=="cuir"?"uni":theme[Math.floor(nz.h2(PG_key,13)*theme.length)];
+      cache.set(PG_key,{type,c0,c1,c2,l:lumOf(lightest)>200?lightest:[248,246,240],ox:Math.floor(h2*7),oy:Math.floor(h3*7),fade:h3,key:PG_key});}
+    o.col[(y*N+x)*3]=PG_key;}}
+  const k=Math.max(1,Math.round(N*.0028/o.Z)),k2=Math.max(k+1,Math.round(k*2.8)),md=(a)=>((a%N)+N)%N,cs=p.coutures,qu=p.matelassage,vint=p.vintage||0,K=F(10),thread=[236,226,196];
+  const Kq=F(10),f6=F(6),st=F(220);
+  for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,id=ids[i],P=cache.get(o.col[i*3]);
+    const diff=(dd)=>ids[y*N+md(x+dd)]!==id||ids[y*N+md(x-dd)]!==id||ids[md(y+dd)*N+x]!==id||ids[md(y-dd)*N+x]!==id;
+    const s1=diff(k),s2=!s1&&diff(k2);
+    let c=fabric(o,P.type,u,v,P);
+    let hh=.55+.03*nz.vn(u*st,v*st,st,st);
+    c=c.map(z=>z*(.96+.08*nz.vn(u*st+3,v*st+5,st,st)));
+    if(s1){c=c.map(z=>z*.72);hh=.2;}
+    else if(s2&&cs==="piqures"&&fract((x+y)/(k*3))<.55){c=mixC(c,thread,.75);hh=.62;}
+    else if(s2&&cs==="broderie"){const a=fract((x+y)/(k*2.2)),b=fract((x-y)/(k*2.2));if(a<.3||b<.3){c=[226,196,110];hh=.7;}}
+    if(qu!=="aucun"){let t;if(qu==="diagonales")t=Math.min(Math.abs(fract((u+v)*Kq)-.5),Math.abs(fract((u-v)*Kq)-.5));
+      else if(qu==="vagues")t=Math.abs(fract(v*Kq+.15*Math.sin(TAU*u*Math.max(1,Math.round(Kq/2))))-.5);
+      else t=Math.abs(fract(4*(.5+.5*nz.fbm(u*f6,v*f6,f6,f6,3)))-.5);
+      const g=sstep(.5-.03,.5,t);if(g>0){hh-=.35*g;if(fract((u-v)*Kq*14)<.55)c=mixC(c,c.map(z=>Math.min(255,z*1.25)),g*.6);}}
+    if(vint>0){const s=.5+.5*nz.fbm(u*F(4),v*F(4),F(4),F(4),4),gl=(c[0]+c[1]+c[2])/3;c=mixC(c,[gl*.9+24,gl*.88+22,gl*.8+20],vint*.45);c=c.map(z=>z*(1-vint*.12*s)+vint*14);}
+    o.col[i*3]=c[0];o.col[i*3+1]=c[1];o.col[i*3+2]=c[2];o.H[i]=hh;}}
+}
+for(const k of Object.keys(PGEOM))CATS["pw_"+k]={px:o=>patchPx(o,PGEOM[k])};
 const LIGHTS={hg:[-.7071,-.7071],h:[0,-1],hd:[.7071,-.7071]};
 // Relief : éclaire la carte de hauteur (voisins pris en boucle → reste raccordable)
 function shadeHeight(col,H,Nk,rel,light){
@@ -1357,6 +1448,62 @@ const META={
     {k:"style",l:"Style des motifs",opts:[["colore","Coloré"],["dore","Doré"],["argente","Argenté"],["ligne","Trait"]],rw:["colore","colore","colore","dore","argente","ligne"]},
     {k:"message",l:"Message (facultatif)",text:true,suggest:["Pour toi", "Merci", "Surprise !"]},
     {k:"police",l:"Police du message",opts:[["script","Manuscrite"],["classique","Classique"],["moderne","Moderne"]]}],pals:[P("Crème et marine",["#f4efe6","#1b2a4a","#c9a227","#b3121f"]),P("Kraft",["#b08654","#ffffff","#1b2a4a","#c9a227"]),P("Pastel",["#f8f0f4","#c8a8e0","#a8d0e8","#f8c8d4"]),P("Noir et blanc",["#ffffff","#141414","#c9a227"])],note:"1re couleur : fond ; les autres : motifs"},
+  pw_carres:{name:"Carrés",params:[{k:"blocs",l:"Carrés par côté",min:2,max:16,step:1,r:[4,9]},{k:"tissus",l:"Tissus",opts:[["campagne","Campagne"],["jean","Jean"],["flanelle","Flanelle"],["fleuri","Fleuri"],["bebe","Bébé"],["noel","Noël"],["retro","Rétro"],["hiver","Velours et tweed"],["cuir","Cuir"],["uni","Uni"]]},
+    {k:"coutures",l:"Coutures",opts:[["creux","Creux"],["piqures","Piqûres"],["broderie","Broderie"]],rw:["creux","piqures","piqures"]},
+    {k:"matelassage",l:"Matelassage",opts:[["aucun","Aucun"],["diagonales","Diagonales"],["vagues","Vagues"],["meandre","Méandres"]],rw:["aucun","aucun","diagonales","vagues","meandre"]},
+    {k:"vintage",l:"Aspect vintage",min:0,max:1,step:.05,r:[0,.4]}],pals:[P("Campagne",["#f4efe6","#b3121f","#1b4d8c","#f2c14e","#5a8a4a","#ffffff"]),P("Jean",["#0f1c33","#2b4370","#4a6f98","#7898bd","#c8d4e0","#e0782a"]),P("Flanelle",["#2a1a12","#8a1a1a","#1e3a24","#c9a227","#e8dcc4","#3a4a6a"]),
+    P("Fleuri",["#fdf2f4","#d16a8c","#6b8f71","#f4b6c2","#f4c430","#8a6ab0"]),P("Bébé",["#ffffff","#a8d0e8","#f8c8d4","#fff1a8","#b8e0c2","#c8b6e4"]),P("Noël",["#f7f3ea","#b3121f","#0f4a2a","#d4a52c","#7a0c12","#ffffff"]),
+    P("Rétro",["#f2e6c8","#e07a24","#8a4a1a","#c9a227","#5a7a3a","#3a2a1a"]),P("Hiver",["#2a2a2c","#6a1e28","#2e4a3a","#8a7a62","#c8b89a","#4a5a7a"]),P("Cuir",["#2a1608","#5a3418","#8a5428","#b07840","#d0a070","#1a1008"]),
+    P("Couleurs vives",["#ffffff","#ff5a5f","#ffb400","#00a699","#3d5afe","#141414"])],themePal:true},
+  pw_demicarres:{name:"Demi-carrés",params:[{k:"agencement",l:"Agencement",opts:[["aleatoire","Libre"],["moulin","Moulins à vent"],["chevrons","Chevrons"],["sablier","Sabliers"]]},{k:"blocs",l:"Carrés par côté",min:2,max:16,step:1,r:[4,8]},{k:"tissus",l:"Tissus",opts:[["campagne","Campagne"],["jean","Jean"],["flanelle","Flanelle"],["fleuri","Fleuri"],["bebe","Bébé"],["noel","Noël"],["retro","Rétro"],["hiver","Velours et tweed"],["cuir","Cuir"],["uni","Uni"]]},
+    {k:"coutures",l:"Coutures",opts:[["creux","Creux"],["piqures","Piqûres"],["broderie","Broderie"]],rw:["creux","piqures","piqures"]},
+    {k:"matelassage",l:"Matelassage",opts:[["aucun","Aucun"],["diagonales","Diagonales"],["vagues","Vagues"],["meandre","Méandres"]],rw:["aucun","aucun","diagonales","vagues","meandre"]},
+    {k:"vintage",l:"Aspect vintage",min:0,max:1,step:.05,r:[0,.4]}],pals:[P("Campagne",["#f4efe6","#b3121f","#1b4d8c","#f2c14e","#5a8a4a","#ffffff"]),P("Jean",["#0f1c33","#2b4370","#4a6f98","#7898bd","#c8d4e0","#e0782a"]),P("Flanelle",["#2a1a12","#8a1a1a","#1e3a24","#c9a227","#e8dcc4","#3a4a6a"]),
+    P("Fleuri",["#fdf2f4","#d16a8c","#6b8f71","#f4b6c2","#f4c430","#8a6ab0"]),P("Bébé",["#ffffff","#a8d0e8","#f8c8d4","#fff1a8","#b8e0c2","#c8b6e4"]),P("Noël",["#f7f3ea","#b3121f","#0f4a2a","#d4a52c","#7a0c12","#ffffff"]),
+    P("Rétro",["#f2e6c8","#e07a24","#8a4a1a","#c9a227","#5a7a3a","#3a2a1a"]),P("Hiver",["#2a2a2c","#6a1e28","#2e4a3a","#8a7a62","#c8b89a","#4a5a7a"]),P("Cuir",["#2a1608","#5a3418","#8a5428","#b07840","#d0a070","#1a1008"]),
+    P("Couleurs vives",["#ffffff","#ff5a5f","#ffb400","#00a699","#3d5afe","#141414"])],themePal:true},
+  pw_logcabin:{name:"Log cabin (rondins)",params:[{k:"blocs",l:"Blocs par côté",min:1,max:6,step:1,r:[2,3]},{k:"tours",l:"Tours de bandes",min:2,max:6,step:1,r:[3,5]},{k:"tissus",l:"Tissus",opts:[["campagne","Campagne"],["jean","Jean"],["flanelle","Flanelle"],["fleuri","Fleuri"],["bebe","Bébé"],["noel","Noël"],["retro","Rétro"],["hiver","Velours et tweed"],["cuir","Cuir"],["uni","Uni"]]},
+    {k:"coutures",l:"Coutures",opts:[["creux","Creux"],["piqures","Piqûres"],["broderie","Broderie"]],rw:["creux","piqures","piqures"]},
+    {k:"matelassage",l:"Matelassage",opts:[["aucun","Aucun"],["diagonales","Diagonales"],["vagues","Vagues"],["meandre","Méandres"]],rw:["aucun","aucun","diagonales","vagues","meandre"]},
+    {k:"vintage",l:"Aspect vintage",min:0,max:1,step:.05,r:[0,.4]}],pals:[P("Campagne",["#f4efe6","#b3121f","#1b4d8c","#f2c14e","#5a8a4a","#ffffff"]),P("Jean",["#0f1c33","#2b4370","#4a6f98","#7898bd","#c8d4e0","#e0782a"]),P("Flanelle",["#2a1a12","#8a1a1a","#1e3a24","#c9a227","#e8dcc4","#3a4a6a"]),
+    P("Fleuri",["#fdf2f4","#d16a8c","#6b8f71","#f4b6c2","#f4c430","#8a6ab0"]),P("Bébé",["#ffffff","#a8d0e8","#f8c8d4","#fff1a8","#b8e0c2","#c8b6e4"]),P("Noël",["#f7f3ea","#b3121f","#0f4a2a","#d4a52c","#7a0c12","#ffffff"]),
+    P("Rétro",["#f2e6c8","#e07a24","#8a4a1a","#c9a227","#5a7a3a","#3a2a1a"]),P("Hiver",["#2a2a2c","#6a1e28","#2e4a3a","#8a7a62","#c8b89a","#4a5a7a"]),P("Cuir",["#2a1608","#5a3418","#8a5428","#b07840","#d0a070","#1a1008"]),
+    P("Couleurs vives",["#ffffff","#ff5a5f","#ffb400","#00a699","#3d5afe","#141414"])],themePal:true},
+  pw_etoiles:{name:"Étoiles",params:[{k:"modele",l:"Modèle",opts:[["ohio","Étoile de l'Ohio"],["dents","Étoile en dents de scie"]]},{k:"blocs",l:"Blocs par côté",min:1,max:6,step:1,r:[2,3]},{k:"tissus",l:"Tissus",opts:[["campagne","Campagne"],["jean","Jean"],["flanelle","Flanelle"],["fleuri","Fleuri"],["bebe","Bébé"],["noel","Noël"],["retro","Rétro"],["hiver","Velours et tweed"],["cuir","Cuir"],["uni","Uni"]]},
+    {k:"coutures",l:"Coutures",opts:[["creux","Creux"],["piqures","Piqûres"],["broderie","Broderie"]],rw:["creux","piqures","piqures"]},
+    {k:"matelassage",l:"Matelassage",opts:[["aucun","Aucun"],["diagonales","Diagonales"],["vagues","Vagues"],["meandre","Méandres"]],rw:["aucun","aucun","diagonales","vagues","meandre"]},
+    {k:"vintage",l:"Aspect vintage",min:0,max:1,step:.05,r:[0,.4]}],pals:[P("Campagne",["#f4efe6","#b3121f","#1b4d8c","#f2c14e","#5a8a4a","#ffffff"]),P("Jean",["#0f1c33","#2b4370","#4a6f98","#7898bd","#c8d4e0","#e0782a"]),P("Flanelle",["#2a1a12","#8a1a1a","#1e3a24","#c9a227","#e8dcc4","#3a4a6a"]),
+    P("Fleuri",["#fdf2f4","#d16a8c","#6b8f71","#f4b6c2","#f4c430","#8a6ab0"]),P("Bébé",["#ffffff","#a8d0e8","#f8c8d4","#fff1a8","#b8e0c2","#c8b6e4"]),P("Noël",["#f7f3ea","#b3121f","#0f4a2a","#d4a52c","#7a0c12","#ffffff"]),
+    P("Rétro",["#f2e6c8","#e07a24","#8a4a1a","#c9a227","#5a7a3a","#3a2a1a"]),P("Hiver",["#2a2a2c","#6a1e28","#2e4a3a","#8a7a62","#c8b89a","#4a5a7a"]),P("Cuir",["#2a1608","#5a3418","#8a5428","#b07840","#d0a070","#1a1008"]),
+    P("Couleurs vives",["#ffffff","#ff5a5f","#ffb400","#00a699","#3d5afe","#141414"])],themePal:true},
+  pw_hexagones:{name:"Hexagones",params:[{k:"disposition",l:"Couleurs",opts:[["aleatoire","Mélangées"],["degrade","En dégradé"]]},{k:"blocs",l:"Hexagones (×2) par côté",min:2,max:10,step:1,r:[3,6]},{k:"tissus",l:"Tissus",opts:[["campagne","Campagne"],["jean","Jean"],["flanelle","Flanelle"],["fleuri","Fleuri"],["bebe","Bébé"],["noel","Noël"],["retro","Rétro"],["hiver","Velours et tweed"],["cuir","Cuir"],["uni","Uni"]]},
+    {k:"coutures",l:"Coutures",opts:[["creux","Creux"],["piqures","Piqûres"],["broderie","Broderie"]],rw:["creux","piqures","piqures"]},
+    {k:"matelassage",l:"Matelassage",opts:[["aucun","Aucun"],["diagonales","Diagonales"],["vagues","Vagues"],["meandre","Méandres"]],rw:["aucun","aucun","diagonales","vagues","meandre"]},
+    {k:"vintage",l:"Aspect vintage",min:0,max:1,step:.05,r:[0,.4]}],pals:[P("Campagne",["#f4efe6","#b3121f","#1b4d8c","#f2c14e","#5a8a4a","#ffffff"]),P("Jean",["#0f1c33","#2b4370","#4a6f98","#7898bd","#c8d4e0","#e0782a"]),P("Flanelle",["#2a1a12","#8a1a1a","#1e3a24","#c9a227","#e8dcc4","#3a4a6a"]),
+    P("Fleuri",["#fdf2f4","#d16a8c","#6b8f71","#f4b6c2","#f4c430","#8a6ab0"]),P("Bébé",["#ffffff","#a8d0e8","#f8c8d4","#fff1a8","#b8e0c2","#c8b6e4"]),P("Noël",["#f7f3ea","#b3121f","#0f4a2a","#d4a52c","#7a0c12","#ffffff"]),
+    P("Rétro",["#f2e6c8","#e07a24","#8a4a1a","#c9a227","#5a7a3a","#3a2a1a"]),P("Hiver",["#2a2a2c","#6a1e28","#2e4a3a","#8a7a62","#c8b89a","#4a5a7a"]),P("Cuir",["#2a1608","#5a3418","#8a5428","#b07840","#d0a070","#1a1008"]),
+    P("Couleurs vives",["#ffffff","#ff5a5f","#ffb400","#00a699","#3d5afe","#141414"])],themePal:true},
+  pw_briques:{name:"Briques et bandes",params:[{k:"style",l:"Assemblage",opts:[["briques","Briques"],["bandes","Bandes (rail fence)"]]},{k:"blocs",l:"Blocs par côté",min:2,max:12,step:1,r:[3,6]},{k:"tissus",l:"Tissus",opts:[["campagne","Campagne"],["jean","Jean"],["flanelle","Flanelle"],["fleuri","Fleuri"],["bebe","Bébé"],["noel","Noël"],["retro","Rétro"],["hiver","Velours et tweed"],["cuir","Cuir"],["uni","Uni"]]},
+    {k:"coutures",l:"Coutures",opts:[["creux","Creux"],["piqures","Piqûres"],["broderie","Broderie"]],rw:["creux","piqures","piqures"]},
+    {k:"matelassage",l:"Matelassage",opts:[["aucun","Aucun"],["diagonales","Diagonales"],["vagues","Vagues"],["meandre","Méandres"]],rw:["aucun","aucun","diagonales","vagues","meandre"]},
+    {k:"vintage",l:"Aspect vintage",min:0,max:1,step:.05,r:[0,.4]}],pals:[P("Campagne",["#f4efe6","#b3121f","#1b4d8c","#f2c14e","#5a8a4a","#ffffff"]),P("Jean",["#0f1c33","#2b4370","#4a6f98","#7898bd","#c8d4e0","#e0782a"]),P("Flanelle",["#2a1a12","#8a1a1a","#1e3a24","#c9a227","#e8dcc4","#3a4a6a"]),
+    P("Fleuri",["#fdf2f4","#d16a8c","#6b8f71","#f4b6c2","#f4c430","#8a6ab0"]),P("Bébé",["#ffffff","#a8d0e8","#f8c8d4","#fff1a8","#b8e0c2","#c8b6e4"]),P("Noël",["#f7f3ea","#b3121f","#0f4a2a","#d4a52c","#7a0c12","#ffffff"]),
+    P("Rétro",["#f2e6c8","#e07a24","#8a4a1a","#c9a227","#5a7a3a","#3a2a1a"]),P("Hiver",["#2a2a2c","#6a1e28","#2e4a3a","#8a7a62","#c8b89a","#4a5a7a"]),P("Cuir",["#2a1608","#5a3418","#8a5428","#b07840","#d0a070","#1a1008"]),
+    P("Couleurs vives",["#ffffff","#ff5a5f","#ffb400","#00a699","#3d5afe","#141414"])],themePal:true},
+  pw_crazy:{name:"Crazy quilt",params:[{k:"blocs",l:"Pièces (finesse)",min:2,max:8,step:1,r:[2,4]},{k:"tissus",l:"Tissus",opts:[["campagne","Campagne"],["jean","Jean"],["flanelle","Flanelle"],["fleuri","Fleuri"],["bebe","Bébé"],["noel","Noël"],["retro","Rétro"],["hiver","Velours et tweed"],["cuir","Cuir"],["uni","Uni"]]},
+    {k:"coutures",l:"Coutures",opts:[["creux","Creux"],["piqures","Piqûres"],["broderie","Broderie"]],rw:["creux","piqures","piqures"]},
+    {k:"matelassage",l:"Matelassage",opts:[["aucun","Aucun"],["diagonales","Diagonales"],["vagues","Vagues"],["meandre","Méandres"]],rw:["aucun","aucun","diagonales","vagues","meandre"]},
+    {k:"vintage",l:"Aspect vintage",min:0,max:1,step:.05,r:[0,.4]}],pals:[P("Campagne",["#f4efe6","#b3121f","#1b4d8c","#f2c14e","#5a8a4a","#ffffff"]),P("Jean",["#0f1c33","#2b4370","#4a6f98","#7898bd","#c8d4e0","#e0782a"]),P("Flanelle",["#2a1a12","#8a1a1a","#1e3a24","#c9a227","#e8dcc4","#3a4a6a"]),
+    P("Fleuri",["#fdf2f4","#d16a8c","#6b8f71","#f4b6c2","#f4c430","#8a6ab0"]),P("Bébé",["#ffffff","#a8d0e8","#f8c8d4","#fff1a8","#b8e0c2","#c8b6e4"]),P("Noël",["#f7f3ea","#b3121f","#0f4a2a","#d4a52c","#7a0c12","#ffffff"]),
+    P("Rétro",["#f2e6c8","#e07a24","#8a4a1a","#c9a227","#5a7a3a","#3a2a1a"]),P("Hiver",["#2a2a2c","#6a1e28","#2e4a3a","#8a7a62","#c8b89a","#4a5a7a"]),P("Cuir",["#2a1608","#5a3418","#8a5428","#b07840","#d0a070","#1a1008"]),
+    P("Couleurs vives",["#ffffff","#ff5a5f","#ffb400","#00a699","#3d5afe","#141414"])],themePal:true},
+  pw_losanges:{name:"Losanges",params:[{k:"style",l:"Motif",opts:[["cubes","Cubes (baby blocks)"],["losanges","Losanges"]]},{k:"blocs",l:"Motifs par côté",min:2,max:12,step:1,r:[3,7]},{k:"tissus",l:"Tissus",opts:[["campagne","Campagne"],["jean","Jean"],["flanelle","Flanelle"],["fleuri","Fleuri"],["bebe","Bébé"],["noel","Noël"],["retro","Rétro"],["hiver","Velours et tweed"],["cuir","Cuir"],["uni","Uni"]]},
+    {k:"coutures",l:"Coutures",opts:[["creux","Creux"],["piqures","Piqûres"],["broderie","Broderie"]],rw:["creux","piqures","piqures"]},
+    {k:"matelassage",l:"Matelassage",opts:[["aucun","Aucun"],["diagonales","Diagonales"],["vagues","Vagues"],["meandre","Méandres"]],rw:["aucun","aucun","diagonales","vagues","meandre"]},
+    {k:"vintage",l:"Aspect vintage",min:0,max:1,step:.05,r:[0,.4]}],pals:[P("Campagne",["#f4efe6","#b3121f","#1b4d8c","#f2c14e","#5a8a4a","#ffffff"]),P("Jean",["#0f1c33","#2b4370","#4a6f98","#7898bd","#c8d4e0","#e0782a"]),P("Flanelle",["#2a1a12","#8a1a1a","#1e3a24","#c9a227","#e8dcc4","#3a4a6a"]),
+    P("Fleuri",["#fdf2f4","#d16a8c","#6b8f71","#f4b6c2","#f4c430","#8a6ab0"]),P("Bébé",["#ffffff","#a8d0e8","#f8c8d4","#fff1a8","#b8e0c2","#c8b6e4"]),P("Noël",["#f7f3ea","#b3121f","#0f4a2a","#d4a52c","#7a0c12","#ffffff"]),
+    P("Rétro",["#f2e6c8","#e07a24","#8a4a1a","#c9a227","#5a7a3a","#3a2a1a"]),P("Hiver",["#2a2a2c","#6a1e28","#2e4a3a","#8a7a62","#c8b89a","#4a5a7a"]),P("Cuir",["#2a1608","#5a3418","#8a5428","#b07840","#d0a070","#1a1008"]),
+    P("Couleurs vives",["#ffffff","#ff5a5f","#ffb400","#00a699","#3d5afe","#141414"])],themePal:true},
   bois:{name:"Bois",params:[{k:"lames",l:"Lames par tuile",min:1,max:10,step:1,r:[2,6]},{k:"veinage",l:"Densité du veinage",min:3,max:30,step:1,r:[5,16]},{k:"noeuds",l:"Nœuds",min:0,max:5,step:1,r:[0,3]}],
     pals:[P("Chêne",["#5a3a1e","#8a5a2b","#b9874d","#d8b07a"]),P("Noyer",["#2e1c12","#4a2e1c","#6e4429","#8c5a37"]),P("Pin",["#8a5a2c","#c48a4a","#e0b47c","#f0d2a0"]),P("Érable",["#9c6b3a","#c9965e","#e5c18f","#f3dcb4"]),P("Acajou",["#3d1410","#6a2418","#93402a","#b9643e"]),P("Bois grisé",["#4b4a46","#77746c","#a29d92","#c9c3b6"])]},
   parquet:{name:"Parquet",params:[{k:"style",l:"Pose",opts:[["vannerie","Vannerie"],["batons","À l'anglaise"]]},{k:"cellules",l:"Taille du motif",min:2,max:8,step:1,r:[2,5]},{k:"veinage",l:"Densité du veinage",min:3,max:30,step:1,r:[6,18]}],
@@ -1412,6 +1559,7 @@ const FAMILIES=[["Bois et nature",["bois","parquet","ecorce","sable","galets","t
   ["Hiver et nature",["neige","glace","liege","lave"]],["Ciel et eau",["nuages","eau","ciel"]],
   ["Empreintes",["plage","neigeemp","boue","sablesec","poussiere"]],
   ["Papiers d'emballage",["emb_noel","emb_anniv","emb_valentin","emb_paques","emb_mariage","emb_naissance","emb_halloween","emb_nouvelan","emb_fetes","emb_diplome","emb_toutes"]],
+  ["Patchwork",["pw_carres","pw_demicarres","pw_logcabin","pw_etoiles","pw_hexagones","pw_briques","pw_crazy","pw_losanges"]],
   ["Abstrait",["degrade","encre","coulee","flux","niveaux","vagues","plasma","bokeh","neon","aquarelleabs"]],
   ["Géométrique",["lowpoly","truchet","labyrinthe","cubes","artdeco","memphis","etoiles","opart"]]];
 const SCALES=[.5,.75,1,1.25,1.5,1.75,2];
@@ -1442,7 +1590,10 @@ function makeSpec(seed){
     if(lockBase.colors)return{cat,seed,p:randParams(r,cat),palIdx:0,pal:J.pal,palName:J.palName};
     const pals=META[cat].pals,i=Math.floor(r()*pals.length);return{cat,seed:J.seed,p:J.p,pal:pals[i].c,palName:pals[i].n};
   }
-  return{cat:state.cat,seed,p:randParams(r,state.cat),palIdx:Math.floor(r()*1e6)};
+  const p=randParams(r,state.cat),M=META[state.cat];let palIdx=Math.floor(r()*1e6);
+  if(M.themePal&&r()<.75){const order=["campagne","jean","flanelle","fleuri","bebe","noel","retro","hiver","cuir","uni"],q=order.indexOf(p.tissus);if(q>=0)palIdx=q;}
+  if(state.cat==="pw_crazy"&&r()<.7)p.coutures="broderie";
+  return{cat:state.cat,seed,p,palIdx};
 }
 function mutate(s,seed){
   const r=mulberry32(seed),p=Object.assign({},s.p);
@@ -1735,7 +1886,7 @@ const ZOOM={bois:{lames:1,noeuds:[2,20]},parquet:{cellules:1},brique:{colonnes:1
   lin:{fils:1},jean:{fils:1},tricot:{mailles:1},mosaique:{tesselles:1},ecailles:{ecailles:1},jute:{fils:1},tweed:{fils:1},velours:{cotes:1},canevas:{fils:1},
   carton:{cannelures:1},papiermarbre:{bandes:1,peigne:1},larmee:{motifs:1},or:{feuilles:1},ardoise:{rangees:1},camouflage:{pixels:1},nidabeille:{alveoles:1},
   degrade:{taches:[2,40],ondulation:-1},flux:{lignes:[2,12000]},vagues:{bandes:1,frequence:1},plasma:{frequence:1},bokeh:{nombre:[2,1500]},neon:{traits:[2,300]},
-  aquarelleabs:{taches:[2,60]},lowpoly:{facettes:1},truchet:{cases:1},labyrinthe:{cases:1},cubes:{cubes:1},artdeco:{ecailles:1},memphis:{formes:[2,900]},etoiles:{motifs:1},opart:{frequence:1},emb_noel:{densite:1},emb_anniv:{densite:1},emb_valentin:{densite:1},emb_paques:{densite:1},emb_mariage:{densite:1},emb_naissance:{densite:1},emb_halloween:{densite:1},emb_nouvelan:{densite:1},emb_fetes:{densite:1},emb_diplome:{densite:1},emb_toutes:{densite:1},plage:{pistes:1},neigeemp:{pistes:1},boue:{pistes:1},sablesec:{pistes:1},poussiere:{pistes:1}};
+  aquarelleabs:{taches:[2,60]},lowpoly:{facettes:1},truchet:{cases:1},labyrinthe:{cases:1},cubes:{cubes:1},artdeco:{ecailles:1},memphis:{formes:[2,900]},etoiles:{motifs:1},opart:{frequence:1},pw_carres:{blocs:1},pw_demicarres:{blocs:1},pw_logcabin:{blocs:1},pw_etoiles:{blocs:1},pw_hexagones:{blocs:1},pw_briques:{blocs:1},pw_crazy:{blocs:1},pw_losanges:{blocs:1},emb_noel:{densite:1},emb_anniv:{densite:1},emb_valentin:{densite:1},emb_paques:{densite:1},emb_mariage:{densite:1},emb_naissance:{densite:1},emb_halloween:{densite:1},emb_nouvelan:{densite:1},emb_fetes:{densite:1},emb_diplome:{densite:1},emb_toutes:{densite:1},plage:{pistes:1},neigeemp:{pistes:1},boue:{pistes:1},sablesec:{pistes:1},poussiere:{pistes:1}};
 function zoomJ(J,k){const z=ZOOM[J.cat]||{},p=Object.assign({},J.p);
   for(const key in z){if(!(key in p))continue;const r=z[key],v=+p[key];
     if(r===1)p[key]=Math.max(1,Math.round(v*k));else if(r===-1)p[key]=v/k;else p[key]=Math.min(r[1],Math.round(v*k*k));}
