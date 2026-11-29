@@ -67,9 +67,16 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .dice:hover{color:var(--text);border-color:var(--muted)}
 .dice svg{width:16px;height:16px}
 
-.stage-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
-.stage-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
-.stage-bar .info{margin-right:auto;color:var(--muted);font-size:13px}
+.hint{margin:-4px 0 4px;font-size:12px;color:var(--muted)}
+.gallery-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px;flex-wrap:wrap}
+#status{margin:0;color:var(--muted);font-size:14px}
+.row-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+dialog#zoom{position:fixed;inset:16px 16px auto auto;margin:0;border:1px solid var(--line);padding:0;border-radius:14px;background:var(--panel);color:var(--text);
+  width:min(1150px,calc(100vw - 400px));max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.45);z-index:4}
+@media (max-width:860px){dialog#zoom{inset:8px 8px auto 8px;width:auto}}
+.dlg-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.dlg-t{margin-right:auto;display:flex;flex-direction:column;min-width:0}
+.dlg-t .info{color:var(--muted);font-size:12px}
 .stage{display:grid;place-items:center;padding:20px;min-height:200px}
 .stage canvas{display:block;max-width:100%}
 .bg-damier{background:repeating-conic-gradient(#9a9a9a 0 25%,#848484 0 50%) 0 0/20px 20px}
@@ -118,33 +125,37 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
     <section class="group">
       <div class="h2row"><h2>Couleur</h2><button class="btn" type="button" id="randColor" title="Choisir une couleur au hasard">Au hasard</button></div>
       <div class="colors" id="colors"></div>
+      <button class="primary" type="button" id="randLace" title="Remplir la page de nouveaux exemples">Au hasard</button>
     </section>
 
     <section class="group">
-      <div class="h2row"><h2>Dentelle sélectionnée</h2><button class="btn" type="button" id="randLace" title="Tirer au hasard tous les réglages de la dentelle">Au hasard</button></div>
+      <h2>Dentelle sélectionnée</h2>
+      <p class="hint">Les réglages ci-dessous modifient l'exemple sélectionné (encadré).</p>
       <div id="editor"></div>
     </section>
   </aside>
 
   <main>
-    <div class="stage-card">
-      <div class="stage-bar">
-        <span class="info" id="info"></span>
-        <div class="seg" data-key="bg" aria-label="Fond de l'aperçu"><button type="button" data-v="damier">Damier</button><button type="button" data-v="clair">Clair</button><button type="button" data-v="fonce">Foncé</button></div>
-        <button class="btn" type="button" id="varBtn">Variantes</button>
-        <button class="btn" type="button" id="svgBtn">SVG</button>
-        <button class="btn acc" type="button" id="pngBtn">Télécharger PNG</button>
+    <div class="gallery-head">
+      <p id="status" aria-live="polite"></p>
+      <div class="row-r">
+        <button class="mini" type="button" id="backBtn" hidden>← Retour aux exemples</button>
+        <div class="seg" data-key="bg" aria-label="Fond des aperçus"><button type="button" data-v="damier">Damier</button><button type="button" data-v="clair">Clair</button><button type="button" data-v="fonce">Foncé</button></div>
       </div>
-      <div class="stage" id="stage"><canvas id="big" aria-label="Aperçu de la dentelle"></canvas></div>
     </div>
-
-    <h3><span style="color:var(--text);font-weight:600;font-size:15px" id="galTitle">Exemples aléatoires</span>
-      <span>Cliquez sur un exemple pour le modifier ·
-        <button class="mini" type="button" id="backBtn" hidden>← Retour</button>
-        <button class="mini" type="button" id="genBtn">Nouveaux exemples</button></span></h3>
     <div class="grid" id="grid"></div>
   </main>
 </div>
+<dialog id="zoom" aria-label="Dentelle agrandie">
+  <div class="dlg-head">
+    <div class="dlg-t"><strong id="zname"></strong><span class="info" id="info"></span></div>
+    <button class="btn" type="button" id="varBtn">Variantes</button>
+    <button class="btn" type="button" id="svgBtn">SVG</button>
+    <button class="btn acc" type="button" id="pngBtn">Télécharger PNG</button>
+    <button class="btn" type="button" id="zClose">Fermer</button>
+  </div>
+  <div class="stage" id="stage"><canvas id="big"></canvas></div>
+</dialog>
 <footer>Le fond est transparent et la bande se raccorde parfaitement bout à bout. L'application fonctionne entièrement hors ligne.</footer>
 <div class="toast" id="toast"></div>
 
@@ -510,21 +521,28 @@ function syncEditor(){
     el.hidden=f.show?!f.show(state.cur):false;
   }
 }
-function changed(live){syncEditor();if(live)scheduleBig();else{renderBig();save();}markSel();}
+// les réglages modifient l'exemple sélectionné, en direct
+function changed(live){syncEditor();redrawSelected();scheduleBig();if(!live)save();}
 
-/* Aperçu principal */
-const big=$("#big"),stage=$("#stage");
-function applyBg(){stage.className="stage bg-"+state.bg;}
+/* Agrandissement : fenêtre non bloquante, les réglages de gauche restent actifs */
+const dlg=$("#zoom"),big=$("#big"),stage=$("#stage"),grid=$("#grid");
+function applyBg(){stage.className="stage bg-"+state.bg;grid.querySelectorAll(".thumb").forEach(b=>b.className="thumb bg-"+state.bg);}
 function renderBig(){
+  updateStatus();
+  if(!dlg.open)return;
   const o=outDims(state.cur),dpr=Math.min(2,window.devicePixelRatio||1);
-  const maxW=Math.max(200,stage.clientWidth-40),maxH=o.horiz?380:560;
+  const maxW=Math.max(200,dlg.clientWidth-44),maxH=Math.max(160,window.innerHeight-170);
   const f=Math.min(1,maxW*dpr/o.cw,maxH*dpr/o.ch);
   renderTo(big,state.cur,o,f);
   big.style.width=(big.width/dpr)+"px";big.style.height=(big.height/dpr)+"px";
+  $("#zname").textContent=describe(state.cur);
   $("#info").textContent=`${o.cw} × ${o.ch} px · ${o.k} répétitions`+(o.bumped?" (augmenté pour tenir dans le carré)":"");
 }
 let bigPending=false;function scheduleBig(){if(bigPending)return;bigPending=true;requestAnimationFrame(()=>{bigPending=false;renderBig();});}
 window.addEventListener("resize",scheduleBig);
+function openZoom(){if(!dlg.open)dlg.show();renderBig();}
+$("#zClose").addEventListener("click",()=>dlg.close());
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dlg.open)dlg.close();});
 
 /* Téléchargements */
 const fname=(spec,ext,o)=>`dentelle-${(spec.seed>>>0).toString(36)}-${o.cw}x${o.ch}.${ext}`;
@@ -538,43 +556,54 @@ $("#pngBtn").addEventListener("click",()=>downloadPNG(state.cur));
 $("#svgBtn").addEventListener("click",()=>downloadSVG(state.cur));
 
 /* Galerie */
-const grid=$("#grid");let cards=[],saved=null;
+const COUNT=18;
+let cards=[],saved=null,variantMode=false;
 const TW=Math.round(Math.min(2,window.devicePixelRatio||1)*260);
 const describe=s=>{const o=SCHEMA.find(f=>f.key==="motif").options.find(x=>x[0]===s.motif)[1],b=SCHEMA.find(f=>f.key==="bottom").options.find(x=>x[0]===s.bottom)[1],g=SCHEMA.find(f=>f.key==="ground").options.find(x=>x[0]===s.ground)[1].split(" (")[0];return`${o} · ${g} · ${b}`;};
 function makeCard(spec){
   const el=document.createElement("article");el.className="card";
-  el.innerHTML=`<button class="thumb bg-${state.bg}" type="button" title="Modifier cette dentelle"><canvas></canvas></button>
+  el.innerHTML=`<button class="thumb bg-${state.bg}" type="button" title="Agrandir et modifier"><canvas></canvas></button>
     <div class="card-foot"><span class="nm"></span><button class="mini" type="button" data-a="svg">SVG</button><button class="mini" type="button" data-a="png">PNG</button></div>`;
-  el.querySelector(".nm").textContent=describe(spec);
-  const cv=el.querySelector("canvas");
-  el.querySelector(".thumb").addEventListener("click",()=>{state.cur=Object.assign({},spec);syncEditor();renderBig();save();markSel();window.scrollTo({top:0,behavior:"smooth"});});
+  const cv=el.querySelector("canvas"),card={spec,el,
+    meta:()=>{el.querySelector(".nm").textContent=describe(spec);el.querySelector(".thumb").setAttribute("aria-label","Agrandir : "+describe(spec));},
+    draw:()=>{const dpr=Math.min(2,window.devicePixelRatio||1);renderTo(cv,spec,thumbDims(spec,TW),1);cv.style.width=(cv.width/dpr)+"px";}};
+  el.querySelector(".thumb").addEventListener("click",()=>{select(card);openZoom();});
   el.querySelector('[data-a="png"]').addEventListener("click",()=>downloadPNG(spec));
   el.querySelector('[data-a="svg"]').addEventListener("click",()=>downloadSVG(spec));
-  return{spec,el,draw:()=>{const dpr=Math.min(2,window.devicePixelRatio||1);renderTo(cv,spec,thumbDims(spec,TW),1);cv.style.width=(cv.width/dpr)+"px";}};
+  card.meta();return card;
 }
-function setCards(specs){grid.innerHTML="";cards=specs.map(makeCard);cards.forEach(c=>grid.appendChild(c.el));redrawThumbs();markSel();}
-let tok=0;function redrawThumbs(){const t=++tok;let i=0;grid.querySelectorAll(".thumb").forEach(b=>b.className="thumb bg-"+state.bg);
+function select(card){state.cur=card.spec;syncEditor();markSel();save();}
+function markSel(){cards.forEach(c=>c.el.classList.toggle("sel",c.spec===state.cur));}
+function setCards(specs){grid.innerHTML="";cards=specs.map(makeCard);cards.forEach(c=>grid.appendChild(c.el));select(cards[0]);redrawThumbs();scheduleBig();}
+let tok=0;function redrawThumbs(){const t=++tok;let i=0;
   const step=()=>{if(t!==tok)return;const t0=performance.now();while(i<cards.length&&performance.now()-t0<24)cards[i++].draw();if(i<cards.length)requestAnimationFrame(step);};requestAnimationFrame(step);}
 let thPending=false;function scheduleThumbs(){if(thPending)return;thPending=true;setTimeout(()=>{thPending=false;redrawThumbs();},120);}
-function markSel(){cards.forEach(c=>c.el.classList.toggle("sel",c.spec.seed===state.cur.seed&&JSON.stringify(c.spec)===JSON.stringify(state.cur)));}
-function generate(){saved=null;$("#backBtn").hidden=true;$("#galTitle").textContent="Exemples aléatoires";const a=[];for(let i=0;i<12;i++)a.push(newSpec(newSeed()));setCards(a);}
-$("#genBtn").addEventListener("click",generate);
+let selPending=false;function redrawSelected(){if(selPending)return;selPending=true;requestAnimationFrame(()=>{selPending=false;const c=cards.find(c=>c.spec===state.cur);if(c){c.meta();c.draw();}});}
+function updateStatus(){
+  $("#status").textContent=(variantMode?`Variantes : la première est la dentelle d'origine`:`${cards.length} exemples`)+` · longueur ${state.size} px · cliquez sur un exemple pour l'agrandir`;
+}
+function generate(first){
+  variantMode=false;saved=null;$("#backBtn").hidden=true;
+  const a=[];for(let i=0;i<COUNT;i++)a.push(newSpec(newSeed()));
+  if(first)a[0]=first;
+  setCards(a);
+}
+$("#randLace").addEventListener("click",()=>generate());
 $("#varBtn").addEventListener("click",()=>{
-  if(!saved)saved=cards.map(c=>c.spec);$("#backBtn").hidden=false;$("#galTitle").textContent="Variantes de la dentelle sélectionnée";
-  const a=[Object.assign({},state.cur)];for(let i=0;i<11;i++)a.push(mutate(state.cur,newSeed()));setCards(a);
-  document.getElementById("galTitle").scrollIntoView({behavior:"smooth",block:"start"});
+  if(!variantMode)saved=cards.map(c=>c.spec);
+  variantMode=true;$("#backBtn").hidden=false;
+  const base=state.cur,a=[base];for(let i=1;i<COUNT;i++)a.push(mutate(base,newSeed()));
+  setCards(a);
 });
-$("#backBtn").addEventListener("click",()=>{$("#backBtn").hidden=true;$("#galTitle").textContent="Exemples aléatoires";setCards(saved||[]);saved=null;});
-const origApplyBg=applyBg;applyBg=function(){origApplyBg();redrawThumbs();};
-
-$("#randLace").addEventListener("click",()=>{state.cur=newSpec(newSeed());syncEditor();renderBig();save();markSel();});
+$("#backBtn").addEventListener("click",()=>{variantMode=false;$("#backBtn").hidden=true;setCards(saved||[newSpec(newSeed())]);saved=null;});
 $("#randColor").addEventListener("click",()=>{
   // tons de dentelle : surtout clairs et doux, parfois profonds
   const r=Math.random,h=r()*360,deep=r()<0.3,s=deep?40+r()*35:20+r()*50,l=deep?18+r()*22:72+r()*20;
   const k=n=>(n+h/30)%12,a=s/100*Math.min(l/100,1-l/100),f=n=>l/100-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));
   setColor("#"+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,"0")).join(""));
 });
-renderColors();buildEditor();syncEditor();origApplyBg();renderBig();generate();
+
+renderColors();buildEditor();applyBg();generate(state.cur);
 </script>
 </body>
 </html>
