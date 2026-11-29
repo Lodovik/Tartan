@@ -1,8 +1,7 @@
-// Mise en cache pour le fonctionnement hors ligne des applications Tartan, Dentelle et Texture.
+// Mise en cache pour le fonctionnement hors ligne des applications Dentelle et Texture (l'adresse principale redirige vers Texture).
 // Pages : réseau d'abord (les mises à jour arrivent tout de suite), copie en cache si hors ligne.
-const CACHE = "tartan-dentelle-texture-v2";
-const ASSETS = ["./", "./index.html", "./dentelle.html", "./texture.html", "./tartan.webmanifest", "./dentelle.webmanifest", "./texture.webmanifest",
-  "./icons/tartan-180.png", "./icons/tartan-192.png", "./icons/tartan-512.png",
+const CACHE = "dentelle-texture-v3";
+const ASSETS = ["./", "./index.html", "./dentelle.html", "./texture.html", "./dentelle.webmanifest", "./texture.webmanifest",
   "./icons/dentelle-180.png", "./icons/dentelle-192.png", "./icons/dentelle-512.png",
   "./icons/texture-180.png", "./icons/texture-192.png", "./icons/texture-512.png"];
 

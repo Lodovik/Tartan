@@ -172,7 +172,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
     <h1>Texture</h1>
     <p>Textures raccordables : bois, pierre, tissus, papiers, métaux, abstraits, géométriques… Choisis une catégorie et clique sur une texture pour la télécharger en PNG.</p>
   </div>
-  <nav class="apps" aria-label="Applications"><a href="index.html">Tartan</a><a href="dentelle.html">Dentelle</a><a href="texture.html" aria-current="page">Texture</a></nav>
+  <nav class="apps" aria-label="Applications"><a href="texture.html?cat=ta_tartan">Tartan</a><a href="dentelle.html">Dentelle</a><a href="texture.html" aria-current="page">Texture</a></nav>
 </header>
 
 <div class="layout">
@@ -2272,6 +2272,8 @@ $("#panelClose").addEventListener("click",()=>document.body.classList.remove("pa
 })();
 
 /* ---------- Démarrage ---------- */
+const qCat=new URLSearchParams(location.search).get("cat");
+if(qCat&&META[qCat]){state.cat=qCat;history.replaceState(null,"",location.pathname+location.hash);}
 const shared=readLink();
 if(shared){state.cat=shared.cat;state.scale=shared.scale;state.relief=shared.relief;state.light=shared.light;}
 buildCats();buildParams();fillPreset();updateColorUI();renderSwatches();syncSegs();R_scale.set(state.scale);R_rel.set(state.relief);R_count.set(state.count);
