@@ -151,7 +151,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
 <header>
   <div>
     <h1>Texture</h1>
-    <p>Textures raccordables : bois, pierre, tissus, vitrail… Choisis une catégorie et clique sur une texture pour la télécharger en PNG.</p>
+    <p>Textures raccordables : bois, pierre, tissus, papiers, métaux, vitrail… Choisis une catégorie et clique sur une texture pour la télécharger en PNG.</p>
   </div>
   <nav class="apps" aria-label="Applications"><a href="index.html">Tartan</a><a href="dentelle.html">Dentelle</a><a href="texture.html" aria-current="page">Texture</a></nav>
 </header>
@@ -466,6 +466,113 @@ const CATS={
     }
     ctx.setTransform(1,0,0,1,0,0);ctx.shadowColor="transparent";}},
 };
+/* ---------- Étape 2 : tissus, papiers et métaux ---------- */
+// facettes planes par cellule : donne l'aspect froissé (les arêtes apparaissent avec le relief)
+function facets(o,u,v,G){const V=o.nz.vor(u*G,v*G,G),a=(o.nz.h2(V.id,21)-.5)*2,b=(o.nz.h2(V.id,22)-.5)*2,L=LIGHTS[o.J.light]||LIGHTS.hg;
+  return{shade:-(a*L[0]+b*L[1]),crease:1-sstep(0,.06,V.f2-V.f1)};}
+function paperGrain(o,u,v){const g1=o.F(90),g2=o.F(260);return .5*o.nz.vn(u*g1,v*g1,g1,g1)+.5*o.nz.vn(u*g2,v*g2,g2,g2);}
+Object.assign(CATS,{
+  jute:{px(o){const{N,p,nz,F}=o,n=Math.max(6,p.fils|0),w=p.serrage,irr=p.irregularite,fa=F(300),fb=F(24),s5=F(5);
+    for(let y=0;y<N;y++){const v=(y+.5)/N,j=Math.floor(v*n),fy=v*n-j;
+      for(let x=0;x<N;x++){const u=(x+.5)/N,idx=y*N+x,i=Math.floor(u*n),fx=u*n-i;
+        const sW=nz.vn(i,v*s5,n,s5),sF=nz.vn(u*s5,j,s5,n),hwW=w/2*(1+irr*.35*sW),hwF=w/2*(1+irr*.35*sF);
+        const dW=Math.abs(fx-.5)/hwW,dF=Math.abs(fy-.5)/hwF,inW=dW<1,inF=dF<1,up=((i+j)&1)===0;
+        const top=inW&&inF?(up?0:1):inW?0:inF?1:-1;
+        if(top<0){put(o,idx,.04,1);o.H[idx]=0;continue;}
+        const d=top?dF:dW,c=Math.sqrt(Math.max(0,1-d*d)),fib=top?nz.vn(u*fa,v*fb,fa,fb):nz.vn(u*fb,v*fa,fb,fa);
+        put(o,idx,.32+.36*c+.13*fib+.08*(top?sF:sW),.55+.45*c);o.H[idx]=.25+.75*c*((top===0)===up?1:.8);}}}},
+  tweed:{px(o){const{N,p,nz,F,cols,sorted}=o,n=8*Math.max(5,Math.round(p.fils/8)),hb=p.motif==="chevrons",Hc=n/8,s=F(18),hf=F(160);
+    const base=sorted[Math.floor(sorted.length/2)],dark=sorted[0],warpC=mixC(base,dark,.15),weftC=mixC(dark,base,.35),th=.92-.45*p.mouchetures;
+    for(let y=0;y<N;y++){const v=(y+.5)/N,j=Math.floor(v*n),fy=v*n-j;
+      for(let x=0;x<N;x++){const u=(x+.5)/N,idx=y*N+x,i=Math.floor(u*n),fx=u*n-i,dir=hb?(Math.floor(i/Hc)&1):0,q=(dir?i+j:i-j)&3,up=q<2;
+        const f=up?nz.vn(i,v*s,n,s):nz.vn(u*s,j,s,n);let c=up?warpC:weftC;
+        if(f>th)c=cols[Math.floor(nz.h2(up?i:j+999,up?Math.floor(v*s):Math.floor(u*s))*cols.length)];
+        const sh=cyl(up?fx:fy),ht=.9+.2*(.5+.5*nz.vn(u*hf,v*hf,hf,hf));putRGB(o,idx,c,(.65+.35*sh)*ht);o.H[idx]=(up?.6:.45)+.3*sh;}}}},
+  velours:{px(o){const{N,p,nz,F}=o,c=Math.max(4,p.cotes|0),pa=F(500),pb=F(30),l=F(3);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
+      const rib=Math.pow(Math.sin(Math.PI*fract(u*c)),.7),pile=nz.vn(u*pa,v*pb,pa,pb),low=nz.fbm(u*l,v*l,l,l,3);
+      put(o,i,.15+.6*rib+.08*pile+.08*low,.55+.45*rib);o.H[i]=rib*.9+.05*pile;}}}},
+  feutre:{px(o){const{N,p,nz,F}=o,A=F(p.duvet),B=Math.max(1,Math.round(A/10)),l=F(4);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
+      const f=(nz.vn(u*A,v*B,A,B)+nz.vn(u*B,v*A,B,A)+nz.vn((u+v)*A,(u-v)*B,A,B)+nz.vn((u-v)*A,(u+v)*B,A,B))/4,fz=.5+.9*f,low=nz.fbm(u*l,v*l,l,l,4);
+      put(o,i,.3+.3*fz+.25*low*p.nuances,1);o.H[i]=.3*fz;}}}},
+  soie:{px(o){const{N,p,nz,F}=o,k=F(3),w2=F(2),fine=F(70),sl=F(160),s4=F(4),g=F(300),moire=p.style!=="sauvage";
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,w=nz.fbm(u*w2,v*w2,w2,w2,4);let val;
+      if(moire){const band=.5+.5*Math.sin(TAU*(v*k+1.2*w)),lines=.5+.5*Math.sin(TAU*(v*fine+3*w+.6*nz.fbm(u*s4,v*s4,s4,s4,3)));val=.3+.45*band*p.reflets+.12*lines+.1*(1-p.reflets);}
+      else{const streak=sstep(.5,.9,nz.vn(u*s4,v*sl,s4,sl)),band=.5+.5*Math.sin(TAU*((u+v)+.5*w));val=.35+.35*band*p.reflets+.18*streak+.05*nz.vn(u*g,v*g,g,g);}
+      put(o,i,val,1);o.H[i]=0;}}}},
+  canevas:{px(o){const{N,p,nz,F}=o,n=Math.max(20,p.fils|0),s6=F(6),f3=F(3);
+    for(let y=0;y<N;y++){const v=(y+.5)/N,j=Math.floor(v*n),fy=v*n-j;
+      for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,ii=Math.floor(u*n),fx=u*n-ii,up=((ii+j)&1)===0;
+        const sl=up?nz.vn(ii,v*s6,n,s6):nz.vn(u*s6,j,s6,n),sh=up?cyl(fx):cyl(fy),mott=p.grain*.12*nz.fbm(u*f3,v*f3,f3,f3,4);
+        put(o,i,(up?.6:.55)+.06*sl+mott,.78+.22*sh);o.H[i]=(up?.55:.45)+.25*sh;}}}},
+  ancien:{px(o){const{N,p,nz,F}=o,l=F(3),m=F(8),sp=F(45);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
+      const low=nz.fbm(u*l,v*l,l,l,5),mid=nz.fbm(u*m,v*m,m,m,4),st=Math.max(0,nz.fbm(u*l+5,v*l+9,l,l,4));
+      const ring=Math.exp(-Math.pow((st-.22)/.025,2))*p.taches,blot=sstep(.15,.45,st)*p.taches,fox=sstep(.62,.85,nz.vn(u*sp,v*sp,sp,sp))*p.taches,gr=paperGrain(o,u,v);
+      put(o,i,.78+.1*low+.05*mid-.18*blot-.22*ring-.35*fox+.04*gr,1);o.H[i]=.5+.15*gr+.05*mid;}}}},
+  parchemin:{px(o){const{N,p,nz,F}=o,c3=F(3),f5=F(5);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
+      const cloud=nz.fbm(u*c3,v*c3,c3,c3,5),vein=Math.pow(Math.max(0,1-Math.abs(nz.fbm(u*f5+3,v*f5+7,f5,f5,5))),10),gr=paperGrain(o,u,v);
+      put(o,i,.6+.24*cloud*p.nuances-.2*vein*p.veines+.03*gr,1);o.H[i]=.5+.08*cloud+.04*gr;}}}},
+  papiersoie:{px(o){const{N,p,F}=o,G=F(p.plis),G2=G*2,k=.5+o.J.relief/100;
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,a=facets(o,u,v,G),c=a.crease,b=facets(o,u,v,G2),gr=paperGrain(o,u,v);
+      put(o,i,.76+k*(.13*a.shade+.07*b.shade)-.1*k*Math.max(c,b.crease*.6)+.02*gr,1);o.H[i]=.5;}}}},
+  kraft:{px(o){const{N,p,nz,F}=o,l=F(4),A=F(160),B=F(12);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,low=nz.fbm(u*l,v*l,l,l,4),gr=paperGrain(o,u,v);
+      const f1=nz.vn(u*A,v*B,A,B),f2=nz.vn(u*B,v*A,B,A),f3=nz.vn((u+v)*A,(u-v)*B,A,B),f4=nz.vn((u-v)*A,(u+v)*B,A,B);
+      const dk=sstep(.72,.92,Math.max(f1,f3)),lt=sstep(.72,.92,Math.max(f2,f4));
+      put(o,i,.5+.12*low+.06*gr+(lt-dk)*.18*p.fibres,1);o.H[i]=.5+.1*gr;}}}},
+  washi:{px(o){const{N,nz,F}=o,l=F(4);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;put(o,i,.8+.07*nz.fbm(u*l,v*l,l,l,4)+.03*paperGrain(o,u,v),1);o.H[i]=.5;}}},
+    post(ctx,o){const{N,p,R,lut}=o,count=Math.round(60+220*p.fibres);ctx.setTransform(N,0,0,N,0,0);ctx.lineCap="round";
+      for(let k=0;k<count;k++){const x=R(),y=R(),a=R()*TAU,L=.08+.18*R(),bend=(R()-.5)*.12,t=R()<.5?.99:.45,c=(t*255|0)*3;
+        ctx.strokeStyle=`rgba(${lut[c]|0},${lut[c+1]|0},${lut[c+2]|0},${.4+.35*R()})`;ctx.lineWidth=(.0018+.003*R())/o.J.scale;
+        const ex=x+Math.cos(a)*L,ey=y+Math.sin(a)*L,mx=(x+ex)/2-Math.sin(a)*bend,my=(y+ey)/2+Math.cos(a)*bend;
+        for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){if(Math.max(x,ex)+ox<-.05||Math.min(x,ex)+ox>1.05||Math.max(y,ey)+oy<-.05||Math.min(y,ey)+oy>1.05)continue;
+          ctx.beginPath();ctx.moveTo(x+ox,y+oy);ctx.quadraticCurveTo(mx+ox,my+oy,ex+ox,ey+oy);ctx.stroke();}}
+      ctx.setTransform(1,0,0,1,0,0);}},
+  froisse:{px(o){const{N,p,F}=o,G=F(p.plis),G3=G*3,k=.5+o.J.relief/100;
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,a=facets(o,u,v,G),b=facets(o,u,v,G3),gr=paperGrain(o,u,v);
+      put(o,i,.64+k*(.32*a.shade+.1*b.shade)-.2*k*a.crease-.07*k*b.crease+.03*gr,1);o.H[i]=.5+.05*gr;}}}},
+  aquarelle:{px(o){const{N,p,nz,F}=o,G=F(p.grain),w2=F(2);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,V=nz.vor(u*G,v*G,G),bump=Math.pow(Math.max(0,1-V.f1),1.5)*.6+.4*(.5+.5*nz.vn(u*G*2,v*G*2,G*2,G*2));
+      const wash=nz.fbm(u*w2,v*w2,w2,w2,4),inW=sstep(.02,.12,wash)*p.lavis,edge=Math.exp(-Math.pow((wash-.05)/.02,2))*p.lavis;
+      put(o,i,.9+.07*(bump-.5)-.4*inW-.15*edge,1);o.H[i]=bump*.8;}}}},
+  carton:{px(o){const{N,p,nz,F}=o,c=Math.max(3,p.cannelures|0),fa=F(200),fb=F(30);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,h=.5+.5*Math.cos(TAU*u*c),fib=nz.vn(u*fa,v*fb,fa,fb);
+      put(o,i,.32+.38*h+.08*fib,.75+.25*h);o.H[i]=h;}}}},
+  papiermarbre:{px(o){const{N,p,nz,F,cols}=o,n=cols.length,K=n*2*Math.max(1,p.bandes|0),w2=F(2),w4=F(4),comb=p.peigne|0,amp=p.tourbillons*K*.1;
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
+      const t=v*K+amp*(1.5*nz.fbm(u*w2,v*w2,w2,w2,4)+.7*nz.fbm(u*w4+3,v*w4+5,w4,w4,4))+(comb?K*.04*Math.sin(TAU*u*comb):0);
+      const b=Math.floor(t),f=t-b,c=mixC(cols[nz.md(b,n)],cols[nz.md(b+1,n)],sstep(.88,1,f));putRGB(o,i,c,.82+.18*sstep(0,.04,f));o.H[i]=0;}}}},
+  brosse:{px(o){const{N,p,nz,F}=o,a=F(4),b=F(700),b2=F(350),l=F(2);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,s=.6*nz.vn(u*a,v*b,a,b)+.4*nz.vn(u*a*2,v*b2,a*2,b2),low=nz.fbm(u*l,v*l,l,l,3);
+      const sheen=.5+.5*Math.sin(TAU*(u+.3*low));put(o,i,.35+.3*sheen*p.reflet+.12*s+.08*low,1);o.H[i]=.05*s;}}}},
+  martele:{px(o){const{N,p,nz,F}=o,G=F(p.coups),l=F(3);
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x,V=nz.vor(u*G,v*G,G),q=V.f1/(.5*(V.f1+V.f2)+1e-6),low=nz.fbm(u*l,v*l,l,l,3);
+      put(o,i,.42+.22*low+.12*q+.08*nz.h2(V.id,3),1);o.H[i]=.9*q*q;}}}},
+  rouille:{px(o){const{N,p,nz,F,lut}=o,f4=F(4),f16=F(16),f10=F(10),pt=F(120),l=F(3),r=p.rouille;
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
+      const field=.5+.5*nz.fbm(u*f4,v*f4,f4,f4,5)+.15*nz.fbm(u*f16,v*f16,f16,f16,3),rust=sstep(1-r-.05,1-r+.1,field),pit=sstep(.7,.9,nz.vn(u*pt,v*pt,pt,pt))*rust;
+      const low=nz.fbm(u*l,v*l,l,l,3),steel=[118,122,126].map(z=>z*(.85+.2*low)),k=(clamp(.25+.5*(.5+.5*nz.fbm(u*f10,v*f10,f10,f10,4)),0,1)*255|0)*3;
+      putRGB(o,i,mixC(steel,[lut[k],lut[k+1],lut[k+2]],rust),1-.3*pit);o.H[i]=rust*.4+.2*low-.2*pit;}}}},
+  vertdegris:{px(o){const{N,p,nz,F,cols}=o,n=cols.length,f3=F(3),f6=F(6),f12=F(12),c0=cols[0],c1=cols[Math.min(1,n-1)],p0=cols[Math.max(0,n-2)],p1=cols[n-1];
+    for(let y=0;y<N;y++){const v=(y+.5)/N;for(let x=0;x<N;x++){const u=(x+.5)/N,i=y*N+x;
+      const field=.5+.5*nz.fbm(u*f3,v*f3,f3,f3,5)+.12*nz.fbm(u*f12,v*f12,f12,f12,3),pat=sstep(.62-.45*p.patine,.72-.45*p.patine,field);
+      const cop=mixC(c0,c1,.5+.5*nz.fbm(u*f6,v*f6,f6,f6,4)),pa=mixC(p0,p1,.5+.5*nz.fbm(u*f12+3,v*f12+7,f12,f12,3));
+      putRGB(o,i,mixC(cop,pa,pat),1);o.H[i]=pat*.35+.08*field;}}}},
+  larmee:{px(o){const{N,p,nz,F}=o,n=Math.max(3,p.motifs|0),a=F(4),b=F(600),A=.42,B=.14,R2=Math.SQRT1_2;
+    for(let y=0;y<N;y++){const v=(y+.5)/N,j=Math.floor(v*n),ly=v*n-j-.5;
+      for(let x=0;x<N;x++){const u=(x+.5)/N,idx=y*N+x,i=Math.floor(u*n),lx=u*n-i-.5,s=((i+j)&1)?1:-1;
+        const xr=(lx+s*ly)*R2,yr=(ly-s*lx)*R2,e=(xr/A)*(xr/A)+(yr/B)*(yr/B),bump=e<1?Math.sqrt(1-e):0,st=nz.vn(u*a,v*b,a,b);
+        put(o,idx,.38+.12*st+.28*bump,1);o.H[idx]=bump*.9+.03*st;}}}},
+  or:{px(o){const{N,p,nz,F}=o,n=Math.max(2,p.feuilles|0),G=F(12),f3=F(3),f40=F(40);
+    for(let y=0;y<N;y++){const v=(y+.5)/N,j=Math.floor(v*n),lv=v*n-j;
+      for(let x=0;x<N;x++){const u=(x+.5)/N,idx=y*N+x,i=Math.floor(u*n),lu=u*n-i,d=Math.min(Math.min(lu,1-lu),Math.min(lv,1-lv)),seam=1-sstep(0,.02,d);
+        const V=nz.vor(u*G,v*G,G),crack=(1-sstep(0,.04,V.f2-V.f1))*p.craquelures,sheen=.5+.5*nz.fbm(u*f3,v*f3,f3,f3,4),wr=nz.vn(u*f40,v*f40,f40,f40);
+        put(o,idx,.35+.4*sheen+.12*(nz.h2(i,j)-.5)-.22*seam-.35*crack+.04*wr,1);o.H[idx]=.5-.3*crack-.1*seam+.05*wr;}}}},
+});
 const LIGHTS={hg:[-.7071,-.7071],h:[0,-1],hd:[.7071,-.7071]};
 // Relief : éclaire la carte de hauteur (voisins pris en boucle → reste raccordable)
 function shadeHeight(col,H,N,rel,light){
@@ -487,7 +594,7 @@ function renderJob(J,N){
   C.px(o);shadeHeight(col,H,N,J.relief,J.light);
   const img=ctx.createImageData(N,N),d=img.data;
   for(let i=0,j=0,q=0;i<N*N;i++,j+=3,q+=4){d[q]=col[j];d[q+1]=col[j+1];d[q+2]=col[j+2];d[q+3]=255;}
-  ctx.putImageData(img,0,0);return cv;
+  ctx.putImageData(img,0,0);if(C.post)C.post(ctx,o);return cv;
 }
 
 </script>
@@ -507,6 +614,48 @@ function hsl(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;const k=n=>(n+h/30)%12,a=s
 /* ---------- Catégories : noms, réglages et palettes naturelles ---------- */
 const P=(n,c)=>({n,c});
 const META={
+  jute:{name:"Toile de jute",params:[{k:"fils",l:"Fils par côté",min:8,max:40,step:1,r:[12,28]},{k:"serrage",l:"Serrage",min:.45,max:.9,step:.05,r:[.55,.8]},{k:"irregularite",l:"Irrégularité",min:0,max:1,step:.05,r:[.3,.9]}],
+    pals:[P("Naturel",["#3a2c1a","#7a6038","#a8875a","#c9ab7c"]),P("Blanchi",["#5a5448","#9a9282","#c4bba8","#e0d8c6"]),P("Teint vert",["#1e2a14","#3e5228","#5e7440","#80965c"]),P("Teint rouge",["#2a0e0a","#5a1e16","#8a3424","#b0503a"])]},
+  tweed:{name:"Tweed",params:[{k:"motif",l:"Armure",opts:[["serge","Sergé"],["chevrons","Chevrons"]]},{k:"fils",l:"Fils par côté",min:40,max:160,step:8,r:[64,128]},{k:"mouchetures",l:"Mouchetures",min:0,max:1,step:.05,r:[.2,.8]}],
+    pals:[P("Highland",["#2e3a24","#5a6a3e","#8a8a5a","#b0553a","#d8c47a","#3a4a6a"]),P("Gris chiné",["#2a2a2c","#4a4a4e","#7a7a7e","#a8a8ac","#b0182a","#e0d8c0"]),P("Brun",["#3a2618","#6a4a2e","#9a7a52","#c8a878","#4a6a8a"]),P("Bleu",["#1a2440","#2e3e66","#55688e","#8ea0c0","#c9a227"])]},
+  velours:{name:"Velours côtelé",params:[{k:"cotes",l:"Côtes par côté",min:6,max:40,step:1,r:[10,26]}],
+    pals:[P("Camel",["#3a2410","#7a5428","#a87a40","#d0a064"]),P("Bordeaux",["#1e0608","#4a0e16","#7a1a26","#a8343e"]),P("Vert olive",["#1a1e0c","#3a4218","#5e6828","#868e44"]),P("Marine",["#080e1e","#141e3e","#26345e","#3e5084"])]},
+  feutre:{name:"Feutre",params:[{k:"duvet",l:"Finesse des fibres",min:60,max:300,step:10,r:[100,220]},{k:"nuances",l:"Nuances",min:0,max:1,step:.05,r:[.2,.8]}],
+    pals:[P("Gris",["#4a4a4a","#707070","#949494","#b8b8b8"]),P("Rouge",["#4a0e10","#7a1a1c","#a82a28","#c8463e"]),P("Moutarde",["#5a420e","#8a6618","#b88a24","#d8ac44"]),P("Vert sapin",["#0e2a1c","#1a4630","#2a6446","#4a8a66"]),P("Rose",["#8a4a5a","#b86a7e","#d892a2","#f0bcc8"])]},
+  soie:{name:"Soie",params:[{k:"style",l:"Aspect",opts:[["moiree","Moirée"],["sauvage","Sauvage (shantung)"]]},{k:"reflets",l:"Reflets",min:0,max:1,step:.05,r:[.4,1]}],
+    pals:[P("Ivoire",["#8a7c62","#c4b494","#e6dac0","#f8f0e0"]),P("Émeraude",["#063a28","#0e6a48","#2a9a6e","#7ad0a8"]),P("Rubis",["#3a0610","#7a0e20","#b02a3a","#e07080"]),P("Saphir",["#06163a","#123072","#2a58b0","#80a8e8"]),P("Or",["#4a3410","#8a6420","#c49a3a","#ecd28a"])]},
+  canevas:{name:"Toile de coton",params:[{k:"fils",l:"Fils par côté",min:60,max:240,step:10,r:[90,180]},{k:"grain",l:"Nuances",min:0,max:1,step:.05,r:[.2,.7]}],
+    pals:[P("Écru",["#8a8070","#b4aa96","#d4cab4","#ebe3d0"]),P("Blanc apprêté",["#b8b6b0","#d4d2cc","#e8e6e0","#f6f5f2"]),P("Gris",["#4a4a48","#6e6e6a","#929290","#b8b8b4"]),P("Bleu de travail",["#1a2a44","#2a406a","#40598a","#6680aa"])]},
+  ancien:{name:"Papier ancien",params:[{k:"taches",l:"Taches et rousseurs",min:0,max:1,step:.05,r:[.3,1]}],
+    pals:[P("Jauni",["#5a3a1a","#9a7448","#d4b888","#efe0bc"]),P("Sépia",["#3a2412","#7a5232","#b8946a","#e0ccaa"]),P("Gris",["#4a4640","#8a8478","#c4bcae","#e8e2d6"])]},
+  parchemin:{name:"Parchemin",params:[{k:"nuances",l:"Nuances",min:0,max:1,step:.05,r:[.4,1]},{k:"veines",l:"Veines",min:0,max:1,step:.05,r:[.2,.9]}],
+    pals:[P("Classique",["#6a4a24","#a8844e","#d6bc8a","#f0e2c0"]),P("Clair",["#8a7a5a","#c0ae88","#e4d6b4","#f8f0dc"]),P("Foncé",["#3a2410","#6e4a24","#9e7444","#c8a070"])]},
+  papiersoie:{name:"Papier de soie",params:[{k:"plis",l:"Plis (finesse)",min:8,max:30,step:1,r:[10,22]}],
+    pals:[P("Blanc",["#c8c4bc","#e0ddd6","#f0eee8","#fbfaf7"]),P("Rose",["#d8a8b0","#e8c4ca","#f4dce0","#fcf0f2"]),P("Bleu ciel",["#9cb8d4","#bcd0e4","#d8e6f2","#f0f6fb"]),P("Menthe",["#a0ccb4","#bcdcc8","#d6ecde","#eef8f2"]),P("Jaune pâle",["#d8c890","#e8dcac","#f4ecc8","#fcf8e6"])]},
+  kraft:{name:"Papier kraft",params:[{k:"fibres",l:"Fibres visibles",min:0,max:1,step:.05,r:[.3,.9]}],
+    pals:[P("Brun",["#5a3a1e","#8a6238","#b08654","#c8a070"]),P("Clair",["#8a6a44","#b0905e","#ccae80","#e0c8a0"]),P("Gris",["#4a4640","#6e6a62","#928c82","#b4aea2"])]},
+  washi:{name:"Washi",params:[{k:"fibres",l:"Fibres",min:0,max:1,step:.05,r:[.3,1]}],
+    pals:[P("Blanc",["#c8c0b0","#e0d8c8","#efe8da","#faf6ee"]),P("Indigo",["#14204a","#26386e","#3e5490","#7088b8"]),P("Sakura",["#c890a0","#e0b4c0","#f0d0d8","#faeaee"]),P("Vert thé",["#6a7a4a","#94a26e","#bcc896","#dde4c0"])]},
+  froisse:{name:"Papier froissé",params:[{k:"plis",l:"Plis (finesse)",min:2,max:10,step:1,r:[3,7]}],
+    pals:[P("Blanc",["#b8b4ac","#d4d0c8","#e8e4dc","#f6f4ef"]),P("Kraft",["#5a3a1e","#8a6238","#b08654","#c8a070"]),P("Noir",["#141414","#2a2a2a","#444444","#5e5e5e"]),P("Doré",["#5a4214","#9a7428","#c8a04a","#ecd08a"])]},
+  aquarelle:{name:"Papier aquarelle",params:[{k:"grain",l:"Finesse du grain",min:20,max:90,step:2,r:[30,70]},{k:"lavis",l:"Lavis de couleur",min:0,max:1,step:.05,r:[0,.9]}],
+    pals:[P("Bleu",["#1a4a8a","#5a8ac4","#a8c8e8","#fbfaf6"]),P("Rose",["#a83a5a","#d27a94","#ecbccb","#fdfaf8"]),P("Vert",["#2a6a3a","#6aa478","#b4d8bc","#fbfbf6"]),P("Ocre",["#8a5a1a","#c4904a","#e8c896","#fdfaf4"]),P("Blanc",["#c8c4bc","#e4e0d8","#f2efe8","#fdfcf9"])],note:"la plus claire : le papier ; les autres : le lavis"},
+  carton:{name:"Carton ondulé",params:[{k:"cannelures",l:"Cannelures par côté",min:6,max:30,step:1,r:[8,20]}],
+    pals:[P("Kraft",["#4a3018","#7a5430","#a47a4c","#c49c6a"]),P("Blanc",["#9a948a","#c0bab0","#dcd6cc","#efeae2"]),P("Gris",["#3a3836","#5e5c58","#84817c","#aaa7a0"])]},
+  papiermarbre:{name:"Papier marbré",params:[{k:"bandes",l:"Bandes de couleurs",min:1,max:4,step:1,r:[1,3]},{k:"tourbillons",l:"Tourbillons",min:.5,max:4,step:.25,r:[1,3]},{k:"peigne",l:"Peigne",min:0,max:16,step:1,r:[0,10]}],
+    pals:[P("Florentin",["#1b2a4a","#b0182a","#e8c547","#f2ead8","#1f5a4a"]),P("Océan",["#0b2a5a","#1b6aa0","#7ab0e0","#f0f4f6","#c9a227"]),P("Automne",["#5a1a10","#a84a1a","#e0a040","#f4e6c8","#3a4a2a"]),P("Pastel",["#e8a0b0","#a0c4e8","#f0e0a0","#fdfaf4","#c8a8e0"])]},
+  brosse:{name:"Acier brossé",params:[{k:"reflet",l:"Reflet",min:0,max:1,step:.05,r:[.3,1]}],
+    pals:[P("Acier",["#3a3e44","#6a7078","#9aa0a8","#d0d4d8"]),P("Aluminium",["#6a6e72","#9a9ea2","#c4c8cc","#eceef0"]),P("Laiton",["#5a4214","#9a7428","#c8a04a","#ecd08a"]),P("Cuivre",["#4a2010","#8a4a24","#c07a44","#e8a878"]),P("Noir",["#1a1a1c","#2e2e32","#46464a","#6a6a70"])]},
+  martele:{name:"Métal martelé",params:[{k:"coups",l:"Coups par côté",min:6,max:24,step:1,r:[8,18]}],
+    pals:[P("Cuivre",["#4a2010","#8a4a24","#c07a44","#e8a878"]),P("Argent",["#4a4c50","#8a8e94","#c0c4ca","#eceef2"]),P("Laiton",["#5a4214","#9a7428","#c8a04a","#ecd08a"]),P("Étain",["#3e4246","#6a6e72","#94989c","#bcc0c4"])]},
+  rouille:{name:"Rouille",params:[{k:"rouille",l:"Quantité de rouille",min:.2,max:1,step:.05,r:[.4,1]}],
+    pals:[P("Rouille",["#2a1208","#6a2a10","#a8481a","#d07a34"]),P("Sombre",["#1a0c06","#4a1e0c","#7a3416","#a85a2a"]),P("Orangée",["#4a1a08","#9a3e10","#d06a20","#f0a050"])]},
+  vertdegris:{name:"Vert-de-gris",params:[{k:"patine",l:"Patine",min:0,max:1,step:.05,r:[.3,.9]}],
+    pals:[P("Classique",["#6a3418","#b06a3a","#5aa08a","#a8dcc8"]),P("Bronze",["#3a2a14","#7a5a2a","#4a8070","#90c4b0"]),P("Turquoise",["#7a3a1a","#c07a48","#2a9a9a","#9ae0d8"])],note:"2 premières : le cuivre ; 2 dernières : la patine"},
+  larmee:{name:"Tôle larmée",params:[{k:"motifs",l:"Motifs par côté",min:6,max:20,step:1,r:[8,14]}],
+    pals:[P("Acier",["#3a3e44","#6a7078","#9aa0a8","#d0d4d8"]),P("Aluminium",["#6a6e72","#9a9ea2","#c4c8cc","#eceef0"]),P("Noir",["#1a1a1c","#2e2e32","#46464a","#6a6a70"])]},
+  or:{name:"Feuille d'or",params:[{k:"feuilles",l:"Feuilles par côté",min:2,max:8,step:1,r:[3,6]},{k:"craquelures",l:"Craquelures",min:0,max:1,step:.05,r:[.2,.8]}],
+    pals:[P("Or jaune",["#5a3e0a","#a07820","#d8b048","#f8e8a0"]),P("Or rose",["#5a2a1e","#a0604a","#d8987a","#f4d0b8"]),P("Argent",["#4a4c50","#8a8e94","#c8ccd2","#f0f2f4"]),P("Cuivre",["#4a2010","#8a4a24","#c07a44","#e8a878"])]},
   bois:{name:"Bois",params:[{k:"lames",l:"Lames par tuile",min:1,max:10,step:1,r:[2,6]},{k:"veinage",l:"Densité du veinage",min:3,max:30,step:1,r:[5,16]},{k:"noeuds",l:"Nœuds",min:0,max:5,step:1,r:[0,3]}],
     pals:[P("Chêne",["#5a3a1e","#8a5a2b","#b9874d","#d8b07a"]),P("Noyer",["#2e1c12","#4a2e1c","#6e4429","#8c5a37"]),P("Pin",["#8a5a2c","#c48a4a","#e0b47c","#f0d2a0"]),P("Érable",["#9c6b3a","#c9965e","#e5c18f","#f3dcb4"]),P("Acajou",["#3d1410","#6a2418","#93402a","#b9643e"]),P("Bois grisé",["#4b4a46","#77746c","#a29d92","#c9c3b6"])]},
   parquet:{name:"Parquet",params:[{k:"style",l:"Pose",opts:[["vannerie","Vannerie"],["batons","À l'anglaise"]]},{k:"cellules",l:"Taille du motif",min:2,max:8,step:1,r:[2,5]},{k:"veinage",l:"Densité du veinage",min:3,max:30,step:1,r:[6,18]}],
@@ -555,7 +704,9 @@ const META={
     pals:[P("Lagon",["#043a5a","#0a6a8a","#1aa0b0","#8ae0e0","#ffffff"]),P("Piscine",["#0a4a8a","#1a7ac0","#4ab0e0","#bde8f8","#ffffff"]),P("Océan",["#021a30","#06304e","#0e4a6e","#4a88a8","#c8e8f0"]),P("Rivière",["#10241c","#1e3a2e","#3a5a44","#7a9a7a","#d0e0c8"])]},
 };
 const FAMILIES=[["Bois et nature",["bois","parquet","ecorce","sable","galets","terre"]],["Végétal",["pelouse","feuilles","mousse"]],
-  ["Pierre et construction",["brique","paves","carrelage","marbre","beton"]],["Tissus et matières",["lin","jean","tricot","cuir"]],
+  ["Pierre et construction",["brique","paves","carrelage","marbre","beton"]],["Tissus et matières",["lin","jean","tricot","cuir","jute","tweed","velours","feutre","soie","canevas"]],
+  ["Papiers",["ancien","parchemin","papiersoie","kraft","washi","froisse","aquarelle","carton","papiermarbre"]],
+  ["Métaux",["brosse","martele","rouille","vertdegris","larmee","or"]],
   ["Décoratif",["vitrail","mosaique","ecailles"]],["Ciel et eau",["nuages","eau"]]];
 const SCALES=[.5,.75,1,1.25,1.5,1.75,2];
 
