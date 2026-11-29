@@ -66,6 +66,17 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 
 .zone{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;margin-top:10px}
 .zone-h{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px}
+.zbtns{display:flex;gap:4px}
+.zone.locked{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.lockb[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
+.targets{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.tgt{flex:1 1 0;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 8px;cursor:pointer;font-size:12px;color:var(--muted);text-align:left;min-width:0}
+.tgt i{width:16px;height:16px;border-radius:50%;flex-shrink:0;box-shadow:inset 0 0 0 1px rgba(128,128,128,.5)}
+.tgt[aria-pressed="true"]{border-color:var(--accent);color:var(--text);font-weight:600}
+.txt{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.dings{display:flex;flex-wrap:wrap;gap:4px}
+.ding{width:30px;height:30px;border:1px solid var(--line);background:var(--bg);border-radius:7px;cursor:pointer;font-size:16px;padding:0}
+.ding:hover{border-color:var(--muted)}
 .dice{border:1px solid var(--line);background:var(--bg);border-radius:7px;width:30px;height:28px;display:grid;place-items:center;cursor:pointer;color:var(--muted);padding:0}
 .dice:hover{color:var(--text);border-color:var(--muted)}
 .dice svg{width:16px;height:16px}
@@ -112,7 +123,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
 <header>
   <div>
     <h1>Dentelle</h1>
-    <p>Bandes de dentelle unicolores sur fond transparent, raccordables, en PNG ou SVG.</p>
+    <p>Bandes de dentelle sur fond transparent, raccordables, en PNG ou SVG.</p>
   </div>
   <a class="switch" href="index.html">← Tartan et tissus</a>
 </header>
@@ -124,13 +135,26 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
       <div class="field"><div class="lbl"><span>Longueur de la bande</span><span id="sizeOut"></span></div>
         <input type="range" id="size" min="1000" max="4000" step="50" aria-label="Longueur de la bande en pixels">
         <div class="scale"><span>1000 px</span><span>4000 px</span></div></div>
-      <div class="field"><div class="lbl"><span>Répétitions sur la longueur</span><span id="kOut"></span></div>
+      <div class="field"><div class="lbl">Hauteur de la bande</div>
+        <div class="seg" data-key="hMode"><button type="button" data-v="auto" title="La hauteur découle de la longueur et du nombre de répétitions">Selon les répétitions</button><button type="button" data-v="fixe">Fixée en pixels</button></div></div>
+      <div class="field" id="kField"><div class="lbl"><span>Répétitions sur la longueur</span><span id="kOut"></span></div>
         <input type="range" id="k" min="2" max="24" step="1" aria-label="Répétitions sur la longueur"></div>
+      <div class="field" id="hField"><div class="lbl"><span>Hauteur</span><span id="heightOut"></span></div>
+        <input type="range" id="height" min="60" max="1500" step="10" aria-label="Hauteur de la bande en pixels">
+        <p class="hint">Le nombre de répétitions est alors calculé ; le motif peut être très légèrement étiré pour tomber juste.</p></div>
     </section>
 
     <section class="group">
       <div class="h2row"><h2>Couleur</h2><button class="btn" type="button" id="randColor" title="Choisir une couleur au hasard">Au hasard</button></div>
-      <div class="colors" id="colors"></div>
+      <div class="seg" data-key="colorMode" aria-label="Mode de couleur"><button type="button" data-v="mono">Monochrome</button><button type="button" data-v="bi">Bicolore</button><button type="button" data-v="degrade">Dégradé</button></div>
+      <div class="targets" id="targets">
+        <button type="button" class="tgt" data-t="1"><i id="t1sw"></i><span id="t1lbl"></span></button>
+        <button type="button" class="tgt" data-t="2"><i id="t2sw"></i><span id="t2lbl"></span></button>
+      </div>
+      <div class="field" id="gradField"><div class="lbl">Direction du dégradé</div>
+        <div class="seg" data-key="gradDir"><button type="button" data-v="v">De haut en bas</button><button type="button" data-v="h" title="Aller-retour sur la longueur, pour garder le raccord">Le long de la bande</button></div></div>
+      <div class="colors" id="colors" style="margin-top:10px"></div>
+      <p class="hint">Les ouvertures restent toujours transparentes.</p>
     </section>
 
     <section class="group">
@@ -168,7 +192,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
       <button class="btn" type="button" id="impBtn" title="Ajouter des favoris depuis un fichier exporté">Importer</button>
       <input type="file" id="impFile" accept=".json,application/json" hidden>
       <button class="btn" type="button" id="clrBtn">Vider</button>
-      <span class="hint">Le .zip contient chaque favori en PNG et en SVG, au format et à la taille choisis à gauche.</span>
+      <span class="hint">Le .zip contient chaque favori en PNG et en SVG, à la taille choisie à gauche.</span>
     </div>
     <div class="grid" id="grid"></div>
   </main>
@@ -176,7 +200,9 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
 <dialog id="zoom" aria-label="Dentelle agrandie">
   <div class="dlg-head">
     <div class="dlg-t"><strong id="zname"></strong><span class="info" id="info"></span></div>
+    <label class="check" style="margin:0"><input type="checkbox" id="seamChk"> Aperçu du raccord</label>
     <button class="btn" type="button" id="zFav">☆ Favori</button>
+    <button class="btn" type="button" id="zLink" title="Copier un lien vers cette dentelle (modifiable par la personne qui l'ouvre)">🔗 Lien</button>
     <button class="btn" type="button" id="varBtn">Variantes</button>
     <button class="btn" type="button" id="svgBtn">SVG</button>
     <button class="btn acc" type="button" id="pngBtn">Télécharger PNG</button>
@@ -186,6 +212,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
 </dialog>
 <footer>Fond transparent, bandes raccordables bout à bout. Les favoris sont enregistrés dans ce navigateur. L'application fonctionne entièrement hors ligne.</footer>
 <div class="toast" id="toast"></div>
+<input type="file" id="imgFile" accept="image/svg+xml,image/png,image/jpeg,image/webp" hidden>
 
 <script>
 "use strict";
@@ -398,7 +425,7 @@ function build(s,k,from){
     else if(s.ground==="filet"){const h=sg/2-gT*0.71;for(let j=0,yy=ya;yy<yb;j++,yy+=sg/2)for(let x=X0+(j&1?sg/2:0);x<X1+sg;x+=sg)d+=dia(x,yy,h,h);}
     else{const h=sg/2-gT/2;for(let yy=ya;yy<yb;yy+=sg)for(let x=X0;x<X1+sg;x+=sg)d+=rect(x+sg/2-h,yy+sg/2-h,x+sg/2+h,yy+sg/2+h);}
     g.push({t:"fill",d,rule:"evenodd"});}
-  if(g.length)ops.push({t:"clip",clip:region,ops:g});
+  if(g.length)ops.push({t:"clip",clip:region,ops:g,g:1});
 
   // Décors des festons
   let eCut="",eRing="",eLine="";
@@ -441,6 +468,12 @@ function build(s,k,from){
       const ber=circ(px,py+o*0.3*Lf,br)+circ(px-0.28*Lf,py+o*0.12*Lf,br*0.85)+circ(px+0.28*Lf,py+o*0.12*Lf,br*0.85);
       inst.push({sil:sil+ber,layers:[{t:"cut",d:vein}]});}
     pushShapes(ops,inst,mode,t);
+  }else if(s.motif==="texte"||s.motif==="image"){
+    // texte, symboles ou silhouette importée : image-masque répétée, ajustée à la zone
+    const key=s.motif==="texte"?"t|"+s.font+"|"+(s.text||"♥"):(s.img||""),mk=key?getMask(key):null;
+    if(mk){const bw=(100/m)*0.92*s.motifSize,bh=Math.max(4,s.bodyH-3.2*t)*s.motifSize,sc=Math.min(bw/mk.w,bh/mk.h),W=mk.w*sc,H=mk.h*sc,items=[];
+      for(let i=-from;i<=k;i++)for(let j=0;j<m;j++)items.push({x:i*100+(j+0.5)*100/m-W/2,y:cyM-H/2,w:W,h:H});
+      ops.push({t:gp?"cutimg":"img",key,items});}
   }else if(s.motif!=="aucun"&&SHAPES[s.motif]){
     const R=Math.max(2,Math.min(s.bodyH/2-1.6*t,50/m-1)*s.motifSize),inst=[];
     for(let i=-from;i<=k;i++)for(let j=0;j<m;j++)inst.push(SHAPES[s.motif](i*100+(j+0.5)*100/m,cyM,R,s.petals));
@@ -455,64 +488,61 @@ function build(s,k,from){
   return{ops,Hu};
 }
 
-/* ---------- Coins de cadre ---------- */
-// Applique une fonction de déformation à un chemin (avec subdivision des longs segments)
-function mapPath(d,fn){
-  let out="",prev=null,start=null;const re=/([MLZ])([^MLZ]*)/g;let mm;
-  const seg=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/1.5));let s="";for(let i=1;i<=n;i++){const p=fn(a[0]+dx*i/n,a[1]+dy*i/n);s+="L"+F(p[0])+","+F(p[1]);}return s;};
-  while((mm=re.exec(d))){
-    if(mm[1]==="Z"){if(prev&&start)out+=seg(prev,start);out+="Z";prev=start;continue;}
-    const xy=mm[2].split(",").map(Number);
-    if(mm[1]==="M"){const p=fn(xy[0],xy[1]);out+="M"+F(p[0])+","+F(p[1]);start=xy;}else out+=seg(prev,xy);
-    prev=xy;
-  }
-  return out;
+/* ---------- Texte, symboles et silhouettes importées : masques (blanc + transparence) ---------- */
+const FONTS={serif:'Georgia,"Times New Roman",serif',script:'"Snell Roundhand","Apple Chancery","Segoe Script","Brush Script MT",cursive',
+  sans:'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif',capitales:'Copperplate,"Copperplate Gothic Light","Trajan Pro",Georgia,serif'};
+const DINGBATS=["♥","❤","❦","❧","✿","❀","❁","✾","❃","✽","✦","✧","★","☆","❄","❅","✝","☘","♣","♠","♦","⚜","☀","☾","♪","♫","∞","✉"];
+const MASKS=new Map();
+function makeTextMask(text,font){
+  const t=(font==="capitales"?text.toUpperCase():text)||"♥",fs=200,c=document.createElement("canvas"),x=c.getContext("2d");
+  const f=`${font==="capitales"?"600 ":""}${fs}px ${FONTS[font]||FONTS.serif}`;x.font=f;
+  const mt=x.measureText(t),l=Math.ceil(mt.actualBoundingBoxLeft||0),r=Math.ceil(mt.actualBoundingBoxRight||mt.width),a=Math.ceil(mt.actualBoundingBoxAscent||fs*0.8),d=Math.ceil(mt.actualBoundingBoxDescent||fs*0.2),p=6;
+  c.width=Math.max(1,l+r+2*p);c.height=Math.max(1,a+d+2*p);x.font=f;x.fillStyle="#fff";x.fillText(t,p+l,p+a);
+  return{cv:c,w:c.width,h:c.height,url:null,tint:new Map()};
 }
-const mapOps=(ops,fn)=>ops.map(o=>o.t==="clip"?Object.assign({},o,{clip:mapPath(o.clip,fn),ops:mapOps(o.ops,fn)}):Object.assign({},o,{d:o.d?mapPath(o.d,fn):o.d}));
-const mul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
-const SWAP=[0,1,1,0,0,0],ID=[1,0,0,1,0,0],mir=p=>p.map(([x,y])=>[y,x]);
-function cornerW(Hu){const m=state.cArms;if(state.cType==="arrondi")return Hu+state.cSize*Hu+m*100;if(state.cType==="biseau")return Hu+state.cSize*Hu/Math.SQRT2+m*100;return Hu+m*100;}
-// Coin supérieur gauche en coordonnées de dessin (retourné ensuite verticalement → coin inférieur gauche)
-function cornerOps(spec){
-  const Hu=bandHeight(spec),m=state.cArms,out=state.cOut,ops=[],pieces=[];let oc,orR=Hu*0.48;
-  if(state.cType==="arrondi"){
-    const r=state.cSize*Hu,C=Hu+r,Rm=r+Hu/2,W=C+m*100,from=Math.ceil((Rm*Math.PI/4+Hu)/100)+1;
-    // droit pour x ≥ 0, quart de cercle ensuite, puis droit vers le bas (cette partie est masquée par la diagonale)
-    const fn=(x,y)=>{const rho=r+(out?y:Hu-y);if(x>=0)return[C+x,C-rho];const ph=x/Rm;
-      if(ph<-Math.PI/2)return[C-rho,C+(-ph-Math.PI/2)*Rm];return[C+rho*Math.sin(ph),C-rho*Math.cos(ph)];};
-    const band=mapOps(build(spec,m,from).ops,fn),tri=[[0,0],[W+1,0],[W+1,W+1]];
-    pieces.push([tri,ID,band],[mir(tri),SWAP,band]);oc=[C-Rm/Math.SQRT2,C-Rm/Math.SQRT2];
-  }else if(state.cType==="biseau"){
-    const Lc=state.cSize*Hu,Xj=Hu+Lc/Math.SQRT2,W=Xj+m*100,from=Math.ceil((Lc+2*Hu)/100)+1;
-    const M1=out?[1,0,0,-1,Xj,Hu]:[1,0,0,1,Xj,0],band=build(spec,m,from).ops;
-    const th=67.5*Math.PI/180,c2=Math.cos(2*th),s2=Math.sin(2*th),J=[Xj,Hu];
-    const R1=[c2,s2,s2,-c2,J[0]-c2*J[0]-s2*J[1],J[1]-s2*J[0]+c2*J[1]]; // symétrie par rapport à l'onglet à 67,5°
-    const O1=[Xj-Hu*Math.tan(Math.PI/8),0],Qi=[(Xj+Hu)/2,(Xj+Hu)/2],Qo=[O1[0]/2,O1[0]/2];
-    const arm=[O1,[W+1,0],[W+1,Hu],J],ch=[J,O1,Qo,Qi],RM=mul(R1,M1);
-    pieces.push([arm,M1,band],[ch,RM,band],[mir(arm),mul(SWAP,M1),band],[mir(ch),mul(SWAP,RM),band]);
-    oc=[(Qi[0]+Qo[0])/2,(Qi[1]+Qo[1])/2];
-  }else{
-    const W=Hu+m*100,from=Math.ceil(Hu/100)+1,M1=out?[1,0,0,-1,Hu,Hu]:[1,0,0,1,Hu,0],band=build(spec,m,from).ops,tri=[[0,0],[W+1,0],[W+1,W+1]];
-    pieces.push([tri,M1,band],[mir(tri),mul(SWAP,M1),band]);oc=[Hu/2,Hu/2];orR=Hu*0.5;
+// clé "t|police|texte" pour un texte, ou l'adresse data: de l'image importée
+function getMask(key){
+  let m=MASKS.get(key);if(m)return m.cv?m:null;
+  if(key.startsWith("t|")){const parts=key.split("|");m=makeTextMask(parts.slice(2).join("|"),parts[1]);MASKS.set(key,m);return m;}
+  m={cv:null,tint:new Map()};MASKS.set(key,m);
+  const img=new Image();img.onload=()=>{m.cv=img;m.w=img.naturalWidth;m.h=img.naturalHeight;m.url=key;scheduleBig();redrawThumbs();};img.src=key;
+  return null;
+}
+const maskURL=m=>m.url||(m.url=m.cv.toDataURL("image/png"));
+function tinted(m,color){let c=m.tint.get(color);if(c)return c;c=document.createElement("canvas");c.width=m.w;c.height=m.h;const x=c.getContext("2d");
+  x.drawImage(m.cv,0,0);x.globalCompositeOperation="source-in";x.fillStyle=color;x.fillRect(0,0,m.w,m.h);m.tint.set(color,c);return c;}
+// prépare une image importée : les parties opaques (ou foncées) deviennent la silhouette, recadrée
+async function prepImage(file){
+  const src=URL.createObjectURL(file),img=new Image();
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=src;});
+  let w=img.naturalWidth||600,h=img.naturalHeight||600;const s=600/Math.max(w,h);w=Math.max(1,Math.round(w*s));h=Math.max(1,Math.round(h*s));
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(img,0,0,w,h);URL.revokeObjectURL(src);
+  const id=x.getImageData(0,0,w,h),d=id.data;let transp=0;for(let i=3;i<d.length;i+=4)if(d[i]<200)transp++;
+  const useAlpha=transp>w*h*0.02;let x0=w,y0=h,x1=-1,y1=-1;
+  for(let i=0,p=0;i<d.length;i+=4,p++){
+    const a=useAlpha?d[i+3]:Math.max(0,Math.min(255,(200-(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]))*2.55));
+    d[i]=d[i+1]=d[i+2]=255;d[i+3]=a;
+    if(a>20){const px=p%w,py=(p/w)|0;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;}
   }
-  for(const[clip,mtx,o]of pieces)ops.push({t:"piece",clip:polyD(clip),m:mtx,ops:o});
-  if(state.cOrn!=="aucun"&&SHAPES[state.cOrn]){
-    ops.push({t:"cut",d:circ(oc[0],oc[1],orR*1.06)});
-    pushShapes(ops,[SHAPES[state.cOrn](oc[0],oc[1],orR,8)],"ajoure",spec.t);
-  }
-  return ops;
+  if(x1<0)throw new Error("vide");
+  x.putImageData(id,0,0);const o=document.createElement("canvas");o.width=x1-x0+1;o.height=y1-y0+1;
+  o.getContext("2d").drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);
+  return o.toDataURL("image/png");
 }
 
-/* ---------- Rendu canvas, relief et SVG ---------- */
-function drawOps(ctx,ops,color){
+/* ---------- Rendu canvas, couleurs, relief et SVG ---------- */
+// c1 : motifs et bordures ; c2 : fond (tulle…) en mode bicolore
+function drawOps(ctx,ops,c1,c2){
   for(const o of ops){
-    if(o.t==="clip"){ctx.save();ctx.clip(new Path2D(o.clip));drawOps(ctx,o.ops,color);ctx.restore();continue;}
-    if(o.t==="piece"){ctx.save();ctx.clip(new Path2D(o.clip));ctx.transform(...o.m);drawOps(ctx,o.ops,color);ctx.restore();continue;}
+    if(o.t==="clip"){ctx.save();ctx.clip(new Path2D(o.clip));drawOps(ctx,o.ops,o.g?c2:c1,c2);ctx.restore();continue;}
+    if(o.t==="img"||o.t==="cutimg"){const m=getMask(o.key);if(!m)continue;const cut=o.t==="cutimg";
+      ctx.globalCompositeOperation=cut?"destination-out":"source-over";const src=cut?m.cv:tinted(m,c1);
+      for(const it of o.items)ctx.drawImage(src,it.x,it.y,it.w,it.h);ctx.globalCompositeOperation="source-over";continue;}
     if(!o.d)continue;
     const cut=o.t==="cut"||o.t==="cutstroke",p=new Path2D(o.d);
     ctx.globalCompositeOperation=cut?"destination-out":"source-over";
-    if(o.t==="stroke"||o.t==="cutstroke"){ctx.lineWidth=o.w;ctx.lineJoin="round";ctx.lineCap="round";ctx.strokeStyle=cut?"#000":color;ctx.stroke(p);}
-    else{ctx.fillStyle=cut?"#000":color;ctx.fill(p,o.rule||"nonzero");}
+    if(o.t==="stroke"||o.t==="cutstroke"){ctx.lineWidth=o.w;ctx.lineJoin="round";ctx.lineCap="round";ctx.strokeStyle=cut?"#000":c1;ctx.stroke(p);}
+    else{ctx.fillStyle=cut?"#000":c1;ctx.fill(p,o.rule||"nonzero");}
   }
   ctx.globalCompositeOperation="source-over";
 }
@@ -549,57 +579,62 @@ function applyRelief(cv,threadPx){
   ctx.putImageData(img,0,0);
 }
 function bandHeight(spec){return build(spec,0).Hu;}
+// Dimensions de l'image : hauteur selon les répétitions, ou fixée (répétitions alors calculées, léger étirement possible)
 function outDims(spec){
-  const Hu=bandHeight(spec),sc=state.size/(state.k*100);
-  if(state.fmt==="coin"){const W=cornerW(Hu),c=Math.ceil(W*sc);return{corner:true,W,sc,cw:c,ch:c,k:state.k};}
-  let k=state.k;if(state.fmt==="carre")k=Math.max(k,Math.ceil(Hu/95));
-  const s2=state.size/(k*100),bandPx=Hu*s2,across=state.fmt==="carre"?state.size:Math.ceil(bandPx);
-  const o={k,sc:s2,off:(across-bandPx)/2,horiz:state.orient==="h",bumped:k!==state.k};
-  if(o.horiz){o.cw=state.size;o.ch=across;}else{o.cw=across;o.ch=state.size;}
-  return o;
+  const Hu=bandHeight(spec),L=state.size;
+  if(state.hMode==="fixe"){const H=state.height,k=Math.max(1,Math.round(L*Hu/(100*H)));return{k,Hu,sx:L/(k*100),sy:H/Hu,off:0,cw:L,ch:H,auto:true};}
+  const k=state.k,s=L/(k*100),ch=Math.ceil(Hu*s);return{k,Hu,sx:s,sy:s,off:(ch-Hu*s)/2,cw:L,ch};
 }
-function thumbDims(spec,W){
-  const Hu=bandHeight(spec);
-  if(state.fmt==="coin"){const Wc=cornerW(Hu),c=Math.round(W*0.5);return{corner:true,W:Wc,sc:c/Wc,cw:c,ch:c};}
-  const sc=W/300,ch=Math.ceil(Hu*sc);return{k:3,sc,off:(ch-Hu*sc)/2,horiz:true,cw:W,ch};
-}
+function thumbDims(spec,W){const Hu=bandHeight(spec),s=W/300,ch=Math.ceil(Hu*s);return{k:3,Hu,sx:s,sy:s,off:(ch-Hu*s)/2,cw:W,ch};}
+const colorsFor=()=>state.colorMode==="bi"?[state.color,state.color2]:[state.color,state.color];
 function renderTo(canvas,spec,o,f){
-  const cw=Math.max(1,Math.round(o.cw*f)),ch=Math.max(1,Math.round(o.ch*f)),sc=o.sc*f;
+  const cw=Math.max(1,Math.round(o.cw*f)),ch=Math.max(1,Math.round(o.ch*f)),sx=o.sx*f,sy=o.sy*f,off=o.off*f;
   canvas.width=cw;canvas.height=ch;
   const ctx=canvas.getContext("2d");ctx.clearRect(0,0,cw,ch);
-  if(o.corner){ctx.setTransform(sc,0,0,-sc,0,ch);drawOps(ctx,cornerOps(spec),state.color);}
-  else{const off=o.off*f;if(o.horiz)ctx.setTransform(sc,0,0,sc,0,off);else ctx.setTransform(0,sc,-sc,0,cw-off,0);drawOps(ctx,build(spec,o.k).ops,state.color);}
-  ctx.setTransform(1,0,0,1,0,0);
-  applyRelief(canvas,spec.t*sc);
+  ctx.setTransform(sx,0,0,sy,0,off);const[c1,c2]=colorsFor();drawOps(ctx,build(spec,o.k).ops,c1,c2);ctx.setTransform(1,0,0,1,0,0);
+  if(state.colorMode==="degrade"){ // recolore uniquement les pixels opaques : les ouvertures restent transparentes
+    const g=state.gradDir==="h"?ctx.createLinearGradient(0,0,cw,0):ctx.createLinearGradient(0,off,0,off+o.Hu*sy);
+    g.addColorStop(0,state.color);if(state.gradDir==="h"){g.addColorStop(0.5,state.color2);g.addColorStop(1,state.color);}else g.addColorStop(1,state.color2);
+    ctx.globalCompositeOperation="source-in";ctx.fillStyle=g;ctx.fillRect(0,0,cw,ch);ctx.globalCompositeOperation="source-over";}
+  applyRelief(canvas,spec.t*Math.min(sx,sy));
 }
 function toSVG(spec){
-  const o=outDims(spec),c=state.color;let defs="",id=0;
-  const ops=o.corner?cornerOps(spec):build(spec,o.k).ops,big='x="-100000" y="-100000" width="200000" height="200000"';
-  function rend(list){let out="";
+  const o=outDims(spec),ops=build(spec,o.k).ops,big='x="-100000" y="-100000" width="200000" height="200000"';let defs="",id=0;const syms=new Map();
+  let c1=state.color,c2=state.colorMode==="bi"?state.color2:state.color;
+  if(state.colorMode==="degrade"){c1=c2="url(#grad)";
+    defs+=state.gradDir==="h"?`<linearGradient id="grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${o.k*100}" y2="0"><stop offset="0" stop-color="${state.color}"/><stop offset=".5" stop-color="${state.color2}"/><stop offset="1" stop-color="${state.color}"/></linearGradient>`
+      :`<linearGradient id="grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${F(o.Hu)}"><stop offset="0" stop-color="${state.color}"/><stop offset="1" stop-color="${state.color2}"/></linearGradient>`;}
+  let blk=false;
+  function rend(list,col){let out="";
     for(const op of list){
-      if(op.t==="clip"){const cid="c"+id++;defs+=`<clipPath id="${cid}"><path d="${op.clip}"/></clipPath>`;out+=`<g clip-path="url(#${cid})">${rend(op.ops)}</g>`;continue;}
-      if(op.t==="piece"){const cid="c"+id++;defs+=`<clipPath id="${cid}"><path d="${op.clip}"/></clipPath>`;out+=`<g clip-path="url(#${cid})"><g transform="matrix(${op.m.map(Fm).join(" ")})">${rend(op.ops)}</g></g>`;continue;}
+      if(op.t==="clip"){const cid="c"+id++;defs+=`<clipPath id="${cid}"><path d="${op.clip}"/></clipPath>`;out+=`<g clip-path="url(#${cid})">${rend(op.ops,op.g?c2:col)}</g>`;continue;}
+      if(op.t==="img"||op.t==="cutimg"){const m=getMask(op.key);if(!m)continue;
+        let sid=syms.get(op.key);if(!sid){sid="s"+id++;syms.set(op.key,sid);defs+=`<symbol id="${sid}" viewBox="0 0 ${m.w} ${m.h}" preserveAspectRatio="none"><image width="${m.w}" height="${m.h}" href="${maskURL(m)}"/></symbol>`;}
+        const uses=op.items.map(it=>`<use href="#${sid}" x="${F(it.x)}" y="${F(it.y)}" width="${F(it.w)}" height="${F(it.h)}"/>`).join(""),mid="m"+id++;
+        if(op.t==="img"){defs+=`<mask id="${mid}" maskUnits="userSpaceOnUse" ${big}>${uses}</mask>`;out+=`<rect ${big} fill="${col}" mask="url(#${mid})"/>`;}
+        else{if(!blk){blk=true;defs+=`<filter id="blk"><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/></filter>`;}
+          defs+=`<mask id="${mid}" maskUnits="userSpaceOnUse" ${big}><rect ${big} fill="#fff"/><g filter="url(#blk)">${uses}</g></mask>`;out=`<g mask="url(#${mid})">${out}</g>`;}
+        continue;}
       if(!op.d)continue;
       const rule=op.rule?` fill-rule="${op.rule}"`:"";
       if(op.t==="cut"||op.t==="cutstroke"){const mid="m"+id++;
         const sh=op.t==="cut"?`<path d="${op.d}" fill="#000"${rule}/>`:`<path d="${op.d}" fill="none" stroke="#000" stroke-width="${F(op.w)}" stroke-linecap="round" stroke-linejoin="round"/>`;
         defs+=`<mask id="${mid}" maskUnits="userSpaceOnUse" ${big}><rect ${big} fill="#fff"/>${sh}</mask>`;out=`<g mask="url(#${mid})">${out}</g>`;}
-      else if(op.t==="stroke")out+=`<path d="${op.d}" fill="none" stroke="${c}" stroke-width="${F(op.w)}" stroke-linecap="round" stroke-linejoin="round"/>`;
-      else out+=`<path d="${op.d}" fill="${c}"${rule}/>`;
+      else if(op.t==="stroke")out+=`<path d="${op.d}" fill="none" stroke="${col}" stroke-width="${F(op.w)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      else out+=`<path d="${op.d}" fill="${col}"${rule}/>`;
     }return out;}
-  const body=rend(ops);
-  const tr=o.corner?`matrix(${Fm(o.sc)} 0 0 ${Fm(-o.sc)} 0 ${o.ch})`:o.horiz?`matrix(${Fm(o.sc)} 0 0 ${Fm(o.sc)} 0 ${F(o.off)})`:`matrix(0 ${Fm(o.sc)} ${Fm(-o.sc)} 0 ${F(o.cw-o.off)} 0)`;
-  let g=`<g transform="${tr}">${body}</g>`;
+  const body=rend(ops,c1);
+  let g=`<g transform="matrix(${Fm(o.sx)} 0 0 ${Fm(o.sy)} 0 ${F(o.off)})">${body}</g>`;
   const rel=state.relief/100,sh=state.shadow/100;
   if(rel||sh){ // relief approché par les filtres SVG (affichage écran ; ignoré par les machines de découpe)
-    const tp=spec.t*o.sc,L=LIGHTS[state.light]||LIGHTS.hg,az={hg:225,h:270,hd:315}[state.light]||225,r2=1.1*tp;
+    const tp=spec.t*Math.min(o.sx,o.sy),L=LIGHTS[state.light]||LIGHTS.hg,az={hg:225,h:270,hd:315}[state.light]||225,r2=1.1*tp;
     let f=`<filter id="relief" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">`;
     f+=rel?`<feGaussianBlur in="SourceAlpha" stdDeviation="${F(0.45*tp)}" result="b"/><feDiffuseLighting in="b" surfaceScale="${F(1.2*tp*rel)}" diffuseConstant="1" lighting-color="#fff" result="l"><feDistantLight azimuth="${az}" elevation="55"/></feDiffuseLighting><feComposite in="SourceGraphic" in2="l" operator="arithmetic" k1="${F(rel*1.22)}" k2="${F(1-rel)}" result="m"/><feComposite in="m" in2="SourceAlpha" operator="in" result="g"/>`
             :`<feMerge result="g"><feMergeNode in="SourceGraphic"/></feMerge>`;
     if(sh)f+=`<feGaussianBlur in="SourceAlpha" stdDeviation="${F(r2*0.6)}" result="sb"/><feOffset in="sb" dx="${F(-L[0]*r2*0.9)}" dy="${F(-L[1]*r2*0.9)}" result="so"/><feComponentTransfer in="so" result="sa"><feFuncA type="linear" slope="${F(sh*0.65)}"/></feComponentTransfer><feMerge><feMergeNode in="sa"/><feMergeNode in="g"/></feMerge>`;
     f+=`</filter>`;defs+=f;g=`<g filter="url(#relief)">${g}</g>`;
   }
-  return`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${o.cw}" height="${o.ch}" viewBox="0 0 ${o.cw} ${o.ch}"><defs>${defs}</defs>${g}</svg>`;
+  return`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${o.cw}" height="${o.ch}" viewBox="0 0 ${o.cw} ${o.ch}"><defs>${defs}</defs>${g}</svg>`;
 }
 
 /* ---------- Paramètres de la dentelle ---------- */
@@ -613,12 +648,17 @@ const SCHEMA=[
     ["fleur","Fleur","Floral"],["rosace","Rosace","Floral"],["tulipe","Tulipe","Floral"],["trefle","Trèfle","Floral"],["feuilles","Feuilles","Floral"],["vigne","Vigne","Floral"],
     ["coeur","Cœur","Romantique"],["noeud","Nœud","Romantique"],["papillon","Papillon","Romantique"],["goutte","Goutte","Romantique"],
     ["losange","Losange","Géométrique"],["cercles","Cercles","Géométrique"],["etoile","Étoile","Géométrique"],["croix","Croix","Géométrique"],["volute","Volute","Géométrique"],["eventail","Éventail","Géométrique"],
-    ["flocon","Flocon","Fêtes et hiver"],["sapin","Sapin","Fêtes et hiver"],["aucun","Aucun"]]},
-  {zone:"Motif principal",key:"motifFill",label:"Rendu",type:"select",options:[["ajoure","Ajouré"],["plein","Plein"],["contour","Contour"]],show:s=>s.motif!=="aucun"&&s.ground!=="plein"},
+    ["flocon","Flocon","Fêtes et hiver"],["sapin","Sapin","Fêtes et hiver"],
+    ["texte","Texte ou symboles","Personnalisé"],["image","Silhouette importée","Personnalisé"],["aucun","Aucun"]]},
+  {zone:"Motif principal",key:"text",label:"Texte ou symboles (répété)",type:"text",show:s=>s.motif==="texte"},
+  {zone:"Motif principal",key:"_dings",label:"Ajouter un symbole",type:"dingbats",show:s=>s.motif==="texte"},
+  {zone:"Motif principal",key:"font",label:"Police",type:"select",options:[["serif","Serif élégante"],["script","Calligraphie"],["sans","Moderne"],["capitales","Capitales"]],show:s=>s.motif==="texte"},
+  {zone:"Motif principal",key:"_img",label:"Silhouette",type:"file",show:s=>s.motif==="image"},
+  {zone:"Motif principal",key:"motifFill",label:"Rendu",type:"select",options:[["ajoure","Ajouré"],["plein","Plein"],["contour","Contour"]],show:s=>s.motif!=="aucun"&&s.ground!=="plein"&&s.motif!=="texte"&&s.motif!=="image"},
   {zone:"Motif principal",key:"motifCount",label:"Motifs par répétition",type:"range",min:1,max:3,step:1,show:s=>s.motif!=="aucun"},
   {zone:"Motif principal",key:"motifSize",label:"Taille du motif",type:"range",min:0.4,max:1,step:0.05,show:s=>s.motif!=="aucun",fmt:v=>Math.round(v*100)+" %"},
   {zone:"Motif principal",key:"petals",label:"Pétales / branches",type:"range",min:4,max:12,step:1,show:s=>["fleur","rosace","etoile","eventail"].includes(s.motif)},
-  {zone:"Motif principal",key:"secondary",label:"Petits motifs entre les grands",type:"select",options:[["aucun","Aucun"],["points","Points"],["anneaux","Anneaux"],["fleurettes","Fleurettes"]],show:s=>s.motif!=="aucun"&&s.motif!=="vigne"},
+  {zone:"Motif principal",key:"secondary",label:"Petits motifs entre les grands",type:"select",options:[["aucun","Aucun"],["points","Points"],["anneaux","Anneaux"],["fleurettes","Fleurettes"]],show:s=>!["aucun","vigne","texte","image"].includes(s.motif)},
   {zone:"Motif principal",key:"bodyH",label:"Hauteur de la zone",type:"range",min:20,max:90,step:1},
   {zone:"Motif principal",key:"filets",label:"Filets au-dessus et au-dessous",type:"check"},
   {zone:"Fond",key:"ground",type:"select",options:[["tulle","Tulle (hexagones)"],["filet","Filet (losanges)"],["grille","Grille (carrés)"],["points","Semis de points"],["plein","Plein (broderie ajourée)"],["vide","Vide"]]},
@@ -630,7 +670,7 @@ const SCHEMA=[
   {zone:"Bord du bas",key:"edgePicots",label:"Picots par feston",type:"range",min:0,max:5,step:1,show:s=>s.bottom!=="droit",fmt:v=>v?String(v):"aucun"},
 ];
 const ZONES=[...new Set(SCHEMA.map(f=>f.zone))];
-const ALL_MOTIFS=SCHEMA.find(f=>f.key==="motif").options.map(o=>o[0]).filter(v=>v!=="aucun");
+const ALL_MOTIFS=SCHEMA.find(f=>f.key==="motif").options.map(o=>o[0]).filter(v=>!["aucun","texte","image"].includes(v));
 const THEMES={
   tous:{name:"Tous les thèmes"},
   classique:{name:"Classique",motifs:["fleur","rosace","losange","cercles","eventail"],bottoms:["festons","festons","eventails","vagues"]},
@@ -644,7 +684,7 @@ function randomSpec(r){
   const s={t:pick(r,[1.2,1.5,1.8,2,2,2.4,3]),
     top:pick(r,["aucun","ligne","ligne","double","picots","miroir","miroir"]),topPicots:randInt(r,4,12),
     ribbon:pick(r,["aucun","aucun","aucun","oeillets","fentes","losanges"]),ribbonCount:randInt(r,1,4),
-    motif:pick(r,ALL_MOTIFS),motifFill:pick(r,["ajoure","ajoure","ajoure","plein","contour"]),motifCount:pick(r,[1,1,1,2,2,3]),
+    motif:pick(r,ALL_MOTIFS),text:"♥",font:"serif",motifFill:pick(r,["ajoure","ajoure","ajoure","plein","contour"]),motifCount:pick(r,[1,1,1,2,2,3]),
     motifSize:Math.round((0.65+r()*0.35)*20)/20,petals:randInt(r,5,10),
     secondary:pick(r,["aucun","aucun","points","anneaux","fleurettes"]),bodyH:randInt(r,28,70),filets:r()<0.35,
     ground:pick(r,["tulle","tulle","tulle","filet","grille","points","plein","vide"]),groundSize:randInt(r,10,24),
@@ -656,41 +696,58 @@ function randomSpec(r){
   if(s.ground==="vide"&&s.motif==="aucun")s.motif="fleur";
   return s;
 }
-function clampSpec(s){for(const f of SCHEMA){if(f.type==="range")s[f.key]=Math.min(f.max,Math.max(f.min,+s[f.key]||f.min));
-  else if(f.type==="select"&&!f.options.some(o=>o[0]===s[f.key]))s[f.key]=f.options[0][0];}return s;}
+function clampSpec(s){
+  for(const f of SCHEMA){if(f.type==="range")s[f.key]=Math.min(f.max,Math.max(f.min,+s[f.key]||f.min));
+    else if(f.type==="select"&&!f.options.some(o=>o[0]===s[f.key]))s[f.key]=f.options[0][0];}
+  s.text=typeof s.text==="string"?s.text.slice(0,40):"♥";
+  if(s.img&&!(typeof s.img==="string"&&s.img.startsWith("data:image/")))delete s.img;
+  if(s.motif==="image"&&!s.img)s.motif="fleur";
+  s.filets=!!s.filets;return s;
+}
 function newSpec(seed){const s=randomSpec(mulberry32(seed));s.seed=seed;return s;}
+// Cadenas : les zones verrouillées gardent les réglages de la dentelle de référence
+const lockedZones=()=>ZONES.filter(z=>state.locks[z]);
+function applyLocks(s,base){
+  for(const z of lockedZones()){for(const f of SCHEMA)if(f.zone===z&&!f.key.startsWith("_"))s[f.key]=base[f.key];if(z==="Motif principal"){if(base.img)s.img=base.img;else delete s.img;}}
+  return s;
+}
 function mutate(spec,seed){
-  const r=mulberry32(seed),v=Object.assign({},spec,{seed}),rnd=randomSpec(r),zs=ZONES.filter(z=>z!=="Fil");
-  for(let i=0,n=randInt(r,1,2);i<n;i++){const z=pick(r,zs);for(const f of SCHEMA)if(f.zone===z)v[f.key]=rnd[f.key];}
-  v.bodyH=Math.round(v.bodyH*(0.8+r()*0.4));v.depth=Math.round(v.depth*(0.75+r()*0.5));
-  if(r()<0.4)v.t=Math.round(v.t*(0.8+r()*0.4)*10)/10;
+  const r=mulberry32(seed),v=Object.assign({},spec,{seed}),rnd=randomSpec(r),zs=ZONES.filter(z=>z!=="Fil"&&!state.locks[z]);
+  for(let i=0,n=Math.min(zs.length,randInt(r,1,2));i<n;i++){const z=pick(r,zs);for(const f of SCHEMA)if(f.zone===z&&!f.key.startsWith("_")&&!["text","font"].includes(f.key))v[f.key]=rnd[f.key];}
+  if(v.motif==="image"&&!v.img)v.motif=spec.motif==="image"?"image":v.motif;
+  if(!state.locks["Motif principal"])v.bodyH=Math.round(v.bodyH*(0.8+r()*0.4));
+  if(!state.locks["Bord du bas"])v.depth=Math.round(v.depth*(0.75+r()*0.5));
+  if(!state.locks["Fil"]&&r()<0.4)v.t=Math.round(v.t*(0.8+r()*0.4)*10)/10;
   return clampSpec(v);
 }
 
 /* ---------- État ---------- */
 const COLORS=[["#ffffff","Blanc"],["#f7f1e3","Ivoire"],["#eadbc0","Crème"],["#e6cfa3","Champagne"],["#c9a227","Or"],["#c0c6cc","Argent"],["#e7bfc4","Rose poudré"],["#b9d3ea","Bleu ciel"],["#c9b6e4","Lavande"],["#6d1a2a","Bordeaux"],["#1b2a4a","Marine"],["#111111","Noir"]];
-const state={fmt:"bande",size:2500,orient:"h",k:6,color:"#ffffff",bg:"damier",theme:"tous",
-  cType:"carre",cSize:0.5,cOrn:"aucun",cArms:2,cOut:true,relief:0,light:"hg",shadow:0,cur:null};
-const SAVED_KEYS=["fmt","size","orient","k","color","bg","theme","cType","cSize","cOrn","cArms","cOut","relief","light","shadow"];
+const state={size:2500,k:6,hMode:"auto",height:400,color:"#ffffff",color2:"#c9a227",colorMode:"mono",gradDir:"v",target:1,bg:"damier",theme:"tous",
+  relief:0,light:"hg",shadow:0,locks:{},lastImg:"",seam:false,cur:null};
+const SAVED_KEYS=["size","k","hMode","height","color","color2","colorMode","gradDir","bg","theme","relief","light","shadow","locks","lastImg","seam"];
 try{const s=JSON.parse(localStorage.getItem("dentelle-settings")||"null");
-  if(s){for(const k of SAVED_KEYS)if(k in s&&typeof s[k]===typeof state[k])state[k]=s[k];
-    if(s.cur&&typeof s.cur==="object"){state.cur=clampSpec(Object.assign(randomSpec(mulberry32(1)),s.cur));}}}catch(e){}
-state.fmt="bande";state.orient="h";
+  if(s){for(const k of SAVED_KEYS)if(k in s&&s[k]!==null&&typeof s[k]===typeof state[k])state[k]=s[k];
+    if(s.cur&&typeof s.cur==="object"){state.cur=clampSpec(Object.assign(randomSpec(mulberry32(1)),s.cur));state.cur.seed=s.cur.seed>>>0;}}}catch(e){}
 try{if(!localStorage.getItem("dentelle-v2")){state.size=2500;localStorage.setItem("dentelle-v2","1");}}catch(e){}
 if(!(state.size>=1000&&state.size<=4000))state.size=2500;state.size=Math.round(state.size/50)*50;
-if(!/^#[0-9a-f]{6}$/i.test(state.color))state.color="#ffffff";
+if(!(state.height>=60&&state.height<=1500))state.height=400;
+for(const k of["color","color2"])if(!/^#[0-9a-f]{6}$/i.test(state[k]))state[k]=k==="color"?"#ffffff":"#c9a227";
+if(!["mono","bi","degrade"].includes(state.colorMode))state.colorMode="mono";
 if(!THEMES[state.theme])state.theme="tous";
+if(typeof state.lastImg!=="string"||!state.lastImg.startsWith("data:image/"))state.lastImg="";
 if(!state.cur)state.cur=newSpec(newSeed());
 function save(){try{localStorage.setItem("dentelle-settings",JSON.stringify(state));}catch(e){}}
 
-/* ---------- Favoris : seules les « recettes » sont stockées (quelques centaines d'octets chacune) ---------- */
+/* ---------- Favoris : seules les « recettes » sont stockées ---------- */
 let favs=[];
 try{const f=JSON.parse(localStorage.getItem("dentelle-favs")||"[]");if(Array.isArray(f))favs=f.filter(x=>x&&x.spec);}catch(e){}
-const SNAP_KEYS=["color","relief","light","shadow"];
-const favKey=(spec,snap)=>JSON.stringify(spec)+"|"+SNAP_KEYS.map(k=>(snap||state)[k]).join("|");
+const SNAP_KEYS=["color","color2","colorMode","gradDir","relief","light","shadow"];
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36)+s.length.toString(36);}
+const favKey=(spec,snap)=>hashStr(JSON.stringify(spec)+"|"+SNAP_KEYS.map(k=>(snap||state)[k]).join("|"));
 function saveFavs(){try{localStorage.setItem("dentelle-favs",JSON.stringify(favs));return true;}catch(e){toast("Stockage du navigateur plein : exporte puis vide quelques favoris");return false;}}
-function withSnap(snap,fn){if(!snap)return fn();const keep={};for(const k of SNAP_KEYS){keep[k]=state[k];state[k]=snap[k];}try{return fn();}finally{Object.assign(state,keep);}}
-const isFav=spec=>favs.some(f=>f.key===favKey(spec));
+function withSnap(snap,fn){if(!snap)return fn();const keep={};for(const k of SNAP_KEYS){keep[k]=state[k];if(k in snap)state[k]=snap[k];}try{return fn();}finally{Object.assign(state,keep);}}
+const isFav=spec=>{const k=favKey(spec);return favs.some(f=>f.key===k);};
 function toggleFav(spec){
   const k=favKey(spec),i=favs.findIndex(f=>f.key===k);
   if(i>=0){favs.splice(i,1);toast("Retiré des favoris");}
@@ -698,56 +755,127 @@ function toggleFav(spec){
   saveFavs();updateFavUI();
 }
 
+/* ---------- Lien partageable : la recette est encodée dans l'adresse ---------- */
+const ONLINE="https://lodovik.github.io/Tartan/dentelle.html";
+const b64e=s=>{const u=new TextEncoder().encode(s);let b="";for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(b).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");};
+const b64d=s=>{const b=atob(s.replace(/-/g,"+").replace(/_/g,"/"));return new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)));};
+function shareLink(spec){
+  const s=JSON.parse(JSON.stringify(spec)),lost=s.motif==="image";delete s.img;
+  const p={a:"d",v:1,s,c:{},o:{size:state.size,k:state.k,hMode:state.hMode,height:state.height}};for(const k of SNAP_KEYS)p.c[k]=state[k];
+  return{url:(location.protocol==="file:"?ONLINE:location.origin+location.pathname)+"#d="+b64e(JSON.stringify(p)),lost};
+}
+function copyLink(spec){
+  const{url,lost}=shareLink(spec),done=()=>toast(lost?"Lien copié (sans l'image importée, trop lourde pour un lien)":"Lien copié : colle-le dans un message ou un courriel");
+  const fallback=()=>prompt("Copie ce lien :",url);
+  try{if(navigator.clipboard)navigator.clipboard.writeText(url).then(done,fallback);else fallback();}catch(e){fallback();}
+}
+function readLink(){
+  const m=location.hash.match(/^#d=([\w-]+)/);if(!m)return null;
+  try{const p=JSON.parse(b64d(m[1]));if(p.a!=="d"||!p.s)return null;
+    const c=p.c||{},o=p.o||{};
+    for(const k of["color","color2"])if(/^#[0-9a-f]{6}$/i.test(c[k]||""))state[k]=c[k];
+    if(["mono","bi","degrade"].includes(c.colorMode))state.colorMode=c.colorMode;if(["v","h"].includes(c.gradDir))state.gradDir=c.gradDir;
+    if(LIGHTS[c.light])state.light=c.light;for(const k of["relief","shadow"])if(c[k]>=0&&c[k]<=100)state[k]=+c[k];
+    if(o.size>=1000&&o.size<=4000)state.size=Math.round(o.size/50)*50;if(o.k>=2&&o.k<=24)state.k=o.k|0;
+    if(["auto","fixe"].includes(o.hMode))state.hMode=o.hMode;if(o.height>=60&&o.height<=1500)state.height=o.height|0;
+    const spec=clampSpec(Object.assign(randomSpec(mulberry32(1)),p.s));spec.seed=(p.s.seed>>>0)||newSeed();
+    history.replaceState(null,"",location.pathname+location.search);save();return spec;
+  }catch(e){return null;}
+}
+
 /* ---------- Interface ---------- */
-let toastTimer;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("on"),2600);}
+let toastTimer;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("on"),2800);}
 const ICON_VAR='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.4 3.4l2 2M10.6 10.6l2 2M3.4 12.6l2-2M10.6 5.4l2-2"/></svg>';
 const ICON_STAR='<svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"><path d="M8 1.6l1.95 4 4.4.6-3.2 3.05.78 4.35L8 11.5l-3.93 2.1.78-4.35L1.65 6.2l4.4-.6z"/></svg>';
-function updateFmtUI(){}
-function settingsChanged(thumbsToo){save();updateFmtUI();scheduleBig();if(thumbsToo)scheduleThumbs();}
+const ICON_LOCK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
+const ICON_OPEN='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5-.6"/></svg>';
+const ICON_LINK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l3-3M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"/></svg>';
+function syncSegs(){
+  for(const seg of document.querySelectorAll(".seg[data-key]")){
+    const v=String(state[seg.dataset.key]);
+    for(const b of seg.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.v===v));
+  }
+}
+function updateImageUI(){$("#kField").hidden=state.hMode==="fixe";$("#hField").hidden=state.hMode!=="fixe";}
+function updateColorUI(){
+  if(state.colorMode==="mono")state.target=1;
+  $("#targets").hidden=state.colorMode==="mono";$("#gradField").hidden=state.colorMode!=="degrade";
+  const deg=state.colorMode==="degrade";
+  $("#t1lbl").textContent=deg?"Début":"Motifs et bordures";$("#t2lbl").textContent=deg?"Fin":"Fond (tulle, filet…)";
+  $("#t1sw").style.background=state.color;$("#t2sw").style.background=state.color2;
+  document.querySelectorAll(".tgt").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.t===state.target)));
+}
+function settingsChanged(thumbsToo){save();updateImageUI();updateColorUI();scheduleBig();if(thumbsToo)scheduleThumbs();}
 document.querySelectorAll(".seg[data-key]").forEach(seg=>{
-  const key=seg.dataset.key,sync=()=>seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===String(state[key]))));
-  seg.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state[key]=key==="size"?+b.dataset.v:b.dataset.v;sync();
-    if(key==="bg"){save();applyBg();}else settingsChanged(["fmt","cType","light"].includes(key));});
-  sync();
+  const key=seg.dataset.key;
+  seg.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state[key]=b.dataset.v;syncSegs();
+    if(key==="bg"){save();applyBg();}else{if(key==="colorMode")renderColors();settingsChanged(["light","colorMode","gradDir"].includes(key));}});
 });
+syncSegs();
+document.querySelectorAll(".tgt").forEach(b=>b.addEventListener("click",()=>{state.target=+b.dataset.t;updateColorUI();renderColors();}));
 function bindRange(id,key,fmt,thumbs){const el=$("#"+id),out=$("#"+id+"Out");el.value=state[key];const show=()=>{if(out)out.textContent=fmt?fmt(state[key]):state[key];};show();
-  el.addEventListener("input",()=>{state[key]=+el.value;show();updateFmtUI();scheduleBig();if(thumbs)scheduleThumbs();});el.addEventListener("change",save);}
-bindRange("k","k");bindRange("size","size",v=>v+" px");
-bindRange("relief","relief",v=>v?v+" %":"aucun",true);bindRange("shadow","shadow",v=>v?v+" %":"aucune",true);
+  el.addEventListener("input",()=>{state[key]=+el.value;show();scheduleBig();if(thumbs)scheduleThumbs();});el.addEventListener("change",save);return{set:v=>{el.value=v;show();}};}
+const R_k=bindRange("k","k"),R_size=bindRange("size","size",v=>v+" px"),R_h=bindRange("height","height",v=>v+" px");
+const R_rel=bindRange("relief","relief",v=>v?v+" %":"aucun",true),R_sh=bindRange("shadow","shadow",v=>v?v+" %":"aucune",true);
 const themeSel=$("#theme");themeSel.innerHTML=Object.entries(THEMES).map(([k,t])=>`<option value="${k}">${t.name}</option>`).join("");themeSel.value=state.theme;
 themeSel.addEventListener("change",()=>{state.theme=themeSel.value;save();generate();});
+const seamChk=$("#seamChk");seamChk.checked=state.seam;seamChk.addEventListener("change",()=>{state.seam=seamChk.checked;save();renderBig();});
 
 function renderColors(){
-  const box=$("#colors");box.innerHTML="";
+  const box=$("#colors"),cur=state.target===2?state.color2:state.color;box.innerHTML="";
   COLORS.forEach(([c,n])=>{const b=document.createElement("button");b.type="button";b.className="cs";b.style.background=c;b.title=n;b.setAttribute("aria-label",n);
-    b.setAttribute("aria-pressed",String(c===state.color));b.addEventListener("click",()=>setColor(c));box.appendChild(b);});
-  const inp=document.createElement("input");inp.type="color";inp.value=state.color;inp.title="Autre couleur";inp.setAttribute("aria-label","Autre couleur");
-  inp.addEventListener("input",()=>{state.color=inp.value;box.querySelectorAll(".cs").forEach(b=>b.setAttribute("aria-pressed","false"));scheduleBig();scheduleThumbs();});
+    b.setAttribute("aria-pressed",String(c===cur));b.addEventListener("click",()=>setColor(c));box.appendChild(b);});
+  const inp=document.createElement("input");inp.type="color";inp.value=cur;inp.title="Autre couleur";inp.setAttribute("aria-label","Autre couleur");
+  inp.addEventListener("input",()=>{state[state.target===2?"color2":"color"]=inp.value;box.querySelectorAll(".cs").forEach(b=>b.setAttribute("aria-pressed","false"));updateColorUI();scheduleBig();scheduleThumbs();});
   inp.addEventListener("change",()=>{save();renderColors();});
-  box.appendChild(inp);
+  box.appendChild(inp);updateColorUI();
 }
-function setColor(c){state.color=c;save();renderColors();renderBig();if(mode!=="favs")redrawThumbs();}
+function setColor(c){state[state.target===2?"color2":"color"]=c;save();renderColors();renderBig();if(mode!=="favs")redrawThumbs();}
+function laceTone(r,h,deep){const s=deep?40+r()*35:20+r()*50,l=deep?18+r()*22:72+r()*20,k=n=>(n+h/30)%12,a=s/100*Math.min(l/100,1-l/100),f=n=>l/100-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));
+  return"#"+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,"0")).join("");}
+$("#randColor").addEventListener("click",()=>{
+  // tons de dentelle : surtout clairs et doux, parfois profonds ; en bicolore/dégradé, deux tons qui s'accordent
+  const r=Math.random,h=r()*360,deep=r()<0.3;state.color=laceTone(r,h,deep);
+  if(state.colorMode!=="mono")state.color2=laceTone(r,h+pick(r,[30,150,180,210,330]),r()<0.5?!deep:deep);
+  save();renderColors();renderBig();if(mode!=="favs")redrawThumbs();
+});
 
 const DICE='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="12" height="12" rx="3"/><circle cx="5.5" cy="5.5" r=".9" fill="currentColor"/><circle cx="10.5" cy="10.5" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/></svg>';
 const optHTML=opts=>{const groups=new Map(),flat=[];for(const o of opts){if(o[2]){if(!groups.has(o[2]))groups.set(o[2],[]);groups.get(o[2]).push(o);}else flat.push(o);}
   const op=([v,l])=>`<option value="${v}">${l}</option>`;return[...groups].map(([g,os])=>`<optgroup label="${g}">${os.map(op).join("")}</optgroup>`).join("")+flat.map(op).join("");};
-const fieldEls=[];
+const fieldEls=[],zoneEls=[];
 function buildEditor(){
-  const box=$("#editor");box.innerHTML="";fieldEls.length=0;
+  const box=$("#editor");box.innerHTML="";fieldEls.length=0;zoneEls.length=0;
   for(const z of ZONES){
     const sec=document.createElement("div");sec.className="zone";
-    sec.innerHTML=`<div class="zone-h"><span>${z}</span><button class="dice" type="button" title="Au hasard pour « ${z} »" aria-label="Au hasard pour ${z}">${DICE}</button></div>`;
-    sec.querySelector(".dice").addEventListener("click",()=>{const rnd=randomSpec(mulberry32(newSeed()));for(const f of SCHEMA)if(f.zone===z)state.cur[f.key]=rnd[f.key];changed();});
+    sec.innerHTML=`<div class="zone-h"><span>${z}</span><span class="zbtns"><button class="dice lockb" type="button"></button><button class="dice" type="button" title="Au hasard pour « ${z} »" aria-label="Au hasard pour ${z}">${DICE}</button></span></div>`;
+    const lb=sec.querySelector(".lockb");
+    lb.addEventListener("click",()=>{state.locks[z]=!state.locks[z];if(!state.locks[z])delete state.locks[z];save();syncLocks();updateStatus();
+      toast(state.locks[z]?`« ${z} » verrouillé : « Au hasard » et les variantes le garderont`:`« ${z} » déverrouillé`);});
+    sec.querySelector(".dice:not(.lockb)").addEventListener("click",()=>{const rnd=randomSpec(mulberry32(newSeed()));for(const f of SCHEMA)if(f.zone===z&&!f.key.startsWith("_")&&!["text","font"].includes(f.key))state.cur[f.key]=rnd[f.key];changed();});
+    zoneEls.push({z,sec,lb});
     for(const f of SCHEMA.filter(f=>f.zone===z)){
-      const el=document.createElement("div");el.className="field";let input,out;
+      const el=document.createElement("div");el.className="field";let input=null,out=null;
       if(f.type==="select"){
         el.innerHTML=(f.label?`<div class="lbl">${f.label}</div>`:"")+`<select aria-label="${f.label||z}">${optHTML(f.options)}</select>`;
-        input=el.querySelector("select");input.addEventListener("change",()=>{state.cur[f.key]=input.value;changed();});
+        input=el.querySelector("select");
+        input.addEventListener("change",()=>{state.cur[f.key]=input.value;
+          if(f.key==="motif"&&input.value==="image"&&!state.cur.img){if(state.lastImg)state.cur.img=state.lastImg;else $("#imgFile").click();}
+          changed();});
       }else if(f.type==="range"){
         el.innerHTML=`<div class="lbl"><span>${f.label}</span><span class="o"></span></div><input type="range" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${f.label}">`;
         input=el.querySelector("input");out=el.querySelector(".o");
         input.addEventListener("input",()=>{state.cur[f.key]=+input.value;out.textContent=f.fmt?f.fmt(+input.value):input.value;changed(true);});
         input.addEventListener("change",save);
+      }else if(f.type==="text"){
+        el.innerHTML=`<div class="lbl">${f.label}</div><input type="text" class="txt" maxlength="40" aria-label="${f.label}">`;
+        input=el.querySelector("input");input.addEventListener("input",()=>{state.cur[f.key]=input.value;changed(true);});input.addEventListener("change",save);
+      }else if(f.type==="dingbats"){
+        el.innerHTML=`<div class="lbl">${f.label}</div><div class="dings">${DINGBATS.map(d=>`<button type="button" class="ding" title="Ajouter ${d}">${d}</button>`).join("")}</div>`;
+        el.querySelectorAll(".ding").forEach(b=>b.addEventListener("click",()=>{state.cur.text=((state.cur.text||"")+b.textContent).slice(-40);changed();}));
+      }else if(f.type==="file"){
+        el.innerHTML=`<div class="lbl">${f.label}</div><div class="row-l"><button class="btn" type="button">Importer une image…</button><span class="hint o"></span></div><p class="hint">SVG, PNG ou JPG : les parties opaques (ou foncées sur fond clair) deviennent la dentelle.</p>`;
+        el.querySelector("button").addEventListener("click",()=>$("#imgFile").click());out=el.querySelector(".o");
       }else{
         el.innerHTML=`<label class="check"><input type="checkbox"> ${f.label}</label>`;
         input=el.querySelector("input");input.addEventListener("change",()=>{state.cur[f.key]=input.checked;changed();});
@@ -756,17 +884,25 @@ function buildEditor(){
     }
     box.appendChild(sec);
   }
+  syncLocks();
 }
+function syncLocks(){for(const{z,sec,lb}of zoneEls){const on=!!state.locks[z];sec.classList.toggle("locked",on);lb.innerHTML=on?ICON_LOCK:ICON_OPEN;lb.setAttribute("aria-pressed",String(on));
+  lb.title=on?`« ${z} » est verrouillé : clique pour le libérer`:`Verrouiller « ${z} » : « Au hasard » et les variantes le garderont`;lb.setAttribute("aria-label",lb.title);}}
 function syncEditor(){
   for(const{f,el,input,out}of fieldEls){
     const v=state.cur[f.key];
-    if(f.type==="check")input.checked=!!v;else input.value=v;
-    if(out)out.textContent=f.fmt?f.fmt(+v):v;
+    if(input){if(f.type==="check")input.checked=!!v;else if(document.activeElement!==input||f.type!=="text")input.value=v;}
+    if(out)out.textContent=f.type==="file"?(state.cur.img?"image chargée":"aucune image"):(f.fmt?f.fmt(+v):v);
     el.hidden=f.show?!f.show(state.cur):false;
   }
 }
 // les réglages modifient l'exemple sélectionné, en direct
 function changed(live){syncEditor();redrawSelected();scheduleBig();if(!live)save();updateFavUI();}
+$("#imgFile").addEventListener("change",async e=>{
+  const file=e.target.files[0];e.target.value="";if(!file)return;
+  try{const url=await prepImage(file);state.lastImg=url;state.cur.img=url;state.cur.motif="image";changed();toast("Image importée");}
+  catch(err){toast("Image non reconnue ou vide");if(state.cur.motif==="image"&&!state.cur.img){state.cur.motif="fleur";changed();}}
+});
 
 /* Agrandissement : fenêtre non bloquante, les réglages de gauche restent actifs */
 const dlg=$("#zoom"),big=$("#big"),stage=$("#stage"),grid=$("#grid");
@@ -774,13 +910,18 @@ function applyBg(){stage.className="stage bg-"+state.bg;grid.querySelectorAll(".
 function renderBig(){
   updateStatus();
   if(!dlg.open)return;
-  const o=outDims(state.cur),dpr=Math.min(2,window.devicePixelRatio||1);
-  const maxW=Math.max(200,dlg.clientWidth-44),maxH=Math.max(160,window.innerHeight-170);
-  const f=Math.min(1,maxW*dpr/o.cw,maxH*dpr/o.ch);
-  renderTo(big,state.cur,o,f);
+  const o=outDims(state.cur),dpr=Math.min(2,window.devicePixelRatio||1),n=state.seam?2:1;
+  const maxW=Math.max(200,dlg.clientWidth-44),maxH=Math.max(160,window.innerHeight-190);
+  const f=Math.min(1,maxW*dpr/(o.cw*n),maxH*dpr/o.ch);
+  if(state.seam){ // deux exemplaires bout à bout pour vérifier le raccord
+    const t=document.createElement("canvas");renderTo(t,state.cur,o,f);
+    big.width=t.width*2;big.height=t.height;const x=big.getContext("2d");x.clearRect(0,0,big.width,big.height);x.drawImage(t,0,0);x.drawImage(t,t.width,0);
+    x.fillStyle="rgba(255,40,90,.95)";const mk=Math.max(4,Math.round(6*dpr));x.beginPath();x.moveTo(t.width-mk,0);x.lineTo(t.width+mk,0);x.lineTo(t.width,mk*1.4);x.fill();
+    x.beginPath();x.moveTo(t.width-mk,big.height);x.lineTo(t.width+mk,big.height);x.lineTo(t.width,big.height-mk*1.4);x.fill();
+  }else renderTo(big,state.cur,o,f);
   big.style.width=(big.width/dpr)+"px";big.style.height=(big.height/dpr)+"px";
   $("#zname").textContent=describe(state.cur);
-  $("#info").textContent=`${o.cw} × ${o.ch} px · `+(o.corner?`coin ${{carre:"carré",arrondi:"arrondi",biseau:"biseauté"}[state.cType]}`:`${o.k} répétitions`+(o.bumped?" (augmenté pour tenir dans le carré)":""));
+  $("#info").textContent=`${o.cw} × ${o.ch} px · ${o.k} répétition${o.k>1?"s":""}${o.auto?" (calculées)":""}`+(state.seam?" · deux exemplaires bout à bout, jointure aux triangles rouges":"");
   updateFavUI();
 }
 let bigPending=false;function scheduleBig(){if(bigPending)return;bigPending=true;requestAnimationFrame(()=>{bigPending=false;renderBig();});}
@@ -788,10 +929,11 @@ window.addEventListener("resize",scheduleBig);
 function openZoom(){if(!dlg.open)dlg.show();renderBig();}
 $("#zClose").addEventListener("click",()=>dlg.close());
 $("#zFav").addEventListener("click",()=>toggleFav(state.cur));
+$("#zLink").addEventListener("click",()=>copyLink(state.cur));
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dlg.open)dlg.close();});
 
 /* Téléchargements */
-const fname=(spec,ext,o,pre)=>`${pre||""}dentelle-${state.fmt==="coin"?"coin-":""}${(spec.seed>>>0).toString(36)}-${o.cw}x${o.ch}.${ext}`;
+const fname=(spec,ext,o,pre)=>`${pre||""}dentelle-${(spec.seed>>>0).toString(36)}-${o.cw}x${o.ch}.${ext}`;
 function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),8000);toast("Téléchargé : "+name);}
 function downloadPNG(spec,snap){
   const o=outDims(spec);toast(`Création de l'image ${o.cw} × ${o.ch}…`);
@@ -806,12 +948,13 @@ const COUNT=18;
 let cards=[],saved=null,mode="examples";
 const TW=Math.round(Math.min(2,window.devicePixelRatio||1)*260);
 const optName=(key,v)=>{const o=SCHEMA.find(f=>f.key===key).options.find(x=>x[0]===v);return o?o[1]:v;};
-const describe=s=>`${optName("motif",s.motif)} · ${optName("ground",s.ground).split(" (")[0]} · ${optName("bottom",s.bottom)}`;
+const describe=s=>`${s.motif==="texte"?"« "+(s.text||"")+" »":optName("motif",s.motif)} · ${optName("ground",s.ground).split(" (")[0]} · ${optName("bottom",s.bottom)}`;
 function makeCard(spec,fav){
   const el=document.createElement("article");el.className="card";
   el.innerHTML=`<button class="thumb bg-${state.bg}" type="button"><canvas></canvas></button>
     <div class="card-foot"><span class="nm"></span>
       <button class="icon fav" type="button">${ICON_STAR}</button>
+      <button class="icon lnk" type="button" title="Copier un lien vers cette dentelle" aria-label="Copier un lien vers cette dentelle">${ICON_LINK}</button>
       <button class="icon var" type="button" title="Variantes de ce motif" aria-label="Variantes de ce motif">${ICON_VAR}</button>
       <button class="mini" type="button" data-a="svg">SVG</button><button class="mini" type="button" data-a="png">PNG</button></div>`;
   const cv=el.querySelector("canvas"),th=el.querySelector(".thumb"),fb=el.querySelector(".fav"),card={spec,el,fav,
@@ -820,27 +963,30 @@ function makeCard(spec,fav){
     draw:()=>{const dpr=Math.min(2,window.devicePixelRatio||1);withSnap(fav,()=>renderTo(cv,spec,thumbDims(spec,TW),1));cv.style.width=(cv.width/dpr)+"px";}};
   th.addEventListener("click",()=>{if(fav){resume(fav);openZoom();}else{select(card);openZoom();}});
   fb.addEventListener("click",()=>{if(fav){favs.splice(favs.indexOf(fav),1);saveFavs();showFavs();toast("Retiré des favoris");}else toggleFav(spec);});
+  el.querySelector(".lnk").addEventListener("click",()=>withSnap(fav,()=>copyLink(spec)));
   el.querySelector(".var").addEventListener("click",()=>{if(fav)resume(fav);else select(card);showVariants();});
   el.querySelector('[data-a="png"]').addEventListener("click",()=>downloadPNG(spec,fav));
   el.querySelector('[data-a="svg"]').addEventListener("click",()=>downloadSVG(spec,fav));
   card.meta();return card;
 }
-// reprendre un favori : sa couleur et son relief redeviennent les réglages actifs
-function resume(fav){for(const k of SNAP_KEYS)state[k]=fav[k];renderColors();for(const id of["relief","shadow"]){$("#"+id).value=state[id];$("#"+id).dispatchEvent(new Event("input"));}
-  document.querySelector('.seg[data-key="light"]').querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===state.light)));
-  const s=JSON.parse(JSON.stringify(fav.spec));generate(s);}
+// reprendre un favori : ses couleurs et son relief redeviennent les réglages actifs
+function resume(fav){
+  for(const k of SNAP_KEYS)if(k in fav)state[k]=fav[k];
+  R_rel.set(state.relief);R_sh.set(state.shadow);syncSegs();renderColors();
+  generate(JSON.parse(JSON.stringify(fav.spec)),true);
+}
 function select(card){if(card.fav)return;state.cur=card.spec;syncEditor();markSel();save();updateFavUI();}
 function markSel(){cards.forEach(c=>c.el.classList.toggle("sel",!c.fav&&c.spec===state.cur));}
-function setCards(list){grid.innerHTML="";cards=list.map(x=>x.spec?makeCard(x.spec,x):makeCard(x));cards.forEach(c=>grid.appendChild(c.el));
+function setCards(list){grid.innerHTML="";cards=list.map(x=>x.key&&x.spec?makeCard(x.spec,x):makeCard(x));cards.forEach(c=>grid.appendChild(c.el));
   if(cards.length&&!cards[0].fav)select(cards[0]);redrawThumbs();updateStatus();scheduleBig();}
 let tok=0;function redrawThumbs(){const t=++tok;let i=0;
   const step=()=>{if(t!==tok)return;const t0=performance.now();while(i<cards.length&&performance.now()-t0<24)cards[i++].draw();if(i<cards.length)requestAnimationFrame(step);};requestAnimationFrame(step);}
 let thPending=false;function scheduleThumbs(){if(thPending)return;thPending=true;setTimeout(()=>{thPending=false;redrawThumbs();},150);}
 let selPending=false;function redrawSelected(){if(selPending)return;selPending=true;requestAnimationFrame(()=>{selPending=false;const c=cards.find(c=>!c.fav&&c.spec===state.cur);if(c){c.meta();c.draw();}});}
 function updateStatus(){
-  const what=state.fmt==="coin"?"coins":"dentelles";
+  const lz=lockedZones().length,lock=lz?` · 🔒 ${lz} zone${lz>1?"s":""} verrouillée${lz>1?"s":""}`:"";
   $("#status").textContent=mode==="favs"?`${favs.length} favori${favs.length>1?"s":""} · cliquez pour reprendre un favori`
-    :(mode==="variants"?`Variantes : la première est la dentelle d'origine`:`${cards.length} ${what}${state.theme!=="tous"?" · thème "+THEMES[state.theme].name.toLowerCase():""}`)+` · cliquez sur un exemple pour l'agrandir`;
+    :(mode==="variants"?`Variantes : la première est la dentelle d'origine`:`${cards.length} dentelles${state.theme!=="tous"?" · thème "+THEMES[state.theme].name.toLowerCase():""}`)+lock+` · cliquez pour agrandir`;
 }
 function updateFavUI(){
   const fb=$("#favBtn");fb.textContent=mode==="favs"?"← Retour aux exemples":`★ Favoris (${favs.length})`;fb.setAttribute("aria-pressed",String(mode==="favs"));
@@ -848,9 +994,10 @@ function updateFavUI(){
   cards.forEach(c=>{if(!c.fav)c.meta();});
   if(mode==="favs")updateStatus();
 }
-function generate(first){
-  mode="examples";saved=null;$("#backBtn").hidden=true;
-  const a=[];for(let i=0;i<COUNT;i++)a.push(newSpec(newSeed()));
+// « Au hasard » : nouvelle page ; les zones verrouillées reprennent les réglages de la dentelle sélectionnée
+function generate(first,keepFirst){
+  const base=state.cur;mode="examples";saved=null;$("#backBtn").hidden=true;
+  const a=[];for(let i=0;i<COUNT;i++)a.push(base&&lockedZones().length?clampSpec(applyLocks(newSpec(newSeed()),base)):newSpec(newSeed()));
   if(first)a[0]=first;
   setCards(a);updateFavUI();
 }
@@ -861,16 +1008,10 @@ function showVariants(){
   setCards(a);updateFavUI();window.scrollTo({top:0,behavior:"smooth"});
 }
 function showFavs(){mode="favs";$("#backBtn").hidden=true;setCards(favs.slice().reverse());updateFavUI();if(dlg.open)dlg.close();}
-$("#favBtn").addEventListener("click",()=>{if(mode==="favs")generate(state.cur);else{if(mode==="examples")saved=cards.map(c=>c.spec);showFavs();}});
+$("#favBtn").addEventListener("click",()=>{if(mode==="favs")generate(state.cur,true);else{if(mode==="examples")saved=cards.map(c=>c.spec);showFavs();}});
 $("#randLace").addEventListener("click",()=>generate());
 $("#varBtn").addEventListener("click",showVariants);
 $("#backBtn").addEventListener("click",()=>{mode="examples";$("#backBtn").hidden=true;setCards(saved||[newSpec(newSeed())]);saved=null;updateFavUI();});
-$("#randColor").addEventListener("click",()=>{
-  // tons de dentelle : surtout clairs et doux, parfois profonds
-  const r=Math.random,h=r()*360,deep=r()<0.3,s=deep?40+r()*35:20+r()*50,l=deep?18+r()*22:72+r()*20;
-  const k=n=>(n+h/30)%12,a=s/100*Math.min(l/100,1-l/100),f=n=>l/100-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));
-  setColor("#"+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,"0")).join(""));
-});
 
 /* Favoris : ZIP, export, import */
 $("#zipBtn").addEventListener("click",async()=>{
@@ -885,19 +1026,24 @@ $("#zipBtn").addEventListener("click",async()=>{
   }
   saveBlob(makeZip(files),`dentelles-favoris-${new Date().toISOString().slice(0,10)}.zip`);
 });
-$("#expBtn").addEventListener("click",()=>saveBlob(new Blob([JSON.stringify({app:"dentelle",version:1,favs},null,1)],{type:"application/json"}),"dentelle-favoris.json"));
+$("#expBtn").addEventListener("click",()=>saveBlob(new Blob([JSON.stringify({app:"dentelle",version:2,favs},null,1)],{type:"application/json"}),"dentelle-favoris.json"));
 $("#impBtn").addEventListener("click",()=>$("#impFile").click());
 $("#impFile").addEventListener("change",async e=>{
   const file=e.target.files[0];e.target.value="";if(!file)return;
   try{const data=JSON.parse(await file.text()),list=Array.isArray(data)?data:data.favs;if(!Array.isArray(list))throw 0;let n=0;
     for(const x of list){if(!x||!x.spec)continue;const spec=clampSpec(Object.assign(randomSpec(mulberry32(1)),x.spec));spec.seed=x.spec.seed>>>0;
-      const snap={color:/^#[0-9a-f]{6}$/i.test(x.color)?x.color:"#ffffff",relief:+x.relief||0,light:LIGHTS[x.light]?x.light:"hg",shadow:+x.shadow||0},key=favKey(spec,snap);
+      const snap={color:/^#[0-9a-f]{6}$/i.test(x.color)?x.color:"#ffffff",color2:/^#[0-9a-f]{6}$/i.test(x.color2||"")?x.color2:"#c9a227",
+        colorMode:["mono","bi","degrade"].includes(x.colorMode)?x.colorMode:"mono",gradDir:x.gradDir==="h"?"h":"v",
+        relief:+x.relief||0,light:LIGHTS[x.light]?x.light:"hg",shadow:+x.shadow||0},key=favKey(spec,snap);
       if(!favs.some(f=>f.key===key)){favs.push(Object.assign({key,spec,added:Date.now()},snap));n++;}}
     saveFavs();showFavs();toast(`${n} favori${n>1?"s":""} importé${n>1?"s":""}`);}catch(err){toast("Fichier non reconnu");}
 });
 $("#clrBtn").addEventListener("click",()=>{if(!favs.length)return;if(confirm(`Supprimer les ${favs.length} favoris ? (pense à les exporter avant)`)){favs=[];saveFavs();showFavs();}});
 
-renderColors();buildEditor();updateFmtUI();applyBg();generate(state.cur);
+const shared=readLink();
+renderColors();buildEditor();R_k.set(state.k);R_size.set(state.size);R_h.set(state.height);R_rel.set(state.relief);R_sh.set(state.shadow);syncSegs();
+updateImageUI();applyBg();generate(shared||state.cur,true);
+if(shared){openZoom();toast("Dentelle partagée chargée : tu peux la modifier (longueur, couleurs, motifs…)");}
 </script>
 </body>
 </html>
