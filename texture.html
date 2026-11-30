@@ -78,7 +78,7 @@ details.group>summary:hover h2{color:var(--text)}
 .check input{accent-color:var(--accent)}
 .vary{display:inline-flex;gap:4px;align-items:center;font-size:12px;cursor:pointer}
 .vary input{accent-color:var(--accent);margin:0}
-.field.varied input[type=range],.field.varied select{opacity:.45}
+.field.varied input[type=range],.field.varied select,.field.varied .seg{opacity:.45}
 .swatches{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .sw{position:relative;width:38px;height:38px}
 .sw input{appearance:none;-webkit-appearance:none;width:38px;height:38px;border:1px solid var(--line);border-radius:10px;padding:0;cursor:pointer;background:none}
@@ -192,7 +192,8 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
       <summary><h2>Couleurs</h2></summary>
       <div class="seg" data-key="colorMode"><button type="button" data-v="nature">Couleurs naturelles</button><button type="button" data-v="perso">Ma palette</button></div>
       <div id="natureBox">
-        <div class="field"><div class="lbl">Palette de la catégorie</div><select id="preset" aria-label="Palette de la catégorie"></select></div>
+        <p class="hint" id="mixPalHint" hidden>Palettes variées : chaque texture prend au hasard une des palettes de sa catégorie (ou celle que tu as fixée pour cette catégorie).</p>
+        <div class="field" id="presetField"><div class="lbl">Palette de la catégorie</div><select id="preset" aria-label="Palette de la catégorie"></select></div>
         <div class="palprev" id="palPrev"></div>
       </div>
       <div id="persoBox">
@@ -211,17 +212,17 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
 
     <details class="group" data-sec="par" open>
       <summary><h2><span id="parTitle">Réglages de la catégorie</span></h2></summary>
-      <p class="hint" style="margin:-4px 0 0">« Varié » : chaque exemple tire sa propre valeur au hasard.</p>
+      <p class="hint" id="varyHint" style="margin:-4px 0 0">« Varié » : chaque exemple tire sa propre valeur au hasard.</p>
       <div id="catParams"></div>
     </details>
 
     <details class="group" data-sec="ren" open>
       <summary><h2>Rendu</h2></summary>
-      <div class="field"><div class="lbl"><span>Échelle</span><span id="scaleOut"></span></div>
+      <div class="field"><div class="lbl"><span>Échelle <b class="o" id="scaleOut"></b></span><label class="vary"><input type="checkbox" id="v_scale"> Varié</label></div>
         <input type="range" id="scale" min="0.5" max="2" step="0.25" aria-label="Échelle"></div>
-      <div class="field"><div class="lbl"><span>Relief</span><span id="reliefOut"></span></div>
+      <div class="field"><div class="lbl"><span>Relief <b class="o" id="reliefOut"></b></span><label class="vary"><input type="checkbox" id="v_relief"> Varié</label></div>
         <input type="range" id="relief" min="0" max="100" step="5" aria-label="Relief"></div>
-      <div class="field"><div class="lbl">Lumière venant de</div>
+      <div class="field"><div class="lbl"><span>Lumière venant de</span><label class="vary"><input type="checkbox" id="v_light"> Varié</label></div>
         <div class="seg" data-key="light"><button type="button" data-v="hg">Haut gauche</button><button type="button" data-v="h">Haut</button><button type="button" data-v="hd">Haut droite</button></div></div>
     </details>
 
@@ -1835,11 +1836,13 @@ const FAMILIES=[["Tartans et carreaux",["ta_tartan","ta_madras","ta_vichy","ta_b
 const SCALES=[.5,.75,1,1.25,1.5,1.75,2];
 
 /* ---------- État ---------- */
-const DEFAULTS={lastCat:{},cat:"bois",colorMode:"nature",preset:{},palette:["#5a3a1e","#8a5a2b","#b9874d","#d8b07a"],size:1000,scale:1,relief:50,light:"hg",count:12,fixed:{}};
+const DEFAULTS={lastCat:{},cat:"bois",colorMode:"nature",preset:{},palette:["#5a3a1e","#8a5a2b","#b9874d","#d8b07a"],size:1000,scale:1,relief:50,light:"hg",count:12,fixed:{},mix:"all",vary:{scale:true,relief:true,light:true}};
 const state=JSON.parse(JSON.stringify(DEFAULTS));
 try{const s=JSON.parse(localStorage.getItem("texture-settings")||"null");
   if(s&&typeof s==="object"){for(const k in DEFAULTS)if(k in s&&typeof s[k]===typeof DEFAULTS[k])state[k]=s[k];}}catch(e){}
 if(!META[state.cat])state.cat="bois";
+if(!["","fam","all"].includes(state.mix))state.mix="all";
+state.vary=Object.assign({scale:true,relief:true,light:true},state.vary&&typeof state.vary==="object"?state.vary:{});
 if(!Array.isArray(state.palette)||state.palette.length<2||!state.palette.every(c=>/^#[0-9a-f]{6}$/i.test(c)))state.palette=DEFAULTS.palette.slice();
 if(![500,1000,2000,3000,4000].includes(state.size))state.size=1000;
 if(!SCALES.includes(state.scale))state.scale=1;
@@ -1855,15 +1858,16 @@ function randParams(r,cat){const p={};for(const d of META[cat].params){
 let lockBase=null;
 function makeSpec(seed){
   const r=mulberry32(seed);
-  if(lockBase){const J=lockBase.J,cat=J.cat;
-    if(lockBase.colors&&lockBase.structure)return mutate({cat,seed:J.seed,p:J.p,pal:J.pal,palName:J.palName},seed);
-    if(lockBase.colors)return{cat,seed,p:randParams(r,cat),palIdx:0,pal:J.pal,palName:J.palName};
-    const pals=META[cat].pals,i=Math.floor(r()*pals.length);return{cat,seed:J.seed,p:J.p,pal:pals[i].c,palName:pals[i].n};
+  if(lockBase){const J=lockBase.J,cat=J.cat,rd={scale:J.scale,relief:J.relief,light:J.light};
+    if(lockBase.colors&&lockBase.structure)return mutate({cat,seed:J.seed,p:J.p,pal:J.pal,palName:J.palName,...rd},seed);
+    if(lockBase.colors)return{cat,seed,p:randParams(r,cat),palIdx:0,pal:J.pal,palName:J.palName,...rd};
+    const pals=META[cat].pals,i=Math.floor(r()*pals.length);return{cat,seed:J.seed,p:J.p,pal:pals[i].c,palName:pals[i].n,...rd};
   }
-  const p=randParams(r,state.cat),M=META[state.cat];let palIdx=Math.floor(r()*1e6);
+  const cat=state.mix==="all"?pick(r,ALLCATS):state.mix==="fam"?pick(r,famOf(state.cat)[1]):state.cat;
+  const p=randParams(r,cat),M=META[cat];let palIdx=Math.floor(r()*1e6);
   if(M.themePal&&r()<.75){const order=["campagne","jean","flanelle","fleuri","bebe","noel","retro","hiver","cuir","uni"],q=order.indexOf(p.tissus);if(q>=0)palIdx=q;}
-  if(state.cat==="pw_crazy"&&r()<.7)p.coutures="broderie";
-  return{cat:state.cat,seed,p,palIdx};
+  if(cat==="pw_crazy"&&r()<.7)p.coutures="broderie";
+  return{cat,seed,p,palIdx};
 }
 function mutate(s,seed){
   const r=mulberry32(seed),p=Object.assign({},s.p);
@@ -1877,7 +1881,10 @@ function resolve(s){
   if(s.pal){pal=s.pal;palName=s.palName||"";}
   else if(state.colorMode==="perso"){pal=state.palette.slice();palName="Ma palette";}
   else{const pr=state.preset[s.cat]??"varie",i=pr==="varie"?(s.palIdx||0)%M.pals.length:Math.min(+pr,M.pals.length-1);pal=M.pals[i].c;palName=M.pals[i].n;}
-  return{cat:s.cat,seed:s.seed,p:s.exact?Object.assign({},s.p):Object.assign({},s.p,state.fixed[s.cat]||{}),pal,palName,scale:state.scale,relief:state.relief,light:state.light};
+  // rendu : valeur de la recette, sinon tirée au hasard (à partir de la graine) si « Varié », sinon le réglage
+  const rr=mulberry32((s.seed^0x5bd1e995)>>>0),vs=pick(rr,SCALES),vr=Math.round((15+rr()*70)/5)*5,vl=pick(rr,["hg","h","hd"]),V=state.vary;
+  const scale=s.scale!=null?s.scale:V.scale?vs:state.scale,relief=s.relief!=null?s.relief:V.relief?vr:state.relief,light=s.light!=null?s.light:V.light?vl:state.light;
+  return{cat:s.cat,seed:s.seed,p:s.exact?Object.assign({},s.p):Object.assign({},s.p,state.fixed[s.cat]||{}),pal,palName,scale,relief,light};
 }
 
 /* ---------- Rendu en arrière-plan (worker), avec repli sur la page ---------- */
@@ -1910,18 +1917,21 @@ function pump(){while(busy<2&&queue.length){const t=queue.shift();busy++;t().cat
 
 /* ---------- Interface : catégories ---------- */
 const ALLCATS=FAMILIES.flatMap(f=>f[1]),famOf=c=>FAMILIES.find(f=>f[1].includes(c));
-function setCat(c){if(!META[c]||c===state.cat)return;state.cat=c;syncCats();buildParams();fillPreset();generate();}
+function setCat(c,mix=""){if(!META[c]||(c===state.cat&&mix===state.mix))return;state.cat=c;state.mix=mix;syncCats();buildParams();fillPreset();generate();}
 function buildCats(){
-  $("#famSel").innerHTML=FAMILIES.map(([f,ks],i)=>`<option value="${i}">${f} (${ks.length})</option>`).join("");
-  $("#famSel").addEventListener("change",()=>{const f=FAMILIES[+$("#famSel").value];setCat((state.lastCat||{})[f[0]]||f[1][0]);});
-  $("#catSel").addEventListener("change",()=>setCat($("#catSel").value));
-  const step=d=>{const i=ALLCATS.indexOf(state.cat);setCat(ALLCATS[(i+d+ALLCATS.length)%ALLCATS.length]);};
+  $("#famSel").innerHTML=`<option value="all">Toutes les familles (au hasard)</option>`+FAMILIES.map(([f,ks],i)=>`<option value="${i}">${f} (${ks.length})</option>`).join("");
+  $("#famSel").addEventListener("change",()=>{const v=$("#famSel").value;if(v==="all"){setCat(state.cat,"all");return;}
+    const f=FAMILIES[+v],lc=(state.lastCat||{})[f[0]]||"*";if(lc==="*"||!META[lc])setCat(f[1].includes(state.cat)?state.cat:f[1][0],"fam");else setCat(lc);});
+  $("#catSel").addEventListener("change",()=>{const v=$("#catSel").value;if(v==="*")setCat(state.cat,"fam");else setCat(v);});
+  const step=d=>{const i=ALLCATS.indexOf(state.cat);setCat(state.mix?state.cat:ALLCATS[(i+d+ALLCATS.length)%ALLCATS.length]);};
   $("#catPrev").addEventListener("click",()=>step(-1));$("#catNext").addEventListener("click",()=>step(1));
   syncCats();
 }
-function syncCats(){const f=famOf(state.cat);if(!f)return;state.lastCat=state.lastCat||{};state.lastCat[f[0]]=state.cat;
-  $("#famSel").value=String(FAMILIES.indexOf(f));$("#catSel").innerHTML=f[1].map(k=>`<option value="${k}">${META[k].name}</option>`).join("");$("#catSel").value=state.cat;
-  $("#parTitle").textContent="Réglages · "+META[state.cat].name;}
+function syncCats(){const f=famOf(state.cat);if(!f)return;state.lastCat=state.lastCat||{};
+  if(state.mix==="all"){$("#famSel").value="all";$("#catSel").innerHTML=`<option value="*">Variées (toutes les catégories)</option>`;$("#catSel").value="*";$("#catSel").disabled=true;}
+  else{state.lastCat[f[0]]=state.mix==="fam"?"*":state.cat;$("#famSel").value=String(FAMILIES.indexOf(f));$("#catSel").disabled=false;
+    $("#catSel").innerHTML=`<option value="*">Variées (toute la famille)</option>`+f[1].map(k=>`<option value="${k}">${META[k].name}</option>`).join("");$("#catSel").value=state.mix==="fam"?"*":state.cat;}
+  $("#parTitle").textContent=state.mix?"Réglages de la catégorie":"Réglages · "+META[state.cat].name;}
 // sections repliables : l'état est mémorisé
 (()=>{let open={};try{open=JSON.parse(localStorage.getItem("texture-open")||"{}");}catch(e){}
   for(const d of document.querySelectorAll("details.group[data-sec]")){const k=d.dataset.sec;if(k in open)d.open=open[k];else if(k==="ren"||k==="fmt")d.open=false;
@@ -1930,6 +1940,8 @@ function syncCats(){const f=famOf(state.cat);if(!f)return;state.lastCat=state.la
 /* ---------- Interface : réglages de la catégorie (« Varié » ou valeur fixée) ---------- */
 function buildParams(){
   const M=META[state.cat],box=$("#catParams"),fx=state.fixed[state.cat]||(state.fixed[state.cat]={});box.innerHTML="";
+  $("#varyHint").hidden=!!state.mix;
+  if(state.mix){box.innerHTML=`<p class="hint">Chaque exemple prend une catégorie au hasard, avec des réglages variés (sauf ceux que tu as fixés pour cette catégorie). Choisis une catégorie précise pour modifier ses réglages.</p>`;return;}
   for(const d of M.params){
     if(d.text){const el=document.createElement("div");el.className="field";
       el.innerHTML=`<div class="lbl"><span>${d.l}</span></div><input type="text" class="txt" maxlength="40" placeholder="ex. : ${(d.suggest||[""])[0]} Léa" aria-label="${d.l}">`;
@@ -1957,6 +1969,7 @@ function fillPreset(){
   const M=META[state.cat],pr=state.preset[state.cat]??"varie";
   $("#preset").innerHTML=`<option value="varie">Variées (une palette au hasard par texture)</option>`+M.pals.map((p,i)=>`<option value="${i}">${p.n}</option>`).join("");
   $("#preset").value=String(pr);palPrev();
+  $("#presetField").hidden=$("#palPrev").hidden=!!state.mix;$("#mixPalHint").hidden=!state.mix;
 }
 function palPrev(){const M=META[state.cat],pr=state.preset[state.cat]??"varie";
   $("#palPrev").innerHTML=pr==="varie"?M.pals.map(p=>`<i title="${p.n}" style="background:linear-gradient(90deg,${p.c.join(",")})"></i>`).join(""):M.pals[+pr].c.map(c=>`<i style="background:${c}"></i>`).join("");}
@@ -1990,6 +2003,11 @@ function bindRange(id,key,fmt,redraw){const el=$("#"+id),out=$("#"+id+"Out");el.
   el.addEventListener("input",()=>{state[key]=+el.value;show();if(redraw)scheduleRedraw();});el.addEventListener("change",save);return{set:v=>{el.value=v;show();}};}
 const R_scale=bindRange("scale","scale",v=>"× "+String(v).replace(".",","),true),R_rel=bindRange("relief","relief",v=>v?v+" %":"aucun",true);
 const R_count=bindRange("count","count",v=>v,false);
+// « Varié » pour l'échelle, le relief et la lumière : toucher le réglage le fixe (et il est mémorisé)
+function syncVary(){for(const k of["scale","relief","light"]){const chk=$("#v_"+k),fld=chk.closest(".field");chk.checked=!!state.vary[k];fld.classList.toggle("varied",chk.checked);
+  const out=$("#"+k+"Out");if(out)out.style.visibility=chk.checked?"hidden":"";}}
+for(const k of["scale","relief","light"]){$("#v_"+k).addEventListener("change",e=>{state.vary[k]=e.target.checked;syncVary();save();scheduleRedraw();});
+  const ctl=k==="light"?document.querySelector('.seg[data-key="light"]'):$("#"+k);ctl.addEventListener(k==="light"?"click":"input",()=>{if(state.vary[k]){state.vary[k]=false;syncVary();save();}});}
 $("#count").addEventListener("change",()=>{if(mode!=="examples")return;
   if(state.count<cards.length){cards.splice(state.count).forEach(c=>{c.dead=true;c.el.remove();});updateLabels();}
   else{const add=[];for(let i=cards.length;i<state.count;i++)add.push(makeSpec(newSeed()));appendCards(add);}});
@@ -2038,7 +2056,7 @@ function makeCard(spec,fav){
   el.querySelector(".thumb").addEventListener("click",()=>download(card.J()));
   el.querySelector(".m").addEventListener("click",()=>openMosaic(card.J()));
   el.querySelector(".fs").addEventListener("click",()=>openScreen(card.J()));
-  el.querySelector(".v").addEventListener("click",()=>{const J=card.J();if(fav)resume(J);showVariants({cat:J.cat,seed:J.seed,p:J.p,pal:J.pal,palName:J.palName,exact:true});});
+  el.querySelector(".v").addEventListener("click",()=>{const J=card.J();if(fav)resume(J);showVariants({cat:J.cat,seed:J.seed,p:J.p,pal:J.pal,palName:J.palName,scale:J.scale,relief:J.relief,light:J.light,exact:true});});
   el.querySelector(".lk").addEventListener("click",()=>{const J=card.J();if(fav)resume(J);setLock(J);});
   el.querySelector(".ln").addEventListener("click",()=>copyLink(card.J()));
   fb.addEventListener("click",()=>{if(fav){favs.splice(favs.indexOf(fav),1);saveFavs();showFavs();toast("Retiré des favoris");}else toggleFav(card.J());});
@@ -2054,7 +2072,7 @@ function updateLabels(){
   grid.querySelectorAll(".thumb").forEach((b,i)=>b.setAttribute("aria-label",`Télécharger la texture ${i+1} en PNG ${N} × ${N}`));
   $("#status").textContent=mode==="favs"?`${favs.length} favori${favs.length>1?"s":""} · ${N} × ${N} px · cliquez pour télécharger`
     :mode==="variants"?`Variantes : la première est la texture d'origine · ${N} × ${N} px`
-    :`${cards.length} textures · ${META[lockBase?lockBase.J.cat:state.cat].name} · ${N} × ${N} px · cliquez pour télécharger`;
+    :`${cards.length} textures · ${lockBase?META[lockBase.J.cat].name:state.mix==="all"?"toutes catégories":state.mix==="fam"?famOf(state.cat)[0]:META[state.cat].name} · ${N} × ${N} px · cliquez pour télécharger`;
 }
 function updateFavUI(){const fb=$("#favBtn");fb.textContent=mode==="favs"?"← Retour aux textures":`★ Favoris (${favs.length})`;fb.setAttribute("aria-pressed",String(mode==="favs"));
   $("#favBar").hidden=mode!=="favs";cards.forEach(c=>{if(!c.fav)c.meta();});updateLabels();markLocked();}
@@ -2072,7 +2090,7 @@ function showVariants(spec){
 }
 function showFavs(){mode="favs";$("#backBtn").hidden=true;setCards(favs.slice().reverse());updateFavUI();}
 // reprendre une recette (favori ou lien) : sa catégorie et ses réglages de rendu redeviennent actifs
-function resume(J){state.cat=J.cat;state.scale=J.scale;state.relief=J.relief;state.light=J.light;R_scale.set(state.scale);R_rel.set(state.relief);syncSegs();syncCats();buildParams();fillPreset();save();}
+function resume(J){state.cat=J.cat;state.mix="";state.scale=J.scale;state.relief=J.relief;state.light=J.light;state.vary={scale:false,relief:false,light:false};R_scale.set(state.scale);R_rel.set(state.relief);syncVary();syncSegs();syncCats();buildParams();fillPreset();save();}
 $("#favBtn").addEventListener("click",()=>{
   if(mode==="favs"){const back=saved;saved=null;if(back&&back.length){mode="examples";setCards(back);updateFavUI();}else generate();}
   else{if(mode==="examples")saved=cards.map(c=>c.spec);showFavs();}});
@@ -2273,10 +2291,10 @@ $("#panelClose").addEventListener("click",()=>document.body.classList.remove("pa
 
 /* ---------- Démarrage ---------- */
 const qCat=new URLSearchParams(location.search).get("cat");
-if(qCat&&META[qCat]){state.cat=qCat;history.replaceState(null,"",location.pathname+location.hash);}
+if(qCat&&META[qCat]){state.cat=qCat;state.mix="";history.replaceState(null,"",location.pathname+location.hash);}
 const shared=readLink();
-if(shared){state.cat=shared.cat;state.scale=shared.scale;state.relief=shared.relief;state.light=shared.light;}
-buildCats();buildParams();fillPreset();updateColorUI();renderSwatches();syncSegs();R_scale.set(state.scale);R_rel.set(state.relief);R_count.set(state.count);
+if(shared){state.cat=shared.cat;state.mix="";state.scale=shared.scale;state.relief=shared.relief;state.light=shared.light;state.vary={scale:false,relief:false,light:false};}
+buildCats();buildParams();fillPreset();updateColorUI();renderSwatches();syncSegs();R_scale.set(state.scale);R_rel.set(state.relief);R_count.set(state.count);syncVary();
 generate(shared?{cat:shared.cat,seed:shared.seed,p:shared.p,pal:shared.pal,palName:shared.palName,exact:true}:undefined);
 if(shared){cards[0].el.classList.add("shared");toast("Texture partagée chargée (encadrée) : tu peux changer la taille, faire des variantes…");}
 </script>
