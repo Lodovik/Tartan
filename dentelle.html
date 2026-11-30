@@ -53,6 +53,9 @@ header p{margin:6px 0 0;color:var(--muted)}
 .h2row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
 .h2row h2{margin:0!important}
 .field{margin-top:10px}
+.vary{display:inline-flex;gap:4px;align-items:center;font-size:12px;cursor:pointer;color:var(--muted)}
+.vary input{accent-color:var(--accent);margin:0}
+.field.varied input[type=range],.field.varied .seg,.field.varied .colors,.field.varied .targets{opacity:.45}
 .field>.lbl{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:5px}
 select{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 input[type=range]{width:100%;accent-color:var(--accent)}
@@ -163,7 +166,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
         <div class="scale"><span>1000 px</span><span>4000 px</span></div></div>
       <div class="field"><div class="lbl">Hauteur de la bande</div>
         <div class="seg" data-key="hMode"><button type="button" data-v="auto" title="La hauteur découle de la longueur et du nombre de répétitions">Selon les répétitions</button><button type="button" data-v="fixe">Fixée en pixels</button></div></div>
-      <div class="field" id="kField"><div class="lbl"><span>Répétitions sur la longueur</span><span id="kOut"></span></div>
+      <div class="field" id="kField"><div class="lbl"><span>Répétitions sur la longueur <b id="kOut"></b></span><label class="vary"><input type="checkbox" id="v_k"> Varié</label></div>
         <input type="range" id="k" min="2" max="24" step="1" aria-label="Répétitions sur la longueur"></div>
       <div class="field" id="hField"><div class="lbl"><span>Hauteur</span><span id="heightOut"></span></div>
         <input type="range" id="height" min="60" max="1500" step="10" aria-label="Hauteur de la bande en pixels">
@@ -172,24 +175,27 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
 
     <section class="group">
       <div class="h2row"><h2>Couleur</h2><button class="btn" type="button" id="randColor" title="Choisir une couleur au hasard">Au hasard</button></div>
-      <div class="seg" data-key="colorMode" aria-label="Mode de couleur"><button type="button" data-v="mono">Monochrome</button><button type="button" data-v="bi">Bicolore</button><button type="button" data-v="degrade">Dégradé</button></div>
+      <p class="hint" style="margin:-4px 0 0">« Varié » : chaque dentelle tire sa propre valeur au hasard. Toucher un réglage le fixe.</p>
+      <div class="field"><div class="lbl"><span>Mode</span><label class="vary"><input type="checkbox" id="v_colorMode"> Varié</label></div>
+      <div class="seg" data-key="colorMode" aria-label="Mode de couleur"><button type="button" data-v="mono">Monochrome</button><button type="button" data-v="bi">Bicolore</button><button type="button" data-v="degrade">Dégradé</button></div></div>
+      <div class="field" id="gradField"><div class="lbl"><span>Direction du dégradé</span><label class="vary"><input type="checkbox" id="v_gradDir"> Varié</label></div>
+        <div class="seg" data-key="gradDir"><button type="button" data-v="v">De haut en bas</button><button type="button" data-v="h" title="Aller-retour sur la longueur, pour garder le raccord">Le long de la bande</button></div></div>
+      <div class="field"><div class="lbl"><span>Couleurs</span><label class="vary"><input type="checkbox" id="v_colors"> Varié</label></div>
       <div class="targets" id="targets">
         <button type="button" class="tgt" data-t="1"><i id="t1sw"></i><span id="t1lbl"></span></button>
         <button type="button" class="tgt" data-t="2"><i id="t2sw"></i><span id="t2lbl"></span></button>
       </div>
-      <div class="field" id="gradField"><div class="lbl">Direction du dégradé</div>
-        <div class="seg" data-key="gradDir"><button type="button" data-v="v">De haut en bas</button><button type="button" data-v="h" title="Aller-retour sur la longueur, pour garder le raccord">Le long de la bande</button></div></div>
-      <div class="colors" id="colors" style="margin-top:10px"></div>
+      <div class="colors" id="colors" style="margin-top:10px"></div></div>
       <p class="hint">Les ouvertures restent toujours transparentes.</p>
     </section>
 
     <section class="group">
       <h2>Relief</h2>
-      <div class="field"><div class="lbl"><span>Relief (dégradés)</span><span id="reliefOut"></span></div>
+      <div class="field"><div class="lbl"><span>Relief (dégradés) <b id="reliefOut"></b></span><label class="vary"><input type="checkbox" id="v_relief"> Varié</label></div>
         <input type="range" id="relief" min="0" max="100" step="5" aria-label="Relief"></div>
-      <div class="field"><div class="lbl">Lumière venant de</div>
+      <div class="field"><div class="lbl"><span>Lumière venant de</span><label class="vary"><input type="checkbox" id="v_light"> Varié</label></div>
         <div class="seg" data-key="light"><button type="button" data-v="hg">Haut gauche</button><button type="button" data-v="h">Haut</button><button type="button" data-v="hd">Haut droite</button></div></div>
-      <div class="field"><div class="lbl"><span>Ombre portée</span><span id="shadowOut"></span></div>
+      <div class="field"><div class="lbl"><span>Ombre portée <b id="shadowOut"></b></span><label class="vary"><input type="checkbox" id="v_shadow"> Varié</label></div>
         <input type="range" id="shadow" min="0" max="100" step="5" aria-label="Ombre portée"></div>
     </section>
 
@@ -608,14 +614,16 @@ function applyRelief(cv,threadPx){
 }
 function bandHeight(spec){return build(spec,0).Hu;}
 // Dimensions de l'image : hauteur selon les répétitions, ou fixée (répétitions alors calculées, léger étirement possible)
-function outDims(spec){
+const outDims=spec=>withLook(spec,()=>outDims0(spec));
+function outDims0(spec){
   const Hu=bandHeight(spec),L=state.size;
   if(state.hMode==="fixe"){const H=state.height,k=Math.max(1,Math.round(L*Hu/(100*H)));return{k,Hu,sx:L/(k*100),sy:H/Hu,off:0,cw:L,ch:H,auto:true};}
   const k=state.k,s=L/(k*100),ch=Math.ceil(Hu*s);return{k,Hu,sx:s,sy:s,off:(ch-Hu*s)/2,cw:L,ch};
 }
 function thumbDims(spec,W){const Hu=bandHeight(spec),s=W/300,ch=Math.ceil(Hu*s);return{k:3,Hu,sx:s,sy:s,off:(ch-Hu*s)/2,cw:W,ch};}
 const colorsFor=()=>state.colorMode==="bi"?[state.color,state.color2]:[state.color,state.color];
-function renderTo(canvas,spec,o,f){
+const renderTo=(canvas,spec,o,f)=>withLook(spec,()=>renderTo0(canvas,spec,o,f));
+function renderTo0(canvas,spec,o,f){
   const cw=Math.max(1,Math.round(o.cw*f)),ch=Math.max(1,Math.round(o.ch*f)),sx=o.sx*f,sy=o.sy*f,off=o.off*f;
   canvas.width=cw;canvas.height=ch;
   const ctx=canvas.getContext("2d");ctx.clearRect(0,0,cw,ch);
@@ -626,7 +634,8 @@ function renderTo(canvas,spec,o,f){
     ctx.globalCompositeOperation="source-in";ctx.fillStyle=g;ctx.fillRect(0,0,cw,ch);ctx.globalCompositeOperation="source-over";}
   applyRelief(canvas,spec.t*Math.min(sx,sy));
 }
-function toSVG(spec){
+const toSVG=spec=>withLook(spec,()=>toSVG0(spec));
+function toSVG0(spec){
   const o=outDims(spec),ops=build(spec,o.k).ops,big='x="-100000" y="-100000" width="200000" height="200000"';let defs="",id=0;const syms=new Map();
   let c1=state.color,c2=state.colorMode==="bi"?state.color2:state.color;
   if(state.colorMode==="degrade"){c1=c2="url(#grad)";
@@ -700,7 +709,7 @@ const SCHEMA=[
 const ZONES=[...new Set(SCHEMA.map(f=>f.zone))];
 const ALL_MOTIFS=SCHEMA.find(f=>f.key==="motif").options.map(o=>o[0]).filter(v=>!["aucun","texte","image"].includes(v));
 const THEMES={
-  tous:{name:"Tous les thèmes"},
+  tous:{name:"Thèmes variés"},
   classique:{name:"Classique",motifs:["fleur","rosace","losange","cercles","eventail"],bottoms:["festons","festons","eventails","vagues"]},
   floral:{name:"Floral",motifs:["fleur","rosace","tulipe","trefle","feuilles","vigne"],bottoms:["festons","vagues","festons"]},
   romantique:{name:"Romantique",motifs:["coeur","noeud","papillon","goutte","fleur"],bottoms:["festons","vagues","festons"],secondary:["points","fleurettes","anneaux","aucun"]},
@@ -740,7 +749,7 @@ function applyLocks(s,base){
   return s;
 }
 function mutate(spec,seed){
-  const r=mulberry32(seed),v=Object.assign({},spec,{seed}),rnd=randomSpec(r),zs=ZONES.filter(z=>z!=="Fil"&&!state.locks[z]);
+  const r=mulberry32(seed),v=Object.assign({},spec,{seed,ls:spec.ls??spec.seed}),rnd=randomSpec(r),zs=ZONES.filter(z=>z!=="Fil"&&!state.locks[z]);
   for(let i=0,n=Math.min(zs.length,randInt(r,1,2));i<n;i++){const z=pick(r,zs);for(const f of SCHEMA)if(f.zone===z&&!f.key.startsWith("_")&&!["text","font"].includes(f.key))v[f.key]=rnd[f.key];}
   if(v.motif==="image"&&!v.img)v.motif=spec.motif==="image"?"image":v.motif;
   if(!state.locks["Motif principal"])v.bodyH=Math.round(v.bodyH*(0.8+r()*0.4));
@@ -752,8 +761,8 @@ function mutate(spec,seed){
 /* ---------- État ---------- */
 const COLORS=[["#ffffff","Blanc"],["#f7f1e3","Ivoire"],["#eadbc0","Crème"],["#e6cfa3","Champagne"],["#c9a227","Or"],["#c0c6cc","Argent"],["#e7bfc4","Rose poudré"],["#b9d3ea","Bleu ciel"],["#c9b6e4","Lavande"],["#6d1a2a","Bordeaux"],["#1b2a4a","Marine"],["#111111","Noir"]];
 const state={size:2500,k:6,hMode:"auto",height:400,color:"#ffffff",color2:"#c9a227",colorMode:"mono",gradDir:"v",target:1,bg:"damier",theme:"tous",
-  relief:0,light:"hg",shadow:0,locks:{},lastImg:"",seam:false,cur:null};
-const SAVED_KEYS=["size","k","hMode","height","color","color2","colorMode","gradDir","bg","theme","relief","light","shadow","locks","lastImg","seam"];
+  relief:0,light:"hg",shadow:0,locks:{},lastImg:"",seam:false,cur:null,vary:{}};
+const SAVED_KEYS=["size","k","hMode","height","color","color2","colorMode","gradDir","bg","theme","relief","light","shadow","locks","lastImg","seam","vary"];
 try{const s=JSON.parse(localStorage.getItem("dentelle-settings")||"null");
   if(s){for(const k of SAVED_KEYS)if(k in s&&s[k]!==null&&typeof s[k]===typeof state[k])state[k]=s[k];
     if(s.cur&&typeof s.cur==="object"){state.cur=clampSpec(Object.assign(randomSpec(mulberry32(1)),s.cur));state.cur.seed=s.cur.seed>>>0;}}}catch(e){}
@@ -763,6 +772,8 @@ if(!(state.height>=60&&state.height<=1500))state.height=400;
 for(const k of["color","color2"])if(!/^#[0-9a-f]{6}$/i.test(state[k]))state[k]=k==="color"?"#ffffff":"#c9a227";
 if(!["mono","bi","degrade"].includes(state.colorMode))state.colorMode="mono";
 if(!THEMES[state.theme])state.theme="tous";
+const VARY_KEYS=["k","colorMode","colors","gradDir","relief","light","shadow"];
+state.vary=Object.assign(Object.fromEntries(VARY_KEYS.map(k=>[k,true])),state.vary&&typeof state.vary==="object"?state.vary:{});
 if(typeof state.lastImg!=="string"||!state.lastImg.startsWith("data:image/"))state.lastImg="";
 if(!state.cur)state.cur=newSpec(newSeed());
 function save(){try{localStorage.setItem("dentelle-settings",JSON.stringify(state));}catch(e){}}
@@ -772,14 +783,23 @@ let favs=[];
 try{const f=JSON.parse(localStorage.getItem("dentelle-favs")||"[]");if(Array.isArray(f))favs=f.filter(x=>x&&x.spec);}catch(e){}
 const SNAP_KEYS=["color","color2","colorMode","gradDir","relief","light","shadow"];
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36)+s.length.toString(36);}
-const favKey=(spec,snap)=>hashStr(JSON.stringify(spec)+"|"+SNAP_KEYS.map(k=>(snap||state)[k]).join("|"));
+const favKey=(spec,snap)=>{const s=snap||lookOf(spec);return hashStr(JSON.stringify(spec)+"|"+SNAP_KEYS.map(k=>s[k]).join("|"));};
 function saveFavs(){try{localStorage.setItem("dentelle-favs",JSON.stringify(favs));return true;}catch(e){toast("Stockage du navigateur plein : exporte puis vide quelques favoris");return false;}}
-function withSnap(snap,fn){if(!snap)return fn();const keep={};for(const k of SNAP_KEYS){keep[k]=state[k];if(k in snap)state[k]=snap[k];}try{return fn();}finally{Object.assign(state,keep);}}
+let snapDepth=0;
+function withSnap(snap,fn){if(!snap)return fn();const keep={};for(const k of SNAP_KEYS){keep[k]=state[k];if(k in snap)state[k]=snap[k];}snapDepth++;try{return fn();}finally{snapDepth--;Object.assign(state,keep);}}
+const LOOK_KEYS=[...SNAP_KEYS,"k"];
+function lookOf(spec){const L={};for(const k of LOOK_KEYS)L[k]=state[k];if(snapDepth||!spec)return L;
+  const V=state.vary,r=mulberry32((((spec.ls??spec.seed)>>>0)^0x2c1b3c6d)>>>0);
+  const cm=pick(r,["mono","mono","mono","bi","degrade"]),hh=r()*360,deep=r()<.25,c1=r()<.45?pick(r,["#ffffff","#f7f1e3","#eadbc0","#ffffff"]):laceTone(r,hh,deep),
+    c2=laceTone(r,hh+pick(r,[30,150,180,210,330]),r()<.5?!deep:deep),gd=pick(r,["v","h"]),rel=pick(r,[0,0,25,40,55,70]),li=pick(r,["hg","h","hd"]),sh=pick(r,[0,0,20,35,50]),kk=randInt(r,4,10);
+  if(V.colorMode)L.colorMode=cm;if(V.colors){L.color=c1;L.color2=c2;}if(V.gradDir)L.gradDir=gd;if(V.relief)L.relief=rel;if(V.light)L.light=li;if(V.shadow)L.shadow=sh;if(V.k)L.k=kk;
+  return L;}
+function withLook(spec,fn){if(snapDepth)return fn();const L=lookOf(spec),keep={};for(const k of LOOK_KEYS){keep[k]=state[k];state[k]=L[k];}snapDepth++;try{return fn();}finally{snapDepth--;Object.assign(state,keep);}}
 const isFav=spec=>{const k=favKey(spec);return favs.some(f=>f.key===k);};
 function toggleFav(spec){
   const k=favKey(spec),i=favs.findIndex(f=>f.key===k);
   if(i>=0){favs.splice(i,1);toast("Retiré des favoris");}
-  else{const snap={};for(const kk of SNAP_KEYS)snap[kk]=state[kk];favs.push(Object.assign({key:k,spec:JSON.parse(JSON.stringify(spec)),added:Date.now()},snap));toast("Ajouté aux favoris");}
+  else{const snap={},L=lookOf(spec);for(const kk of SNAP_KEYS)snap[kk]=L[kk];favs.push(Object.assign({key:k,spec:JSON.parse(JSON.stringify(spec)),added:Date.now()},snap));toast("Ajouté aux favoris");}
   saveFavs();updateFavUI();
 }
 
@@ -789,7 +809,7 @@ const b64e=s=>{const u=new TextEncoder().encode(s);let b="";for(let i=0;i<u.leng
 const b64d=s=>{const b=atob(s.replace(/-/g,"+").replace(/_/g,"/"));return new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)));};
 function shareLink(spec){
   const s=JSON.parse(JSON.stringify(spec)),lost=s.motif==="image";delete s.img;
-  const p={a:"d",v:1,s,c:{},o:{size:state.size,k:state.k,hMode:state.hMode,height:state.height}};for(const k of SNAP_KEYS)p.c[k]=state[k];
+  const L=lookOf(spec),p={a:"d",v:1,s,c:{},o:{size:state.size,k:L.k,hMode:state.hMode,height:state.height}};for(const k of SNAP_KEYS)p.c[k]=L[k];
   return{url:(location.protocol==="file:"?ONLINE:location.origin+location.pathname)+"#d="+b64e(JSON.stringify(p)),lost};
 }
 function copyLink(spec){
@@ -807,6 +827,7 @@ function readLink(){
     if(o.size>=1000&&o.size<=4000)state.size=Math.round(o.size/50)*50;if(o.k>=2&&o.k<=24)state.k=o.k|0;
     if(["auto","fixe"].includes(o.hMode))state.hMode=o.hMode;if(o.height>=60&&o.height<=1500)state.height=o.height|0;
     const spec=clampSpec(Object.assign(randomSpec(mulberry32(1)),p.s));spec.seed=(p.s.seed>>>0)||newSeed();
+    for(const k of VARY_KEYS)state.vary[k]=false;
     history.replaceState(null,"",location.pathname+location.search);save();return spec;
   }catch(e){return null;}
 }
@@ -845,6 +866,14 @@ function bindRange(id,key,fmt,thumbs){const el=$("#"+id),out=$("#"+id+"Out");el.
   el.addEventListener("input",()=>{state[key]=+el.value;show();scheduleBig();if(thumbs)scheduleThumbs();});el.addEventListener("change",save);return{set:v=>{el.value=v;show();}};}
 const R_k=bindRange("k","k"),R_size=bindRange("size","size",v=>v+" px"),R_h=bindRange("height","height",v=>v+" px");
 const R_rel=bindRange("relief","relief",v=>v?v+" %":"aucun",true),R_sh=bindRange("shadow","shadow",v=>v?v+" %":"aucune",true);
+function syncVary(){for(const k of VARY_KEYS){const c=$("#v_"+k);if(!c)continue;c.checked=!!state.vary[k];const f=c.closest(".field");f.classList.toggle("varied",c.checked);
+  const o=$("#"+k+"Out");if(o)o.style.visibility=c.checked?"hidden":"";}}
+function fixVary(k){if(!state.vary[k])return;state.vary[k]=false;syncVary();save();renderBig();redrawThumbs();}
+for(const k of VARY_KEYS)$("#v_"+k).addEventListener("change",e=>{state.vary[k]=e.target.checked;syncVary();save();renderBig();redrawThumbs();});
+for(const k of["k","relief","shadow"])$("#"+k).addEventListener("input",()=>fixVary(k));
+for(const k of["colorMode","light","gradDir"])document.querySelector(`.seg[data-key="${k}"]`).addEventListener("click",e=>{if(e.target.closest("button"))fixVary(k);});
+$("#colors").addEventListener("click",e=>{if(e.target.closest(".cs"))fixVary("colors");});$("#colors").addEventListener("input",()=>fixVary("colors"));
+$("#randColor").addEventListener("click",()=>fixVary("colors"));
 const themeSel=$("#theme");themeSel.innerHTML=Object.entries(THEMES).map(([k,t])=>`<option value="${k}">${t.name}</option>`).join("");themeSel.value=state.theme;
 themeSel.addEventListener("change",()=>{state.theme=themeSel.value;save();generate();});
 const seamChk=$("#seamChk");seamChk.checked=state.seam;seamChk.addEventListener("change",()=>{state.seam=seamChk.checked;save();renderBig();});
@@ -1000,6 +1029,7 @@ function makeCard(spec,fav){
 // reprendre un favori : ses couleurs et son relief redeviennent les réglages actifs
 function resume(fav){
   for(const k of SNAP_KEYS)if(k in fav)state[k]=fav[k];
+  for(const k of VARY_KEYS)if(k!=="k")state.vary[k]=false;syncVary();
   R_rel.set(state.relief);R_sh.set(state.shadow);syncSegs();renderColors();
   generate(JSON.parse(JSON.stringify(fav.spec)),true);
 }
@@ -1069,7 +1099,7 @@ $("#impFile").addEventListener("change",async e=>{
 $("#clrBtn").addEventListener("click",()=>{if(!favs.length)return;if(confirm(`Supprimer les ${favs.length} favoris ? (pense à les exporter avant)`)){favs=[];saveFavs();showFavs();}});
 
 const shared=readLink();
-renderColors();buildEditor();R_k.set(state.k);R_size.set(state.size);R_h.set(state.height);R_rel.set(state.relief);R_sh.set(state.shadow);syncSegs();
+syncVary();renderColors();buildEditor();R_k.set(state.k);R_size.set(state.size);R_h.set(state.height);R_rel.set(state.relief);R_sh.set(state.shadow);syncSegs();
 updateImageUI();applyBg();generate(shared||state.cur,true);
 if(shared){openZoom();toast("Dentelle partagée chargée : tu peux la modifier (longueur, couleurs, motifs…)");}
 /* ---------- Réinitialisation des réglages (les favoris sont conservés) ---------- */
