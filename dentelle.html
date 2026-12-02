@@ -163,7 +163,7 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
 <header>
   <div>
     <h1>Dentelle</h1>
-    <p>Bandes, cadres et napperons de dentelle sur fond transparent, en PNG ou SVG.</p>
+    <p>Bandes, cadres, napperons et coins de dentelle sur fond transparent, en PNG ou SVG.</p>
   </div>
   <nav class="apps" aria-label="Applications"><a href="dentelle.html" aria-current="page">Dentelle</a><a href="texture.html">Texture</a></nav>
 </header>
@@ -179,7 +179,11 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
     <details class="group" data-sec="img" open>
       <summary><h2>Forme et format</h2><span class="badge"></span></summary>
       <div class="field"><div class="lbl"><span>Forme</span><label class="vary"><input type="checkbox" id="v_shape"> Varié</label></div>
-        <select id="shape" aria-label="Forme"><option value="">Varié</option><option value="bande">Bande droite</option><option value="rond">Cercle ou ovale</option><option value="carre">Carré ou rectangle</option><option value="hexagone">Hexagone</option><option value="octogone">Octogone</option><option value="coeur">Cœur</option><option value="feston">Forme festonnée (lobes)</option></select></div>
+        <select id="shape" aria-label="Forme"><option value="">Varié</option><option value="bande">Bande droite</option><option value="rond">Cercle ou ovale</option><option value="carre">Carré ou rectangle</option><option value="hexagone">Hexagone</option><option value="octogone">Octogone</option><option value="coeur">Cœur</option><option value="feston">Forme festonnée (lobes)</option><option value="coins">Coins (non reliés)</option></select></div>
+      <div class="field coin"><div class="lbl"><span>Coins présents</span></div>
+        <select id="cn" aria-label="Coins présents"><option value="4">Les quatre</option><option value="diag">Deux, en diagonale</option><option value="haut">Les deux du haut</option><option value="bas">Les deux du bas</option><option value="1">Un seul (image carrée, à placer soi-même)</option></select></div>
+      <div class="field coin" id="cdispField"><div class="lbl"><span>Disposition</span></div>
+        <div class="seg" data-key="cdisp"><button type="button" data-v="miroir">En miroir</button><button type="button" data-v="differents" title="Chaque coin a son propre dessin">Tous différents</button></div></div>
       <div class="field frame" id="lobesField"><div class="lbl"><span>Nombre de lobes <b id="lobesOut"></b></span><label class="vary"><input type="checkbox" id="v_lobes"> Varié</label></div>
         <input type="range" id="lobes" min="4" max="16" step="1" aria-label="Nombre de lobes"></div>
       <div class="field frame" id="ratioField"><div class="lbl"><span>Proportions</span></div>
@@ -189,6 +193,16 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
       <div class="field"><div class="lbl"><span id="sizeLbl">Longueur de la bande</span><span id="sizeOut"></span></div>
         <input type="range" id="size" min="500" max="4000" step="50" aria-label="Taille de l'image en pixels">
         <div class="scale"><span>500 px</span><span>4000 px</span></div></div>
+      <div class="field coin" id="csizeField"><div class="lbl"><span>Taille des coins <b id="csizeOut"></b></span><label class="vary"><input type="checkbox" id="v_csize"> Varié</label></div>
+        <input type="range" id="csize" min="15" max="50" step="1" aria-label="Taille des coins, en pourcentage du petit côté"></div>
+      <div class="field coin"><div class="lbl"><span>Silhouette</span><label class="vary"><input type="checkbox" id="v_csil"> Varié</label></div>
+        <select id="csil" aria-label="Silhouette des coins"><option value="">Varié</option><option value="arrondi">Arrondie</option><option value="triangle">En triangle</option><option value="etire">Étirée le long des bords</option></select></div>
+      <div class="field coin"><div class="lbl"><span>Densité <b id="cdensOut"></b></span><label class="vary"><input type="checkbox" id="v_cdens"> Varié</label></div>
+        <input type="range" id="cdens" min="1" max="5" step="1" aria-label="Densité des fleurs et des feuilles"></div>
+      <div class="field coin"><div class="lbl"><span>Fond des coins</span><label class="vary"><input type="checkbox" id="v_cfond"> Varié</label></div>
+        <select id="cfond" aria-label="Fond des coins"><option value="">Varié</option><option value="tulle">Tulle (hexagones)</option><option value="filet">Filet (losanges)</option><option value="aucun">Aucun (petites brides)</option></select></div>
+      <div class="field coin"><div class="lbl"><span>Bord de l'image</span><label class="vary"><input type="checkbox" id="v_cbord"> Varié</label></div>
+        <div class="seg" data-key="cbord"><button type="button" data-v="coupe" title="La dentelle semble continuer hors de l'image">Coupé net</button><button type="button" data-v="bordure" title="Le coin est complet, avec une lisière droite">Avec lisière</button></div></div>
       <div class="field frame"><div class="lbl"><span>Largeur de la dentelle <b id="bandWOut"></b></span><label class="vary"><input type="checkbox" id="v_bandW"> Varié</label></div>
         <input type="range" id="bandW" min="5" max="30" step="1" aria-label="Largeur de la dentelle"></div>
       <div class="field frame" id="cornerField"><div class="lbl"><span>Coins</span><label class="vary"><input type="checkbox" id="v_corner"> Varié</label></div>
@@ -663,7 +677,7 @@ function bandHeight(spec){return build(spec,0).Hu;}
 // Dimensions de l'image : hauteur selon les répétitions, ou fixée (répétitions alors calculées, léger étirement possible)
 const outDims=spec=>{const e=eff(spec);return withLook(spec,()=>outDims0(e));};
 function outDims0(spec){
-  if(state.shape!=="bande")return Object.assign(frameDims(spec,state.size),{nap:state.inner==="napperon"});
+  if(state.shape!=="bande")return Object.assign(frameDims(spec,state.size),{nap:state.shape!=="coins"&&state.inner==="napperon"});
   const Hu=bandHeight(spec),L=state.size;
   if(state.hMode==="fixe"){const H=state.height,k=Math.max(1,Math.round(L*Hu/(100*H)));return{k,Hu,sx:L/(k*100),sy:H/Hu,off:0,cw:L,ch:H,auto:true};}
   const k=state.k,s=L/(k*100),ch=Math.ceil(Hu*s);return{k,Hu,sx:s,sy:s,off:(ch-Hu*s)/2,cw:L,ch};
@@ -675,14 +689,15 @@ function thumbDims(spec,W,maxH,maxF){const o=outDims(spec);
   const q=Math.min(1,maxH/(o.Hu*sy));sx*=q;sy*=q;const ch=Math.ceil(o.Hu*sy);return{k,Hu:o.Hu,sx,sy,off:(ch-o.Hu*sy)/2,cw:Math.round(k*100*sx),ch};}
 const colorsFor=()=>state.colorMode==="bi"?[state.color,state.color2]:[state.color,state.color];
 // dégradé d'un cadre : du bord intérieur vers l'extérieur
-const frameGrad=o=>[state.inner==="vide"?Math.max(0,Math.min(o.W,o.H)/2-o.Hu*o.u):0,o.round||o.crv?Math.max(o.W,o.H)/2:Math.hypot(o.W,o.H)/2*(o.ns>4?.92:1)];
+const frameGrad=o=>o.coin?o.one?[o.W*.35,o.W*1.35]:[Math.max(0,Math.hypot(o.W,o.H)/2-o.S*1.05),Math.hypot(o.W,o.H)/2]:[state.inner==="vide"?Math.max(0,Math.min(o.W,o.H)/2-o.Hu*o.u):0,o.round||o.crv?Math.max(o.W,o.H)/2:Math.hypot(o.W,o.H)/2*(o.ns>4?.92:1)];
+const gradC=(o,w,h)=>o.one?[w,h]:[w/2,h/2]; // coin seul : le dégradé part de son bord libre
 const renderTo=(canvas,spec,o,f)=>{const e=eff(spec);return withLook(spec,()=>renderTo0(canvas,e,o,f));};
 function renderTo0(canvas,spec,o,f){
   const cw=Math.max(1,Math.round(o.cw*f)),ch=Math.max(1,Math.round(o.ch*f)),sx=o.sx*f,sy=o.sy*f,off=o.off*f;
   canvas.width=cw;canvas.height=ch;
   const ctx=canvas.getContext("2d");ctx.clearRect(0,0,cw,ch);
   if(o.fr){const[c1,c2]=colorsFor();ctx.setTransform(f,0,0,f,0,0);drawOps(ctx,frameOps(spec,o,f),c1,c2);ctx.setTransform(1,0,0,1,0,0);
-    if(state.colorMode==="degrade"){const r=frameGrad(o),g=state.gradDir==="h"?ctx.createRadialGradient(cw/2,ch/2,r[0]*f,cw/2,ch/2,r[1]*f):ctx.createLinearGradient(0,0,0,ch);
+    if(state.colorMode==="degrade"){const r=frameGrad(o),g=state.gradDir==="h"?ctx.createRadialGradient(...gradC(o,cw,ch),r[0]*f,...gradC(o,cw,ch),r[1]*f):ctx.createLinearGradient(0,0,0,ch);
       g.addColorStop(0,state.color);g.addColorStop(1,state.color2);ctx.globalCompositeOperation="source-in";ctx.fillStyle=g;ctx.fillRect(0,0,cw,ch);ctx.globalCompositeOperation="source-over";}
     applyRelief(canvas,spec.t*o.u*f);return;}
   ctx.setTransform(sx,0,0,sy,0,off);const[c1,c2]=colorsFor();drawOps(ctx,build(spec,o.k).ops,c1,c2);ctx.setTransform(1,0,0,1,0,0);
@@ -697,7 +712,7 @@ function toSVG0(spec){
   const o=outDims(spec),ops=o.fr?frameOps(spec,o,1):build(spec,o.k).ops,bw=Math.ceil(Math.max(o.cw,o.ch,o.k*100))+4000,big=o.fr?`x="-2000" y="-2000" width="${bw}" height="${bw}"`:'x="-100000" y="-100000" width="200000" height="200000"';let defs="",id=0;const syms=new Map(),strips=new Map();
   let c1=state.color,c2=state.colorMode==="bi"?state.color2:state.color;
   if(o.fr&&state.colorMode==="degrade"){c1=c2="#fff";const r=frameGrad(o);
-    defs+=(state.gradDir==="h"?`<radialGradient id="grad" gradientUnits="userSpaceOnUse" cx="${F(o.cw/2)}" cy="${F(o.ch/2)}" r="${F(r[1])}"><stop offset="${Fm(r[0]/r[1])}" stop-color="${state.color}"/>`
+    defs+=(state.gradDir==="h"?`<radialGradient id="grad" gradientUnits="userSpaceOnUse" cx="${F(gradC(o,o.cw,o.ch)[0])}" cy="${F(gradC(o,o.cw,o.ch)[1])}" r="${F(r[1])}"><stop offset="${Fm(r[0]/r[1])}" stop-color="${state.color}"/>`
       :`<linearGradient id="grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${o.ch}"><stop offset="0" stop-color="${state.color}"/>`)+`<stop offset="1" stop-color="${state.color2}"/></${state.gradDir==="h"?"radial":"linear"}Gradient>`;}
   else if(state.colorMode==="degrade"){c1=c2="url(#grad)";
     defs+=state.gradDir==="h"?`<linearGradient id="grad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${o.k*100}" y2="0"><stop offset="0" stop-color="${state.color}"/><stop offset=".5" stop-color="${state.color2}"/><stop offset="1" stop-color="${state.color}"/></linearGradient>`
@@ -769,6 +784,7 @@ function polyV(shape,W,H){
   const c=W*.288675;return[[W/2,0],[W,c],[W,H-c],[W/2,H],[0,H-c],[0,c]];
 }
 function frameDims(spec,size,box){
+  if(state.shape==="coins")return coinDims(spec,size);
   if(isCurve(state.shape))return curveDims(spec,size,box);
   const sh=state.shape,r=RATIOS[state.ratio]||1,hex=sh==="hexagone"?.8660254:1,big=size,small=size/r*hex,land=state.orient!=="portrait",W=box?box.W:land?big:small,H=box?box.H:land?small:big;
   const b=build(spec,0),Hu=b.Hu,ext=state.dir!=="int",round=sh==="rond",miter=!round&&state.corner==="pointe";
@@ -840,6 +856,7 @@ function innerOps(spec,o,region,kind,hit){
   return{t:"clip",clip:region,ops:[op],g:1};
 }
 function frameOps(spec,o,f){
+  if(o.coin)return coinOps(spec,o);
   const P=frameParts(spec,o,f);if(state.inner==="vide")return P.ops;
   return(state.inner==="napperon"?doily(spec,o,P.cIn,f):[innerOps(spec,o,toD(P.cIn,true))]).concat(P.ops);
 }
@@ -1053,6 +1070,178 @@ function rosette(r,R,T){
   return ops;
 }
 
+/* ---------- Coins non reliés : composition libre qui pousse à partir du coin ----------
+   Repère : le coin de l'image est en (0,0), un coin de taille 100 % mesure 600 unités. Une tige ondulée suit le bord libre ;
+   feuilles, fleurs et rinceaux s'y accrochent sans se chevaucher, le tulle reste derrière elle. Chaque élément = contours (o) + trous (h) + encombrement (c). */
+const F1=v=>String(Math.round(v*10)/10);
+const ptsD=(p,rev)=>{let a=0;for(let i=0;i<p.length;i++){const u=p[i],v=p[(i+1)%p.length];a+=u[0]*v[1]-u[1]*v[0];}if(a<0!==!!rev)p=p.slice().reverse();return"M"+p.map(q=>F1(q[0])+","+F1(q[1])).join("L")+"Z";};
+const CGEO=new Map();
+function cornerGeo(p){const key=JSON.stringify(p);let g=CGEO.get(key);if(!g){g=cornerGeo0(p);CGEO.set(key,g);if(CGEO.size>60)CGEO.delete(CGEO.keys().next().value);}return g;}
+function cornerGeo0({seed,lay,t,gs,sil,dens,fond,bord,Ax,Ay,Lx,Ly}){
+  const r=mulberry32(seed>>>0),rl=mulberry32((lay^0x51ab3d)>>>0),rg=(a,b)=>a+(b-a)*r(),ec=1.2+.55*t,cut=bord==="coupe",D=[0,0,1,2,3,4][dens],gap=[26,18,11,7,4][D];
+  const els=[],C=[]; // éléments posés ; cercles d'encombrement
+  /* --- briques --- */
+  // contour légèrement irrégulier, comme un cordonnet de fil
+  const cord=(pts,amp,per)=>{const n=pts.length,out=[];let s=0,ph=r()*6;for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.01)continue;const nx=(b[1]-a[1])/l,ny=-(b[0]-a[0])/l,m=Math.max(1,Math.round(l/2.6));
+    for(let j=0;j<m;j++){const q=j/m,d=amp*(Math.abs(Math.sin((s+q*l)/per*Math.PI+ph))-.5+(r()-.5)*.7);out.push([a[0]+(b[0]-a[0])*q+nx*d,a[1]+(b[1]-a[1])*q+ny*d]);}s+=l;}return out;};
+  const hole=(x,y,R,n)=>{const a=r()*TAU,o=[];n=n||4;for(let i=0;i<n;i++){const k=R*(.8+.4*r()),b=a+i/n*TAU;o.push([x+k*Math.cos(b),y+k*Math.sin(b)]);}return o;};
+  // remplissage : "toile" (points serrés), "net" (réseau ouvert), aligné sur l'axe a ; un trou ne touche jamais le cordonnet
+  const fillIn=(E,pts,kind,a,x0,y0,skip)=>{const c=Math.cos(a),s=Math.sin(a),pi=kind==="net"?7:kind==="clair"?4.7:3.6,R=pi*(kind==="net"?.45:kind==="clair"?.38:.31),loc=pts.map(q=>[(q[0]-x0)*c+(q[1]-y0)*s,-(q[0]-x0)*s+(q[1]-y0)*c]),bb=bbox(loc),dy=pi*.87,drop=kind==="net"?0:.1;
+    for(let j=Math.ceil(bb[1]/dy);j*dy<bb[3];j++)for(let u=(Math.ceil(bb[0]/pi)+(j&1?.5:0))*pi;u<bb[2];u+=pi){if(r()<drop)continue;const jt=kind==="net"?.06:.13,x=u+(r()-.5)*pi*jt*2,y=j*dy+(r()-.5)*pi*jt*2;
+      if(!inPoly(loc,x,y)||skip&&skip(x,y))continue;const q=Math.min(R*(kind==="net"?1:.75+.5*r()),distPoly(loc,x,y)-ec);if(q<R*.42)continue;E.h.push(hole(x0+x*c-y*s,y0+x*s+y*c,q,kind==="net"?6:4));}};
+  // feuille, pétale ou plume : axe éventuellement courbé
+  function lobeEl(E,x,y,a,L,W,o){const n=22,up=[],dn=[],ax=[],bend=o.bend||0;let px=x,py=y;
+    for(let i=0;i<=n;i++){const s=i/n,h=a+bend*s;ax.push([px,py,h]);
+      let w=o.tip==="pointe"?Math.pow(Math.sin(Math.PI*Math.pow(s,.75)),.65+.75*s):o.tip==="plume"?(.2+.8*Math.pow(s,.8))*Math.sqrt(Math.max(0,1-Math.pow(s,7))):Math.pow(s,.5)*Math.sqrt(Math.max(0,1-Math.pow(s,5)))*1.08;
+      if(o.tip==="dents")w*=1+.07*Math.sin(s*15+1)*(s>.35);if(o.wave)w*=1+.12*Math.sin(s*11);
+      w*=W;up.push([px+Math.sin(h)*w,py-Math.cos(h)*w]);dn.push([px-Math.sin(h)*w,py+Math.cos(h)*w]);px+=Math.cos(h)*L/n;py+=Math.sin(h)*L/n;}
+    if(o.tip==="dents"){const h=a+bend,e=ax[n],c=Math.cos(h),s=Math.sin(h),tp=(u,v)=>[e[0]+c*L*u+s*W*v,e[1]+s*L*u-c*W*v];up.length-=3;dn.length-=3;up.push(tp(-.12,.88),tp(-.03,.74),tp(-.05,.42),tp(.05,.26),tp(.11,0));dn.push(tp(-.12,-.88),tp(-.03,-.74),tp(-.05,-.42),tp(.05,-.26));}
+    const raw=up.concat(dn.reverse()),pts=cord(raw,o.fine||1.1,5.5);E.o.push(pts);
+    const vein=o.vein&&W>9;
+    const vh=[];if(vein)for(let i=4;i<n*.74;i+=Math.max(1,Math.round(5.8/(L/n)))){const q=ax[i],z=2.3*(1-.35*i/n);vh.push(q);E.h.push(hole(q[0],q[1],z,6));}
+    if(o.fill!=="plein"){const m=ax[n>>1];fillIn(E,raw,o.fill||"toile",m[2],m[0],m[1],vh.length?(u,v)=>{const X=m[0]+u*Math.cos(m[2])-v*Math.sin(m[2]),Y=m[1]+u*Math.sin(m[2])+v*Math.cos(m[2]);return vh.some(q=>Math.abs(q[0]-X)<4&&Math.hypot(q[0]-X,q[1]-Y)<4.1);}:null);}
+    const k=Math.max(1,Math.ceil(L/(W*1.3)));for(let i=0;i<k;i++){const q=ax[Math.round((i+.5)/k*n)];E.c.push([q[0],q[1],Math.max(W*.95,L/k*.55)]);}
+    return ax;}
+  const mk=tag=>({o:[],h:[],c:[],tag});
+  // ruban (tige) : largeur variable, piqué d'un rang de petits trous
+  function ribbon(E,P,w,dots){const up=[],dn=[],n=P.length;for(let i=0;i<n;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,q=w(i/(n-1))/2,nx=(b[1]-a[1])/l*q,ny=-(b[0]-a[0])/l*q;up.push([P[i][0]+nx,P[i][1]+ny]);dn.push([P[i][0]-nx,P[i][1]-ny]);}
+    E.o.push(cord(up.concat(dn.reverse()),.9,4.6));
+    let s=0,nx=4;for(let i=1;i<n;i++){const l=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);s+=l;const W=w(i/(n-1));if(i%Math.max(1,Math.round(W*.8/l))===0)E.c.push([P[i][0],P[i][1],W/2]);
+      if(dots&&s>nx&&W>5){nx=s+rg(3.2,4.6);const o=(r()-.5)*(W-5.5)*.8;E.h.push(hole(P[i][0]+o*.7,P[i][1]+o*.7,rg(.8,1.3),4));}}}
+  const ringH=(E,x,y,R,n,q,a)=>{for(let i=0;i<n;i++){const b=(a||0)+i/n*TAU;E.h.push(hole(x+R*Math.cos(b),y+R*Math.sin(b),q,6));}};
+  /* fleurs */
+  function petals(E,x,y,r0,R,n,a0,fill,nb){const am=Math.PI/n,g=1.1;for(let i=0;i<n;i++){const a=a0+i/n*TAU,p=[],m=16,rr=R*rg(.94,1.05);
+      const hw=q=>Math.max(.02,am*(.8+.2*q/R)-g/q);
+      p.push([r0,-hw(r0)*.9]);p.push([r0+(R-r0)*.4,-hw(r0+(R-r0)*.4)]);
+      for(let j=0;j<=m;j++){const u=j/m*2-1;p.push([rr*(1-.2*Math.pow(Math.abs(u),3.2)-.05*(1+Math.cos(Math.PI*nb*(u+1)))*(Math.abs(u)<.98)),u*hw(R)*1.02]);}
+      p.push([r0+(R-r0)*.4,hw(r0+(R-r0)*.4)]);p.push([r0,hw(r0)*.9]);
+      const raw=p.map(([q,b])=>[x+q*Math.cos(a+b),y+q*Math.sin(a+b)]);E.o.push(cord(raw,.9,5));fillIn(E,raw,fill,a,x+Math.cos(a)*(r0+R)/2,y+Math.sin(a)*(r0+R)/2);}}
+  const FL={
+    double(E,x,y,R,a){const n=K.n;petals(E,x,y,R*.5,R,n,a,K.f1,K.nb);petals(E,x,y,R*.13,R*.54,Math.max(5,n-1),a+Math.PI/n,"clair",1);E.o.push(hole(x,y,R*.17,12));ringH(E,x,y,R*.09,4,R*.035+.5,a);E.c.push([x,y,R]);},
+    simple(E,x,y,R,a){const n=K.n2;petals(E,x,y,R*.24,R,n,a,K.f2,K.nb);const c=[];for(let i=0;i<20;i++){const b=i/20*TAU;c.push([x+R*.29*Math.cos(b),y+R*.29*Math.sin(b)]);}E.o.push(c);ringH(E,x,y,R*.16,6,R*.06,a);E.c.push([x,y,R]);},
+    reseau(E,x,y,R,a){const n=5;for(let i=0;i<n;i++){const b=a+i/n*TAU+rg(-.08,.08),L=R*rg(.7,.76);lobeEl(E,x+R*.25*Math.cos(b),y+R*.25*Math.sin(b),b,L,L*rg(.46,.54),{tip:"rond",fill:"net"});}E.c.length=0;const c=[];for(let i=0;i<20;i++){const b=i/20*TAU;c.push([x+R*.31*Math.cos(b),y+R*.31*Math.sin(b)]);}E.o.push(cord(c,.6,5));ringH(E,x,y,R*.18,6,R*.07,a);E.h.push(hole(x,y,R*.05,6));E.c.push([x,y,R]);},
+    boule(E,x,y,R,a){const p=[],n=K.n+1;for(let i=0;i<n*10;i++){const b=i/(n*10)*TAU,q=R*(.84+.16*Math.pow(Math.abs(Math.cos(n*b/2)),.7));p.push([x+q*Math.cos(a+b),y+q*Math.sin(a+b)]);}E.o.push(cord(p,1.3,5));
+      ringH(E,x,y,R*.27,6,R*.085,a);E.h.push(hole(x,y,R*.06,6));for(let i=0;i<n;i++){const b=a+(i+.5)/n*TAU;for(const q of[.5,.6,.7])E.h.push(hole(x+q*R*Math.cos(b),y+q*R*Math.sin(b),R*.028+.5,4));}
+      fillIn(E,p,"toile",a,x,y,(u,v)=>{const d=Math.hypot(u,v);return d<R*.42;});E.c.push([x,y,R]);}
+  };
+  const K={n:randInt(r,6,9),n2:randInt(r,5,7),nb:pick(r,[1,2,2,3]),f1:pick(r,["toile","toile","clair"]),f2:pick(r,["net","clair","toile"]),big:pick(r,["double","double","simple","boule"]),small:pick(r,["reseau","reseau","simple","boule"]),leaf:pick(r,["dents","dents","pointe","rond"]),net:r()<.75};
+  /* feuille composée : folioles de part et d'autre d'une nervure ajourée */
+  function leafEl(x,y,a,L,bend){const E=mk("feuille"),n=L>120?4:3,ax=[];let px=x,py=y;const st=24;for(let i=0;i<=st;i++){const h=a+bend*i/st;ax.push([px,py,h]);px+=Math.cos(h)*L*.74/st;py+=Math.sin(h)*L*.74/st;}
+    const wd=L*.27;ribbon(E,ax.slice(0,8),()=>6.5,false);E.c=[];for(let i=0;i<n;i++)for(const s of[-1,1]){const q=ax[Math.round((i+.3+(s>0?.22:0))/n*st*.93)],k=[.85,1,.82,.56][i]*rg(.92,1.08),h=q[2]+s*(1.02-.14*i);
+        lobeEl(E,q[0]+Math.sin(q[2])*-s*1.6,q[1]+Math.cos(q[2])*s*1.6,h,wd*1.32*k,wd*.5*k,{tip:K.leaf,fill:"toile",vein:true,bend:-s*.35});}
+    const e=ax[st];lobeEl(E,e[0]-Math.cos(e[2])*L*.08,e[1]-Math.sin(e[2])*L*.08,e[2],L*.34,L*.155,{tip:K.leaf==="rond"?"rond":"dents",fill:"toile",vein:true});
+    E.c=[];for(const q of[.12,.42,.72,1]){const z=ax[Math.round(q*st)];E.c.push([z[0],z[1],L*(q===1?.2:.27)]);}
+    return E;}
+  const netLeaf=(x,y,a,L)=>{const E=mk("folioles");lobeEl(E,x,y,a,L,L*rg(.2,.26),{tip:"pointe",fill:K.net?"net":"clair",wave:true,bend:rg(-.5,.5),fine:.6});return E;};
+  // crosse : petite spirale terminée en bouton
+  function curlEl(x,y,a,R,s){const E=mk("crosse"),P=[],cx=x-Math.sin(a)*s*R,cy=y+Math.cos(a)*s*R,b0=Math.atan2(y-cy,x-cx),n=34,T=1.2*TAU;for(let i=0;i<=n;i++){const q=i/n,b=b0+s*T*q,k=R*(1-.72*Math.pow(q,1.1));P.push([cx+k*Math.cos(b),cy+k*Math.sin(b)]);}
+    ribbon(E,P,q=>R*(.2+.14*q),true);const e=P[n];E.o.push(cord(hole(e[0],e[1],R*.22,10),.5,4));E.c=[[cx,cy,R*1.12]];return E;}
+  /* --- encombrement : les cercles sont testés avant de tracer l'élément --- */
+  let region=null,sym=false;
+  const can=(L,g,free,host)=>{for(let i=0;i<L.length;i++){const[x,y,q]=L[i],m=cut?-q*.5:21+q;if(x<m||y<m||x+q>Lx||y+q>Ly||sym&&Math.abs(x-y)>3&&x-y<1.42*(q+2))return false;if(!free&&!inPoly(region,x<1?1:x,y<1?1:y))return false;
+      for(const c of C){const d=q+c[2]+(c[3]===host?i?1:-q*.6-c[2]:g),dx=x-c[0],dy=y-c[1];if(d>0&&dx*dx+dy*dy<d*d)return false;}}return true;};
+  const put=(E,host)=>{E.id=els.length+1;E.host=host||0;els.push(E);for(const c of E.c)C.push([c[0],c[1],c[2],E.id]);return E;};
+  const at=(x,y,a,d)=>[x+Math.cos(a)*d,y+Math.sin(a)*d];
+  const flower=(x,y,R,kind,g,free,host,a0)=>{const c=[[x,y,R]];if(!can(c,g,free,host))return null;const E=mk("fleur");FL[kind](E,x,y,R,a0===undefined?r()*TAU:a0);E.c=c;return put(E,host);};
+  const leaf=(x,y,a,L,b,g,free,host)=>{const c=[];let px=x,py=y;for(let i=0;i<=20;i++){const h=a+b*i/20;if(i===5||i===11||i===16||i===20)c.push([px,py,L*(i===20?.21:.27)]);px+=Math.cos(h)*L*.037;py+=Math.sin(h)*L*.037;}
+    if(!can(c,g,free,host))return null;const E=leafEl(x,y,a,L,b);E.c=c;return put(E,host);};
+  const nleaf=(x,y,a,L,g,free,host)=>{const c=[.3,.55,.82].map(q=>[...at(x,y,a,L*q),L*.17]);if(!can(c,g,free,host))return null;const E=netLeaf(x,y,a,L);E.c=c;return put(E,host);};
+  const curl=(x,y,a,R,s,g,free,host)=>{const c=[[x-Math.sin(a)*s*R,y+Math.cos(a)*s*R,R*1.15]];if(!can(c,g,free,host))return null;const E=curlEl(x,y,a,R,s);E.c=c;return put(E,host);};
+  const plume=(x,y,a,L,b,g,free,host)=>{const W=L*rg(.2,.27),c=[];let px=x,py=y;for(let i=0;i<=8;i++){const h=a+b*i/8;if(i>2&&i%2===0)c.push([px,py,W]);px+=Math.cos(h)*L/8;py+=Math.sin(h)*L/8;}if(!can(c,g,free,host))return null;const E=mk("plume");lobeEl(E,x,y,a,L,W,{tip:"plume",fill:"toile",bend:b,vein:r()<.35});E.c=c;return put(E,host);};
+  const shrink=(list,fn)=>{for(const z of list){const E=fn(z);if(E)return E;}return null;};
+  const walk=(x,y,a,L,turn,pw)=>{const P=[],n=Math.ceil(L/4);let px=x,py=y,h=a;for(let i=0;i<=n;i++){P.push([px,py,h]);h=a+turn*Math.pow((i+1)/n,pw);px+=Math.cos(h)*4;py+=Math.sin(h)*4;}return P;};
+  const clear=(P,w,g,host,out)=>{for(let i=4;i<P.length;i+=2)if(!can([[P[i][0],P[i][1],w/2]],i<9?0:g,out,i<9?host:0)||out&&i>6&&inPoly(region,P[i][0],P[i][1]))return false;return true;};
+  /* --- tige principale, ondulée le long du bord libre --- */
+  const e=sil==="arrondi"?1:sil==="triangle"?1.75:2.6,d0=cut?-50:27,hang=sil==="etire"?70:105,gx=Ax-hang,gy=Ay-hang,B=[];
+  for(let i=0;i<=600;i++){const a=i/600*Math.PI/2;B.push([d0+(gx-d0)*Math.pow(Math.max(0,Math.cos(a)),e),d0+(gy-d0)*Math.pow(Math.max(0,Math.sin(a)),e)]);}
+  const cum=[0];for(let i=1;i<B.length;i++)cum.push(cum[i-1]+Math.hypot(B[i][0]-B[i-1][0],B[i][1]-B[i-1][1]));const len=cum[600];
+  const base=q=>{const s=Math.max(0,Math.min(1,q))*len;let a=0,b=600;while(b-a>1){const m=(a+b)>>1;if(cum[m]<=s)a=m;else b=m;}const t=(s-cum[a])/(cum[b]-cum[a]||1),i0=Math.max(0,a-12),i1=Math.min(600,b+12),l=Math.hypot(B[i1][0]-B[i0][0],B[i1][1]-B[i0][1]);
+    return[B[a][0]+(B[b][0]-B[a][0])*t,B[a][1]+(B[b][1]-B[a][1])*t,(B[i1][1]-B[i0][1])/l,-(B[i1][0]-B[i0][0])/l];};
+  sym=Math.abs(Ax-Ay)<1&&rl()<.4;let m=Math.max(3,Math.round(len/(128+rl()*34)));if(sym&&m%2)m++;
+  const s0=rl()<.5?1:-1,am=(sil==="etire"?17:24)+rl()*10,ex=[];for(let i=0;i<=m;i++)ex.push([i/m+(i&&i<m?(rl()-.5)*.3/m:0),(i&1?-s0:s0)*am*(.75+rl()*.5)]);
+  if(sym)for(let i=0;i<=m/2;i++)ex[m-i]=[1-ex[i][0],ex[i][1]];if(sym)ex[m/2][0]=.5;
+  const disp=q=>{let i=0;while(i<m-1&&q>ex[i+1][0])i++;const u=Math.max(0,Math.min(1,(q-ex[i][0])/(ex[i+1][0]-ex[i][0])));return ex[i][1]+(ex[i+1][1]-ex[i][1])*(1-Math.cos(Math.PI*u))/2;};
+  const gp=q=>{const b=base(q),d=disp(q);return[b[0]+b[2]*d,b[1]+b[3]*d];},NG=Math.round(len/4),G=[];for(let i=0;i<=NG;i++)G.push(gp(i/NG));
+  const tanG=q=>{const a=gp(Math.max(0,q-.004)),b=gp(Math.min(1,q+.004));return Math.atan2(b[1]-a[1],b[0]-a[0]);};
+  if(!cut){G.unshift([G[0][0]+10,3],[G[0][0]+6,G[0][1]*.55]);const z=G[G.length-1];G.push([z[0]*.55,z[1]+6],[3,z[1]+10]);}
+  region=G.concat([[-70,G[G.length-1][1]],[-70,-70],[G[0][0],-70]]);
+  const gw=rg(12,15),main=mk("tige");ribbon(main,G,q=>gw*(.85+.15*Math.sin(q*m*Math.PI*2)),true);put(main);
+  const M0=main.id,g1=Math.max(3,gap*.5);
+  /* --- grands éléments aux creux et aux crêtes --- */
+  const half=sym?m/2:m,out0=pick(r,["feuille","fleur"]);
+  for(let i=0;i<=half;i++){const q=ex[i][0],[x,y]=gp(q),b=base(q),no=Math.atan2(b[3],b[2]),up=ex[i][1]>0,mid=sym&&i===m/2;if(!cut&&(i===0||i===m))continue;
+    const T=tanG(q);
+    if(!up){ // creux : un élément pend vers l'extérieur
+      if(x<8||y<8)continue;const kind=!mid&&r()<.4?"volute":(i>>1)%2===(out0==="feuille"?0:1)||r()<.2?"feuille":"fleur",tl=mid?0:rg(-.28,.28),[bx,by]=at(x,y,no,gw*.4);
+      if(kind==="volute"&&scroll(x,y,no,M0,rg(130,200),true))continue;
+      if(kind!=="fleur")shrink([1,.88,.76,.64,.52],z=>leaf(bx,by,no+tl,rg(185,215)*z,mid?0:rg(-.5,.5),g1,true,M0));
+      else shrink([1,.85,.7],z=>{const R=rg(50,62)*z,d=R+rg(12,24),c=at(x,y,no+tl,d+gw/2);const E=flower(c[0],c[1],R,r()<.5?K.small:"boule",g1,true,0,no+tl+Math.PI);if(E){const k=rg(-.22,.22)*(d-R),P=[];for(let j=0;j<=8;j++){const u=j/8,p=at(x,y,no+tl,u*(d-R+gw/2+4));P.push([p[0]-Math.sin(no)*k*Math.sin(u*Math.PI),p[1]+Math.cos(no)*k*Math.sin(u*Math.PI)]);}const s=mk("tige");ribbon(s,P,()=>9,false);s.c=[];E.host=M0;put(s,M0);}return E;});
+    }else{ // crête : fleur nichée dessous, sur le tulle
+      const[fx,fy]=at(x,y,no+Math.PI,0);shrink([1,.86,.72,.6],z=>{const R=rg(54,66)*z,c=at(fx,fy,no+Math.PI+(mid?0:rg(-.3,.3)),R+gw/2+g1+1);return flower(c[0],c[1],R,r()<.7?K.big:K.small,g1,false,0);});
+      if(x>8&&y>8)for(const s of mid?[-1,1]:[pick(r,[-1,1]),0])if(s){const c=at(x,y,no,gw*.3);if(r()<.5)shrink([1,.8],z=>curl(c[0],c[1],T+(s<0?Math.PI:0),rg(20,28)*z,s>0?-1:1,2,true,M0));else shrink([1,.8],z=>nleaf(c[0],c[1],no+s*rg(.3,.6),rg(64,86)*z,2,true,M0));}
+    }}
+  /* --- rinceaux qui partent de la tige vers l'intérieur --- */
+  function scroll(x,y,a,host,L0,out){let best=null;
+    for(let k=0;k<26&&!best;k++){const L=L0*(1-.022*k),s=pick(r,[-1,1]),turn=s*rg(2.2,4),aa=a+rg(-.6,.6)-s*.4,P=walk(x,y,aa,L,turn,rg(1.2,1.9));if(!clear(P,10,g1,host,out))continue;
+      const z=P[P.length-1],R=rg(32,46);let c=null,rr=0;for(const f of[1.25,1,.8,.62]){const q=at(z[0],z[1],z[2],R*f*.9);let self=true;for(let i=0;i<P.length-8;i++)if(Math.hypot(P[i][0]-q[0],P[i][1]-q[1])<R*f+7){self=false;break;}if(self&&can([[q[0],q[1],R*f]],g1,out,0)){c=q;rr=R*f;break;}}
+      if(!c)continue;best={P,s,c,rr};}
+    if(!best)return null;const{P,s,c,rr}=best,E=mk("tige");ribbon(E,P,q=>11.5-3*q+2*Math.sin(q*Math.PI),true);put(E,host);flower(c[0],c[1],rr,rr>34?K.big:K.small,0,out,E.id,P[P.length-1][2]+Math.PI);
+    const n=P.length;for(let i=Math.round(n*.16);i<n*.86;i+=Math.round(rg(3,5.5))){const p=P[i],S=r()<.6?s:-s,z=rg(54,84);if(S===s)shrink([1,.8,.62],k=>plume(p[0],p[1],p[2]+S*.75,z*k,S*.75,1.5,out,E.id));else r()<.5?shrink([1,.75],k=>curl(p[0],p[1],p[2],rg(17,25)*k,S,2,out,E.id)):shrink([1,.75],k=>nleaf(p[0],p[1],p[2]+S*.8,rg(52,76)*k,2,out,E.id));}
+    return E;}
+  const nS=[0,1,2,3,4][D]+(len>900?1:0)+(fond==="aucun"?1:0);for(let i=0,k=0;i<nS&&k<nS*4;k++){const q=sym?rg(.06,.46):rg(.08,.92),[x,y]=gp(q),b=base(q),E=scroll(x,y,Math.atan2(-b[3],-b[2]),M0,rg(200,330),false);if(E)i++;}
+  // grande fleur près du coin
+  if(D)for(let k=0;k<40;k++){const R=rg(52,72)*(1-k*.008),x=sym?rg(60,170):rg(cut?20:70,210),y=sym?x:rg(cut?20:70,210);if(flower(x,y,R,K.big,gap,false,0))break;}
+  /* --- habillage de la tige, puis remplissage des vides --- */
+  for(let q=.03;q<(sym?.49:.98);q+=rg(26,44)/len*(1.5-.14*D)){const[x,y]=gp(q),T=tanG(q),s=pick(r,[-1,1]),a=T+(r()<.5?Math.PI:0),k=r(),S=s;if(x<8||y<8)continue;
+    if(k<.4)shrink([1,.8,.6],z=>nleaf(x,y,a+S*rg(.6,1.1),rg(58,86)*z,2,true,M0));else if(k<.7)shrink([1,.8,.6],z=>plume(x,y,a+S*.7,rg(56,88)*z,S*.7,2,true,M0));else shrink([1,.8],z=>curl(x,y,a,rg(18,28)*z,S,2,true,M0));}
+  const tries=[40,150,380,800,1300][D]*(fond==="aucun"?2:1);for(let k=0;k<tries;k++){const f=1-k/tries,x=rg(cut?-20:20,gx+40),y=rg(cut?-20:20,gy+40);if(sym&&x<y)continue;if(!inPoly(region,x,y))continue;const c=r();
+    let E=null,R=0;
+    if(f>.5&&c<.7)E=flower(x,y,R=rg(38,60),c<.35?K.big:K.small,gap,false,0);else if(f<.75&&c<.45)E=flower(x,y,R=rg(22,36),c<.25?K.small:"reseau",gap,false,0);else if(f<.6&&c<.8)nleaf(x,y,r()*TAU,rg(44,84),gap,false,0);else if(f<.45)curl(x,y,r()*TAU,rg(15,24),pick(r,[-1,1]),gap,false,0);
+    if(E)for(let a=r()*TAU,i=0;i<4;i++,a+=rg(1.2,1.9)){const c=at(x,y,a,R*.93);nleaf(c[0],c[1],a+rg(-.35,.35),rg(46,72),2,false,E.id);}}
+  /* --- symétrie par rapport à la diagonale --- */
+  if(sym){const map=new Map(),sw=p=>p.map(q=>[q[1],q[0]]);for(const E of els.slice()){if(E===main||E.c.length&&E.c.every(c=>Math.abs(c[0]-c[1])<c[2]*.9+2))continue;
+      const N={o:E.o.map(sw),h:E.h.map(sw),c:E.c.map(c=>[c[1],c[0],c[2]]),tag:E.tag};if(E.c.some(a=>N.c.some(b=>Math.hypot(a[0]-b[0],a[1]-b[1])<a[2]+b[2])))continue;put(N,map.get(E.host)||(E.host===M0?M0:0));map.set(E.id,N.id);}}
+  /* --- fond « aucun » : de petites brides relient les éléments entre eux --- */
+  let bars="";if(fond==="aucun"){const n=els.length,pr=[],up=els.map((_,i)=>i),root=i=>{while(up[i]!==i)i=up[i];return i;};
+    for(let i=0;i<n;i++)for(let j=0;j<i;j++){let d=1e9,q=null;for(const a of els[i].c)for(const b of els[j].c){const z=Math.hypot(a[0]-b[0],a[1]-b[1])-a[2]-b[2];if(z<d){d=z;q=[a,b];}}if(q)pr.push([d,i,j,q]);}
+    pr.sort((a,b)=>a[0]-b[0]);const deg=new Array(n).fill(0);els.forEach((E,i)=>{if(E.host)up[root(i)]=root(E.host-1);});
+    for(const[d,i,j,[a,b]]of pr){const ri=root(i),rj=root(j),link=ri!==rj;if(d<-1){up[ri]=rj;continue;}else if(els[i].host===els[j].id||els[j].host===els[i].id)continue;else if(!link&&(d>46||deg[i]>3||deg[j]>3))continue;
+      const l=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/l,uy=(b[1]-a[1])/l,k0=0,k1=l,X=q=>[a[0]+ux*q,a[1]+uy*q];
+      if(!link){let hit=false;for(const c of C)if(c[3]!==els[i].id&&c[3]!==els[j].id){const u=Math.max(a[2],Math.min(l-b[2],(c[0]-a[0])*ux+(c[1]-a[1])*uy)),p=X(u);if(Math.hypot(p[0]-c[0],p[1]-c[1])<c[2]+3){hit=true;break;}}if(hit||!inPoly(region,Math.max(1,(a[0]+b[0])/2),Math.max(1,(a[1]+b[1])/2)))continue;}
+      up[ri]=rj;deg[i]++;deg[j]++;const P=[],bw=(r()-.5)*.24*d;for(let u=0;u<=8;u++){const p=X(k0+(k1-k0)*u/8),h=Math.sin(u/8*Math.PI)*bw;P.push([p[0]-uy*h,p[1]+ux*h]);}bars+=toD(P,false);
+      if(d>13){const p=P[Math.round((a[2]+d/2)/l*8)],v=bw<0?-1:1;bars+=toD([[p[0]-ux*2.6,p[1]-uy*2.6],[p[0]-uy*4.4*v,p[1]+ux*4.4*v],[p[0]+ux*2.6,p[1]+uy*2.6]],false);}}}
+  /* --- lisière droite le long des deux bords de l'image --- */
+  let hem="";if(!cut){const X=G[0][0]+gw/2,Y=G[G.length-1][1]+gw/2,bar=(a,b,L,w)=>a?ptsD([[0,b],[L,b],[L,b+w],[0,b+w]]):ptsD([[b,0],[b+w,0],[b+w,L],[b,L]]);
+    const loops=(L,h)=>{const n=Math.round((L-8)/11);let d="";for(let i=0;i<n;i++){const u=12+(i+.5)*(L-14)/n,o=[],q=[];for(let k=0;k<14;k++){const b=k/14*TAU,x=u+5.6*Math.cos(b),y=10.5+5.4*Math.sin(b),x1=u+3.2*Math.cos(b),y1=10.5+3*Math.sin(b);o.push(h?[x,y]:[y,x]);q.push(h?[x1,y1]:[y1,x1]);}d+=ptsD(o)+ptsD(q,true);}return d;};
+    hem=bar(1,1,X,5)+bar(0,1,Y,5)+bar(1,15,X-2,3)+bar(0,15,Y-2,3)+loops(X,true)+loops(Y,false);}
+  return finish();
+  function finish(){
+    const fig=els.map(E=>E.o.map(p=>ptsD(p)).join("")+E.h.map(p=>ptsD(p,true)).join("")),sil=els.map(E=>E.o.map(p=>ptsD(p)).join("")).join(""),th=.55+.5*t;let net="";
+    const W=Math.max(gx,gy)+80,sg=Math.max(13,340/gs),clip=toD(region,true);
+    const inR=(x,y)=>x>-sg&&y>-sg&&inPoly(region,x<1?1:x,y<1?1:y);
+    if(fond==="tulle"){const R=sg/1.732,jit=new Map(),V=(i,j)=>{const k=i+","+j;let v=jit.get(k);if(!v){const x=i*sg/2,y=j*R/2;v=[x+(r()-.5)*R*.3,y+(r()-.5)*R*.3];jit.set(k,v);}return v;};
+      const row=1.5*R;for(let j=-1;j*row<W;j++)for(let i=-1;i*sg<W;i++){const ci=2*i+(j&1?1:0),cj=3*j,x=ci*sg/2,y=cj*R/2;if(!inR(x,y)&&!inR(x+sg,y)&&!inR(x,y+sg)&&!inR(x-sg,y)&&!inR(x,y-sg))continue;
+        const a=V(ci-1,cj+1),b=V(ci-1,cj-1),c=V(ci,cj-2),d=V(ci+1,cj-1);net+="M"+[a,b,c,d].map(q=>F1(q[0])+","+F1(q[1])).join("L");}}
+    else if(fond==="filet"){const h=sg*.75,V=new Map(),P=(i,j)=>{const k=i+","+j;let v=V.get(k);if(!v)V.set(k,v=[(i-j)*h+(r()-.5)*1.4,(i+j)*h*.5*2+(r()-.5)*1.4]);return v;};const n=Math.ceil(W/h)+2;
+      for(let i=-n;i<=n*2;i++)for(let j=-n;j<=n*2;j++){const p=P(i,j);if(p[0]<-2*h||p[1]<-2*h||!inR(p[0],p[1]))continue;for(const q of[P(i+1,j),P(i,j+1),P(i-1,j),P(i,j-1)])net+="M"+F1(p[0])+","+F1(p[1])+"L"+F1(q[0])+","+F1(q[1]);}}
+    // ordre : tulle (2e couleur) et brides, découpe des silhouettes, puis la dentelle par-dessus
+    const under=cut?"":ptsD([[0,0],[W,0],[W,15],[0,15]])+ptsD([[0,0],[15,0],[15,W],[0,W]]),ops=[];
+    if(net)ops.push({t:"clip",clip,g:1,ops:[{t:"stroke",d:net,w:th*2}]});if(bars)ops.push({t:"stroke",d:bars,w:th*2.2});
+    ops.push({t:"cut",d:sil+under});if(hem)ops.push({t:"fill",d:hem});for(const d of fig)ops.push({t:"fill",d});return{ops};
+  }
+}
+const COIN_U=600;
+function coinDims(spec,size){
+  const one=state.cn==="1",r=one?1:RATIOS[state.ratio]||1,land=state.orient!=="portrait",W=land?size:size/r,H=land?size/r:size,S=one?size/1.03:state.csize/100*Math.min(W,H),q=S/COIN_U;
+  const mx=(one?W:W/2)/q,my=(one?H:state.cn==="haut"||state.cn==="bas"?H:H/2)/q,st=state.csil==="etire"&&!one?1.4:1,R1=v=>Math.round(v*10)/10,Ax=R1(Math.min(COIN_U*st,mx)),Ay=R1(Math.min(COIN_U*st,my));
+  return{fr:true,coin:true,one,k:1,Hu:S,sx:q*1.5,sy:q*1.5,u:q*1.5,off:0,cw:Math.round(W),ch:Math.round(H),W,H,q,S,
+    g:{t:spec.t,gs:spec.groundSize,sil:state.csil,dens:state.cdens,fond:state.cfond,bord:state.cbord,Ax,Ay,Lx:R1(Math.min(mx,Ax+200)),Ly:R1(Math.min(my,Ay+200))}};
+}
+const COIN_AT={"4":[0,1,2,3],diag:[0,3],haut:[0,1],bas:[2,3],"1":[0]}; // 0 haut gauche, 1 haut droite, 2 bas gauche, 3 bas droite
+function coinOps(spec,o){const{W,H,q}=o,s=spec.seed>>>0,l=(spec.cl??s)>>>0;
+  return COIN_AT[state.cn].map(i=>{const fx=i&1,fy=i>>1,d=state.cdisp==="differents"?i*7919:0,G=cornerGeo(Object.assign({seed:(s+d)>>>0,lay:(l+d)>>>0},o.g)),x0=fx&&!o.one?W/2:0,y0=fy?H/2:0,x1=o.one||fx?W:W/2,y1=o.one||fy||state.cn==="haut"?H:H/2;
+    return{t:"side",clip:rect(x0,state.cn==="bas"?0:y0,x1,y1),m:[fx?-q:q,0,0,fy?-q:q,fx?W:0,fy?H:0],ops:G.ops};});}
+
 /* ---------- Paramètres de la dentelle ---------- */
 const SCHEMA=[
   {zone:"Fil",key:"t",label:"Épaisseur du fil",type:"range",min:0.8,max:4,step:0.1},
@@ -1120,6 +1309,7 @@ function clampSpec(s){
   s.text=typeof s.text==="string"?s.text.slice(0,40):"♥";
   if(s.img&&!(typeof s.img==="string"&&s.img.startsWith("data:image/")))delete s.img;
   if(s.motif==="image"&&!s.img)s.motif="fleur";
+  if("cl" in s)s.cl=s.cl>>>0;
   s.filets=!!s.filets;return s;
 }
 function newSpec(seed){const s=randomSpec(mulberry32(seed));s.seed=seed;return s;}
@@ -1140,7 +1330,8 @@ function mutate(base,seed){
   const spec=eff(base),r=mulberry32(seed),v=Object.assign({},spec,{seed}),rnd=randomSpec(r),zs=ZONES.filter(z=>z!=="Fil");
   for(let i=0,n=randInt(r,1,2);i<n;i++){const z=pick(r,zs);for(const f of SCHEMA)if(f.zone===z&&FKEYS.includes(f.key)&&!["text","font"].includes(f.key))v[f.key]=rnd[f.key];}
   v.bodyH=Math.round(v.bodyH*(0.8+r()*0.4));v.depth=Math.round(v.depth*(0.75+r()*0.5));if(r()<0.4)v.t=Math.round(v.t*(0.8+r()*0.4)*10)/10;
-  clampSpec(v);v.look=lookOf(base);if(base.skip)v.skip=[...VARY_KEYS].filter(k=>base.skip.includes(k));
+  clampSpec(v);v.cl=(base.cl??base.seed)>>>0;v.look=lookOf(base); // cl : les variantes gardent le tracé des coins
+  if(base.skip)v.skip=[...VARY_KEYS].filter(k=>base.skip.includes(k));
   return v;
 }
 
@@ -1148,8 +1339,9 @@ function mutate(base,seed){
 const COLORS=[["#ffffff","Blanc"],["#f7f1e3","Ivoire"],["#eadbc0","Crème"],["#e6cfa3","Champagne"],["#c9a227","Or"],["#c0c6cc","Argent"],["#e7bfc4","Rose poudré"],["#b9d3ea","Bleu ciel"],["#c9b6e4","Lavande"],["#6d1a2a","Bordeaux"],["#1b2a4a","Marine"],["#111111","Noir"]];
 const state={size:2500,k:6,hMode:"auto",height:400,color:"#ffffff",color2:"#c9a227",colorMode:"mono",gradDir:"v",target:1,bg:"damier",theme:"tous",
   relief:0,light:"hg",shadow:0,fixed:{},lastImg:"",seam:false,cur:null,vary:{},
-  shape:"bande",ratio:"1:1",orient:"paysage",bandW:14,corner:"rond",inner:"vide",dir:"ext",lobes:8,rows:2};
-const SAVED_KEYS=["size","k","hMode","height","color","color2","colorMode","gradDir","bg","theme","relief","light","shadow","fixed","lastImg","seam","vary","shape","ratio","orient","bandW","corner","inner","dir","lobes","rows"];
+  shape:"bande",ratio:"1:1",orient:"paysage",bandW:14,corner:"rond",inner:"vide",dir:"ext",lobes:8,rows:2,
+  cn:"4",cdisp:"miroir",csize:35,csil:"arrondi",cdens:4,cfond:"tulle",cbord:"coupe"};
+const SAVED_KEYS=["size","k","hMode","height","color","color2","colorMode","gradDir","bg","theme","relief","light","shadow","fixed","lastImg","seam","vary","shape","ratio","orient","bandW","corner","inner","dir","lobes","rows","cn","cdisp","csize","csil","cdens","cfond","cbord"];
 try{const s=JSON.parse(localStorage.getItem("dentelle-settings")||"null");
   if(s){for(const k of SAVED_KEYS)if(k in s&&s[k]!==null&&typeof s[k]===typeof state[k])state[k]=s[k];
     if(s.cur&&typeof s.cur==="object"){state.cur=clampSpec(Object.assign(randomSpec(mulberry32(1)),s.cur));state.cur.seed=s.cur.seed>>>0;}}}catch(e){}
@@ -1160,16 +1352,18 @@ for(const k of["color","color2"])if(!/^#[0-9a-f]{6}$/i.test(state[k]))state[k]=k
 if(!["mono","bi","degrade"].includes(state.colorMode))state.colorMode="mono";
 if(!THEMES[state.theme])state.theme="tous";
 /* Forme : les valeurs permises servent aussi à valider les réglages, favoris et liens enregistrés */
-const FRAME={shape:["bande","rond","carre","hexagone","octogone","coeur","feston"],ratio:Object.keys(RATIOS),orient:["paysage","portrait"],corner:["rond","pointe"],inner:["vide","tulle","filet","grille","points","napperon"],dir:["ext","int"],bandW:null,lobes:null,rows:null};
-const FRAME_DEF={shape:"bande",ratio:"1:1",orient:"paysage",corner:"rond",inner:"vide",dir:"ext",bandW:14,lobes:8,rows:2},FRAME_KEYS=Object.keys(FRAME);
-const FRNUM={bandW:[5,30],lobes:[4,16],rows:[1,4]},okFrame=(k,v)=>FRNUM[k]?Number.isInteger(v)&&v>=FRNUM[k][0]&&v<=FRNUM[k][1]:FRAME[k].includes(v);
+const FRAME={shape:["bande","rond","carre","hexagone","octogone","coeur","feston","coins"],ratio:Object.keys(RATIOS),orient:["paysage","portrait"],corner:["rond","pointe"],inner:["vide","tulle","filet","grille","points","napperon"],dir:["ext","int"],bandW:null,lobes:null,rows:null,
+  cn:["4","diag","haut","bas","1"],cdisp:["miroir","differents"],csize:null,csil:["arrondi","triangle","etire"],cdens:null,cfond:["tulle","filet","aucun"],cbord:["coupe","bordure"]};
+const FRAME_DEF={shape:"bande",ratio:"1:1",orient:"paysage",corner:"rond",inner:"vide",dir:"ext",bandW:14,lobes:8,rows:2,cn:"4",cdisp:"miroir",csize:35,csil:"arrondi",cdens:4,cfond:"tulle",cbord:"coupe"},FRAME_KEYS=Object.keys(FRAME);
+const FRNUM={bandW:[5,30],lobes:[4,16],rows:[1,4],csize:[15,50],cdens:[1,5]},okFrame=(k,v)=>FRNUM[k]?Number.isInteger(v)&&v>=FRNUM[k][0]&&v<=FRNUM[k][1]:FRAME[k].includes(v);
 // complète et corrige les réglages de forme d'un objet (bande par défaut : anciens favoris et liens)
 function fixFrame(o){for(const k of FRAME_KEYS)if(!okFrame(k,o[k]))o[k]=FRAME_DEF[k];return o;}
 fixFrame(state);
-const FORMAT=["shape","inner","ratio","orient"]; // choix de format : pas « Varié » par défaut et non touchés par « Tout remettre sur Varié »
+const COIN_KEYS=["cn","cdisp","csize","csil","cdens","cfond","cbord"];
+const FORMAT=["shape","inner","ratio","orient","cn","cdisp"]; // choix de format : pas « Varié » par défaut et non touchés par « Tout remettre sur Varié »
 const VARY_KEYS=["k","colorMode","colors","gradDir","relief","light","shadow",...FRAME_KEYS];
 state.vary=Object.assign(Object.fromEntries(VARY_KEYS.map(k=>[k,!FORMAT.includes(k)])),state.vary&&typeof state.vary==="object"?state.vary:{});
-state.vary.ratio=state.vary.orient=false;
+state.vary.ratio=state.vary.orient=state.vary.cn=state.vary.cdisp=false;
 for(const k of Object.keys(state.fixed)){const f=SCHEMA.find(f=>f.key===k),v=state.fixed[k];
   const ok=f&&FKEYS.includes(k)&&(f.type==="range"?typeof v==="number"&&v>=f.min&&v<=f.max:f.type==="select"?f.options.some(o=>o[0]===v):f.type==="check"?typeof v==="boolean":typeof v==="string");
   if(!ok)delete state.fixed[k];}
@@ -1182,7 +1376,7 @@ let favs=[];
 try{const f=JSON.parse(localStorage.getItem("dentelle-favs")||"[]");if(Array.isArray(f))favs=f.filter(x=>x&&x.spec).map(fixFrame);}catch(e){}
 const SNAP_KEYS=["color","color2","colorMode","gradDir","relief","light","shadow"];
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36)+s.length.toString(36);}
-const favKey=(spec,snap)=>{const s=snap||lookOf(spec);return hashStr(JSON.stringify(snap?spec:eff(spec))+"|"+SNAP_KEYS.map(k=>s[k]).join("|")+(s.shape&&s.shape!=="bande"?"|"+FRAME_KEYS.filter(k=>k==="lobes"?s.shape==="feston":k!=="rows"||s.inner==="napperon").map(k=>s[k]).join("|"):""));};
+const favKey=(spec,snap)=>{const s=snap||lookOf(spec);return hashStr(JSON.stringify(snap?spec:eff(spec))+"|"+SNAP_KEYS.map(k=>s[k]).join("|")+(s.shape&&s.shape!=="bande"?"|"+FRAME_KEYS.filter(k=>s.shape==="coins"?["shape","ratio","orient",...COIN_KEYS].includes(k):COIN_KEYS.includes(k)?false:k==="lobes"?s.shape==="feston":k!=="rows"||s.inner==="napperon").map(k=>s[k]).join("|"):""));};
 function saveFavs(){try{localStorage.setItem("dentelle-favs",JSON.stringify(favs));return true;}catch(e){toast("Stockage du navigateur plein : exporte puis vide quelques favoris");return false;}}
 let snapDepth=0;
 function withSnap(snap,fn){if(!snap)return fn();const keep={};for(const k of LOOK_KEYS){keep[k]=state[k];if(k in snap)state[k]=snap[k];}snapDepth++;try{return fn();}finally{snapDepth--;Object.assign(state,keep);}}
@@ -1191,7 +1385,8 @@ function lookOf(spec){const L={};for(const k of LOOK_KEYS)L[k]=state[k];if(snapD
   const r=mulberry32((((spec.ls??spec.seed)>>>0)^0x2c1b3c6d)>>>0);
   const cm=pick(r,["mono","mono","mono","bi","degrade"]),hh=r()*360,deep=r()<.25,c1=r()<.45?pick(r,["#ffffff","#f7f1e3","#eadbc0","#ffffff"]):laceTone(r,hh,deep),
     c2=laceTone(r,hh+pick(r,[30,150,180,210,330]),r()<.5?!deep:deep),gd=pick(r,["v","h"]),rel=pick(r,[0,0,25,40,55,70]),li=pick(r,["hg","h","hd"]),sh=pick(r,[0,0,20,35,50]),kk=randInt(r,4,10);
-  const own=Object.assign({colorMode:cm,color:c1,color2:c2,gradDir:gd,relief:rel,light:li,shadow:sh,k:kk,shape:pick(r,["bande","rond","rond","carre","carre","hexagone","octogone","coeur","feston"]),bandW:randInt(r,10,20),corner:pick(r,["rond","rond","pointe"]),inner:pick(r,["vide","vide","tulle","filet","grille","points","napperon","napperon"]),dir:pick(r,["ext","ext","ext","int"]),ratio:state.ratio,orient:state.orient,lobes:pick(r,[4,5,6,6,8,8,10,12]),rows:pick(r,[1,2,2,3,3,4])},spec.look||{}),sk=spec.skip||[];
+  const own=Object.assign({colorMode:cm,color:c1,color2:c2,gradDir:gd,relief:rel,light:li,shadow:sh,k:kk,shape:pick(r,["bande","rond","rond","carre","carre","hexagone","octogone","coeur","feston","coins","coins"]),bandW:randInt(r,10,20),corner:pick(r,["rond","rond","pointe"]),inner:pick(r,["vide","vide","tulle","filet","grille","points","napperon","napperon"]),dir:pick(r,["ext","ext","ext","int"]),ratio:state.ratio,orient:state.orient,lobes:pick(r,[4,5,6,6,8,8,10,12]),rows:pick(r,[1,2,2,3,3,4]),
+    cn:state.cn,cdisp:state.cdisp,csize:randInt(r,30,46),csil:pick(r,["arrondi","triangle","etire"]),cdens:pick(r,[3,4,4,5,5]),cfond:pick(r,["tulle","tulle","tulle","filet","aucun"]),cbord:pick(r,["coupe","coupe","bordure"])},spec.look||{}),sk=spec.skip||[];
   for(const v of VARY_KEYS)if(state.vary[v]||sk.includes(v))for(const k of lookKeys(v))L[k]=own[k];
   return L;}
 function withLook(spec,fn){if(snapDepth)return fn();const L=lookOf(spec),keep={};for(const k of LOOK_KEYS){keep[k]=state[k];state[k]=L[k];}snapDepth++;try{return fn();}finally{snapDepth--;Object.assign(state,keep);}}
@@ -1246,13 +1441,14 @@ function syncSegs(){const L=dispLook();
     for(const b of seg.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b.dataset.v===v));}
 }
 function updateImageUI(){
-  const L=dispLook(),any=!dlg.open&&state.vary.shape,fr=any||L.shape!=="bande",band=any||L.shape==="bande";
-  document.querySelectorAll(".field.frame").forEach(e=>e.hidden=!fr);document.querySelectorAll(".field.band").forEach(e=>e.hidden=!band);
+  const L=dispLook(),any=!dlg.open&&state.vary.shape,fr=any||L.shape!=="bande",band=any||L.shape==="bande",coin=any||L.shape==="coins",cad=any||fr&&!coin,one=!any&&coin&&L.cn==="1";
+  document.querySelectorAll(".field.frame").forEach(e=>e.hidden=!cad);document.querySelectorAll(".field.coin").forEach(e=>e.hidden=!coin);
+  $("#ratioField").hidden=!fr||one;$("#csizeField").hidden=!coin||one;$("#cdispField").hidden=!coin||one;document.querySelectorAll(".field.band").forEach(e=>e.hidden=!band);
   $("#kField").hidden=!band||state.hMode==="fixe";$("#hField").hidden=!band||state.hMode!=="fixe";
-  $("#lobesField").hidden=!any&&L.shape!=="feston";$("#rowsField").hidden=!fr||!(L.inner==="napperon"||state.vary.inner&&!dlg.open);
-  $("#cornerField").hidden=!fr||(!any&&L.shape==="rond");$("#orientField").hidden=!fr||(L.ratio==="1:1"&&!any&&L.shape!=="hexagone");
+  $("#lobesField").hidden=!any&&L.shape!=="feston";$("#rowsField").hidden=!cad||!(L.inner==="napperon"||state.vary.inner&&!dlg.open);
+  $("#cornerField").hidden=!cad||(!any&&L.shape==="rond");$("#orientField").hidden=!fr||one||(L.ratio==="1:1"&&!any&&L.shape!=="hexagone");
   $("#sizeLbl").textContent=any?"Longueur, ou plus grand côté":fr?"Plus grand côté de l'image":"Longueur de la bande";
-  for(const k of["shape","inner"])$("#"+k).value=state.vary[k]&&!dlg.open?"":L[k];$("#ratio").value=L.ratio;
+  for(const k of["shape","inner","csil","cfond","cn"])$("#"+k).value=state.vary[k]&&!dlg.open?"":L[k];$("#ratio").value=L.ratio;
   document.querySelector('.seg[data-key="gradDir"] [data-v="h"]').textContent=any?"Le long, ou du centre":fr?"Du centre au bord":"Le long de la bande";
 }
 function updateColorUI(){
@@ -1277,9 +1473,9 @@ document.querySelectorAll(".seg[data-key]").forEach(seg=>{
     if(VARY_KEYS.includes(key))fixLook(key);state[key]=b.dataset.v;refresh();});
 });
 document.querySelectorAll(".tgt").forEach(b=>b.addEventListener("click",()=>{state.target=+b.dataset.t;renderColors();}));
-const RANGES={lobes:String,rows:String,bandW:v=>v+" %",k:String,size:v=>v+" px",height:v=>v+" px",relief:v=>v?v+" %":"aucun",shadow:v=>v?v+" %":"aucune"};
+const RANGES={csize:v=>v+" %",cdens:v=>["","très léger","léger","moyen","fourni","très fourni"][v],lobes:String,rows:String,bandW:v=>v+" %",k:String,size:v=>v+" px",height:v=>v+" px",relief:v=>v?v+" %":"aucun",shadow:v=>v?v+" %":"aucune"};
 for(const id in RANGES){const el=$("#"+id);el.addEventListener("input",()=>{const v=+el.value;if(VARY_KEYS.includes(id))fixLook(id);state[id]=v;refresh(true);});el.addEventListener("change",save);}
-for(const k of["shape","ratio","inner"])$("#"+k).addEventListener("change",e=>{const v=e.target.value;if(!v){state.vary[k]=true;unskip(k);}else{fixLook(k);state[k]=v;}refresh();});
+for(const k of["shape","ratio","inner","csil","cfond","cn"])$("#"+k).addEventListener("change",e=>{const v=e.target.value;if(!v){state.vary[k]=true;unskip(k);}else{fixLook(k);state[k]=v;}refresh();});
 for(const k of VARY_KEYS)if($("#v_"+k))$("#v_"+k).addEventListener("change",e=>{if(e.target.checked){state.vary[k]=true;unskip(k);}else fixLook(k);refresh();});
 function syncVary(){const L=dispLook();
   for(const k of VARY_KEYS){const c=$("#v_"+k);if(c)c.checked=!!state.vary[k];if(c)c.closest(".field").classList.toggle("varied",c.checked);}
@@ -1288,7 +1484,7 @@ function syncVary(){const L=dispLook();
 const nFixed=()=>Object.keys(state.fixed).length+VARY_KEYS.filter(k=>!FORMAT.includes(k)&&!state.vary[k]).length+(state.theme!=="tous"?1:0);
 function syncBadges(){
   const put=(sec,n)=>{document.querySelector(`details[data-sec="${sec}"] .badge`).textContent=n?n+(n>1?" fixés":" fixé"):"";},cnt=ks=>ks.filter(k=>!state.vary[k]).length;
-  put("theme",state.theme!=="tous"?1:0);put("col",cnt(["colorMode","colors","gradDir"]));put("rel",cnt(["relief","light","shadow"]));put("img",cnt(["k","bandW","corner","dir","lobes","rows"]));
+  put("theme",state.theme!=="tous"?1:0);put("col",cnt(["colorMode","colors","gradDir"]));put("rel",cnt(["relief","light","shadow"]));put("img",cnt(["k","bandW","corner","dir","lobes","rows","csize","csil","cdens","cfond","cbord"]));
   ZONES.forEach((z,i)=>put("z"+i,SCHEMA.filter(f=>f.zone===z&&f.key in state.fixed).length));
   $("#allVary").disabled=!nFixed();
 }
@@ -1367,6 +1563,7 @@ function buildEditor(){
 // un réglage est montré s'il sert à la dentelle ouverte ou, sur la page d'exemples, s'il peut servir à l'un des choix possibles
 const PARENTS=["motif","ground","top","ribbon","bottom"].map(k=>[k,SCHEMA.find(f=>f.key===k).options.map(o=>o[0]).filter(v=>v!=="texte"&&v!=="image")]);
 function canShow(f,s){
+  const L=dispLook();if(L.shape==="coins"&&(dlg.open||!state.vary.shape))return f.key==="t"||f.key==="groundSize"&&(L.cfond!=="aucun"||state.vary.cfond&&!dlg.open);
   if(!f.show)return true;if(dlg.open)return f.show(s);
   const o=Object.fromEntries(PARENTS.map(([k,vs])=>[k,k in state.fixed?[state.fixed[k]]:vs])),n=o.motif.length*o.ground.length;
   for(let i=0;i<Math.max(n,6);i++)if(f.show({motif:o.motif[i%o.motif.length],ground:o.ground[Math.floor(i/o.motif.length)%o.ground.length],top:o.top[i%o.top.length],ribbon:o.ribbon[i%o.ribbon.length],bottom:o.bottom[i%o.bottom.length]}))return true;
@@ -1382,6 +1579,10 @@ function syncEditor(){
     if(out)out.textContent=f.type==="file"?(state.lastImg||s.img?"· chargée":"· aucune"):f.type==="range"&&!blank?(f.fmt?f.fmt(+v):String(v).replace(".",",")):"";
     el.hidden=!canShow(f,s);
   }
+  // coins : seuls le fil et la finesse des mailles servent, les sections vides sont masquées
+  const only=dispLook().shape==="coins"&&(dlg.open||!state.vary.shape);document.querySelector('[data-sec="theme"]').hidden=only;
+  document.querySelectorAll("#editor details").forEach(d=>d.hidden=![...d.querySelectorAll(".field")].some(e=>!e.hidden));
+  const gl=fieldEls.find(x=>x.f.key==="groundSize").el.querySelector(".lbl span");gl.firstChild.textContent=only?"Finesse des mailles ":"Mailles par répétition ";
 }
 $("#imgFile").addEventListener("change",async e=>{
   const file=e.target.files[0];e.target.value="";if(!file)return;
@@ -1405,8 +1606,8 @@ function renderBig(){
     x.beginPath();x.moveTo(t.width-mk,big.height);x.lineTo(t.width+mk,big.height);x.lineTo(t.width,big.height-mk*1.4);x.fill();
   }else renderTo(big,state.cur,o,f);
   big.style.width=(big.width/dpr)+"px";big.style.height=(big.height/dpr)+"px";
-  $("#zname").textContent=describe(eff(state.cur));
-  $("#info").textContent=`${o.cw} × ${o.ch} px · ${o.k} répétition${o.k>1?"s":""}${o.auto?" (calculées)":""}`+(seam?" · deux exemplaires bout à bout, jointure aux triangles rouges":"");
+  $("#zname").textContent=describe(eff(state.cur),lookOf(state.cur));
+  $("#info").textContent=`${o.cw} × ${o.ch} px · `+(o.coin?o.one?"un seul coin, à placer et à tourner toi-même":`coins de ${Math.round(o.S)} px`:`${o.k} répétition${o.k>1?"s":""}${o.auto?" (calculées)":""}`)+(seam?" · deux exemplaires bout à bout, jointure aux triangles rouges":"");
   updateFavUI();
 }
 let bigPending=false;function scheduleBig(){if(bigPending)return;bigPending=true;requestAnimationFrame(()=>{bigPending=false;renderBig();});}
@@ -1422,7 +1623,7 @@ $("#zLink").addEventListener("click",()=>copyLink(state.cur));
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dlg.open)closeZoom();});
 
 /* Téléchargements */
-const fname=(spec,ext,o,pre)=>`${pre||""}${o.fr?o.nap?"napperon":"cadre":"dentelle"}-${(spec.seed>>>0).toString(36)}-${o.cw}x${o.ch}.${ext}`;
+const fname=(spec,ext,o,pre)=>`${pre||""}${o.fr?o.coin?"coins":o.nap?"napperon":"cadre":"dentelle"}-${(spec.seed>>>0).toString(36)}-${o.cw}x${o.ch}.${ext}`;
 function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),8000);toast("Téléchargé : "+name);}
 function downloadPNG(spec,snap){
   const o=withSnap(snap,()=>outDims(spec));toast(`Création de l'image ${o.cw} × ${o.ch}…`);
@@ -1437,7 +1638,8 @@ const COUNT=18;
 let cards=[],saved=null,mode="examples";
 const TW=Math.round(Math.min(2,window.devicePixelRatio||1)*260);
 const optName=(key,v)=>{const o=SCHEMA.find(f=>f.key===key).options.find(x=>x[0]===v);return o?o[1]:v;};
-const describe=s=>`${s.motif==="texte"?"« "+(s.text||"")+" »":optName("motif",s.motif)} · ${optName("ground",s.ground).split(" (")[0]} · ${optName("bottom",s.bottom)}`;
+const COIN_N={arrondi:"Arrondi",triangle:"Triangle",etire:"Étiré",tulle:"tulle",filet:"filet",aucun:"brides"};
+const describe=(s,L)=>L&&L.shape==="coins"?`${COIN_N[L.csil]} · ${COIN_N[L.cfond]} · coin${L.cn==="1"?" floral":"s floraux"}`:`${s.motif==="texte"?"« "+(s.text||"")+" »":optName("motif",s.motif)} · ${optName("ground",s.ground).split(" (")[0]} · ${optName("bottom",s.bottom)}`;
 function makeCard(spec,fav){
   const el=document.createElement("article");el.className="card";
   el.innerHTML=`<button class="thumb bg-${state.bg}" type="button"><canvas></canvas></button>
@@ -1447,7 +1649,7 @@ function makeCard(spec,fav){
       <button class="icon var" type="button" title="Variantes de ce motif" aria-label="Variantes de ce motif">${ICON_VAR}</button>
       <button class="mini" type="button" data-a="svg">SVG</button><button class="mini" type="button" data-a="png">PNG</button></div>`;
   const cv=el.querySelector("canvas"),th=el.querySelector(".thumb"),fb=el.querySelector(".fav"),card={spec,el,fav,
-    meta:()=>{const d=describe(fav?spec:eff(spec));el.querySelector(".nm").textContent=d;th.title=fav?"Reprendre ce favori":"Agrandir et modifier";th.setAttribute("aria-label",(fav?"Reprendre : ":"Agrandir : ")+d);
+    meta:()=>{const d=describe(fav?spec:eff(spec),fav||lookOf(spec));el.querySelector(".nm").textContent=d;th.title=fav?"Reprendre ce favori":"Agrandir et modifier";th.setAttribute("aria-label",(fav?"Reprendre : ":"Agrandir : ")+d);
       const on=fav?true:isFav(spec);fb.setAttribute("aria-pressed",String(on));fb.title=on?"Retirer des favoris":"Ajouter aux favoris";fb.setAttribute("aria-label",fb.title);},
     draw:()=>{const dpr=Math.min(2,window.devicePixelRatio||1);withSnap(fav,()=>{const o=thumbDims(spec,TW,130*dpr,230*dpr);th.classList.toggle("fr",!!o.fr);renderTo(cv,spec,o,1);});cv.style.width=(cv.width/dpr)+"px";}};
   th.addEventListener("click",()=>{if(fav)resume(fav);else{seen=spec;select(card);}openZoom();});
