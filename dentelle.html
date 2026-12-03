@@ -94,8 +94,15 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .dings{display:flex;flex-wrap:wrap;gap:4px}
 .ding{width:30px;height:30px;border:1px solid var(--line);background:var(--bg);border-radius:7px;cursor:pointer;font-size:16px;padding:0}
 .ding:hover{border-color:var(--muted)}
-.ding[aria-pressed="true"]{border-color:var(--accent,var(--ink));box-shadow:inset 0 0 0 1px var(--accent,var(--ink))}
-#emView{display:flex;gap:6px;margin:8px 0}#emView svg{width:44px;height:44px;fill:currentColor}
+.ding[aria-pressed="true"]{border-color:var(--accent,var(--text));box-shadow:inset 0 0 0 1px var(--accent,var(--text))}
+#emView{display:flex;gap:4px;margin:2px 0 8px;min-height:46px;align-items:center;color:var(--muted);font-size:13px}
+#emView button{position:relative;flex:0 1 46px;min-width:0;aspect-ratio:1;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:4px;cursor:pointer}#emView svg{display:block;width:100%;height:100%;fill:currentColor}
+#emView button::after{content:"×";position:absolute;top:-5px;right:-4px;width:15px;height:15px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:700 12px/15px system-ui;text-align:center}
+#emTabs{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}#emTabs button{height:32px;border:1px solid transparent;border-radius:7px;background:none;font-size:18px;padding:0;cursor:pointer;filter:grayscale(.7);opacity:.75}
+#emTabs button:hover{border-color:var(--line)}#emTabs button[aria-pressed="true"]{filter:none;opacity:1;background:var(--bg);border-color:var(--accent)}
+.emHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 5px;font-size:13px;font-weight:600}
+#emGrid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:2px;height:250px;align-content:start;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:9px;padding:5px;background:var(--bg)}
+#emGrid .ding{width:auto;height:36px;border-color:transparent;font-size:22px;touch-action:manipulation}#emGrid .ding:hover{border-color:var(--muted)}#emGrid .ding[aria-pressed="true"]{border-color:var(--accent)}
 .gallery-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px;flex-wrap:wrap}
 #status{margin:0;color:var(--muted);font-size:14px}
 .row-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -231,10 +238,11 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
       <div class="field"><div class="lbl"><span>Thème des motifs</span><label class="vary"><input type="checkbox" id="v_theme"> Varié</label></div>
         <select id="theme" aria-label="Thème des motifs"></select></div>
       <div class="field" id="emField"><div class="lbl"><span>Mes émojis (1 à 5)</span></div>
-        <input type="text" class="txt" id="emIn" autocomplete="off" spellcheck="false" aria-label="Mes émojis, de 1 à 5" style="font-size:20px">
-        <div id="emView" aria-hidden="true"></div>
-        <div class="dings" id="emSug"></div>
-        <p class="hint">Touche un émoji pour l'ajouter ou l'enlever, ou tape les tiens : touches Ctrl + Cmd + Espace sur Mac, touche Windows + point sur PC. Les formes simples donnent les plus belles dentelles.</p></div>
+        <div id="emView"></div>
+        <div id="emTabs" role="group" aria-label="Catégories d'émojis"></div>
+        <div class="emHead"><span id="emCat"></span><button type="button" class="mini" id="emNew" title="Vider la sélection et choisir d'autres émojis">Recommencer</button></div>
+        <div id="emGrid" tabindex="-1"></div>
+        <p class="hint">Touche les émojis l'un après l'autre : ils se suivront dans cet ordre. Touche-les de nouveau pour les enlever. Les formes simples donnent les plus belles dentelles.</p></div>
       <div class="field coin" id="cupField"><div class="lbl"><span>Figures des coins</span></div>
         <div class="seg" data-key="cup"><button type="button" data-v="debout" title="Les figures restent droites dans les quatre coins">Toujours debout</button><button type="button" data-v="suit" title="Les figures sont tournées selon le coin">Suivent le coin</button></div></div>
     </details>
@@ -1163,7 +1171,8 @@ const EMF=new Map();
 function emFig(c){let f=EMF.get(c);if(!f){f={o:[],h:[]};for(const l of c.slice(c.indexOf("|")+1).split(".")){const v=[...l.slice(1)].map(x=>A64.indexOf(x));let x=v[0]*64+v[1],y=v[2]*64+v[3];const p=[];for(let i=4;;i+=2){p.push([(x-200)/190,(200-y)/190]);if(i+1>=v.length)break;x+=v[i]-31;y+=v[i+1]-31;}if(p.length>2)f[l[0]].push(p);}
   EMF.set(c,f);if(EMF.size>80)EMF.delete(EMF.keys().next().value);}return f;}
 function emShape(c,cx,cy,R,neg){if(!c)return SHAPES.coeur(cx,cy,R,5);const f=emFig(c),D=l=>l.map(p=>polyD(p.map(q=>[cx+R*q[0],cy-R*q[1]]))).join(""),h=D(f.h);return{id:c,vide:true,sil:D(f.o),layers:neg?[{t:"cut",d:""},{t:"fill",d:h}]:[{t:"cut",d:h}]};}
-function emDraw(ch,n){const c=document.createElement("canvas");c.width=c.height=n;const x=c.getContext("2d",{willReadFrequently:true});x.font=`${n*.74}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif`;x.textAlign="center";x.textBaseline="middle";const m=x.measureText(ch),k=Math.min(1,n*.92/m.width);x.translate(n/2,n*.54);x.scale(k,k);x.fillStyle="#333";x.fillText(ch,0,0);return x.getImageData(0,0,n,n).data;}
+const EM_FONT='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif';
+function emDraw(ch,n){const c=document.createElement("canvas");c.width=c.height=n;const x=c.getContext("2d",{willReadFrequently:true});x.font=`${n*.74}px ${EM_FONT}`;x.textAlign="center";x.textBaseline="middle";const m=x.measureText(ch),k=Math.min(1,n*.92/m.width);x.translate(n/2,n*.54);x.scale(k,k);x.fillStyle="#333";x.fillText(ch,0,0);return x.getImageData(0,0,n,n).data;}
 function traceEmoji(ch){
   const n=192,N=n*n,p=emDraw(/^.$/u.test(ch)&&!/\p{Emoji_Presentation}/u.test(ch)?ch+"️":ch,n),S=new Uint8Array(N),O=new Uint8Array(N);let cnt=0;
   for(let i=0;i<N;i++)if(p[i*4+3]>128){S[i]=1;cnt++;}
@@ -1644,7 +1653,8 @@ function eff(spec){
 }
 const usesEm=spec=>{const L=lookOf(spec);return L.shape==="coins"&&L.cth==="emojis";};
 // émojis choisis (state.emoji) et leurs tracés, gardés en mémoire
-const emSplit=t=>(window.Intl&&Intl.Segmenter?[...new Intl.Segmenter("fr",{granularity:"grapheme"}).segment(t)].map(q=>q.segment):Array.from(t)).filter(c=>/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(c)&&c.length<=24);
+const emNorm=c=>{const b=c.replace(/\uFE0F$/,"");return/^.$/u.test(b)?/\p{Emoji_Presentation}/u.test(b)?b:b+"\uFE0F":c;}; // une seule écriture par émoji
+const emSplit=t=>(window.Intl&&Intl.Segmenter?[...new Intl.Segmenter("fr",{granularity:"grapheme"}).segment(t)].map(q=>q.segment):Array.from(t)).filter(c=>/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/u.test(c)&&c.length<=24).map(emNorm);
 const EMT=new Map(),emTrace=c=>{if(!EMT.has(c))EMT.set(c,traceEmoji(c));return EMT.get(c);};
 const emList=()=>emSplit(state.emoji).map(emTrace).filter(Boolean).slice(0,5),emChars=em=>(em||[]).map(c=>c.split("|")[0]);
 // dentelle « épinglée » : s'affiche exactement comme enregistrée
@@ -1786,24 +1796,43 @@ function updateColorUI(){
   document.querySelectorAll(".tgt").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.t===state.target)));
 }
 /* Mes émojis : champ, aperçu des motifs obtenus et suggestions */
-const EM_SUG=[..."🦋🌹🌷🌻🌸🍀🍁🐢🐱🐰🦊🦉🐘🦄🐝🐟🦀⚓🍓🍒🧁🎃🦇👻🎄⛄🎅🎁🔔🕊👣🎵🚲⭐🌙👑","❤️"];
-const emShown=()=>{const e=dlg.open&&eff(state.cur).em;return e?emChars(e):emSplit(state.emoji).slice(0,5);};
-function setEm(l,live){state.emoji=l.join("");unskip("em");refresh(live);}
+const EM_CATS=[["⭐","Suggestions","🦋 🌹 🌷 🌻 🌸 🍀 🍁 🐢 🐱 🐰 🦊 🦉 🐘 🦄 🐝 🐟 🦀 ⚓ 🍓 🍒 🧁 🎃 🦇 👻 🎄 ⛄ 🎅 🎁 🔔 🕊 👣 🎵 🚲 ⭐ 🌙 👑 ❤"],
+  ["😀","Visages","😀 😃 😄 😁 😆 🥹 😅 😂 🤣 🥲 ☺ 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 🙂‍↕️ 😏 😒 🙂‍↔️ 😞 😔 😟 😕 🙁 ☹ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😶‍🌫️ 😱 😨 😰 😥 😓 🤗 🤔 🫣 🤭 🫢 🫡 🤫 🫠 🤥 😶 🫥 😐 🫤 😑 🫨 😬 🙄 😯 😦 😧 😮 😲 🥱 🫩 🫪 😴 🤤 😪 😮‍💨 😵 😵‍💫 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👿 👹 👺 🤡 💩 👻 💀 ☠ 👽 👾 🤖 🎃 😺 😸 😹 😻 😼 😽 🙀 😿 😾"],
+  ["👋","Personnes et gestes","🫶 🤲 👐 🙌 👏 🤝 👍 👎 👊 ✊ 🤛 🤜 🫷 🫸 🤞 ✌ 🫰 🤟 🤘 👌 🤌 🤏 🫳 🫴 👈 👉 👆 👇 ☝ ✋ 🤚 🖐 🖖 👋 🤙 🫲 🫱 💪 🦾 🖕 ✍ 🙏 🫵 🦶 🦵 🦿 💄 💋 👄 🫦 🦷 👅 👂 🦻 👃 🫆 👣 👁 👀 🫀 🫁 🧠 🗣 👤 👥 🫂 👶 👧 🧒 👦 👩 🧑 👨 🦱? 🦰? 👱! 🦳? 🦲? 🧔! 👵 🧓 👴 👲 👳! 🧕 👮! 👷! 💂! 🕵! ⚕️? 🌾? 🍳? 🎓? 🎤? 🏫? 🏭? 💻? 💼? 🔧? 🔬? 🎨? 🚒? ✈️? 🚀? ⚖️? 👰! 🤵! 👸 🫅 🤴 🥷 🦸! 🦹! 🤶 🧑‍🎄 🎅 🧙! 🧝! 🧌 🧛! 🧟! 🧞! 🧜! 🧚! 👼 🤰 🫄 🫃 🤱 🍼? 🙇! 💁! 🙅! 🙆! 🙋! 🧏! 🤦! 🤷! 🙎! 🙍! 💇! 💆! 🧖! 💅 🤳 💃 🕺 🧑‍🩰 👯! 🕴 🦽? 🦽‍➡️? 🦼? 🦼‍➡️? 🚶! 🚶‍♀️‍➡️ 🚶‍➡️ 🚶‍♂️‍➡️ 🦯? 🦯‍➡️? 🧎! 🏃! 🏃‍♀️‍➡️ 🏃‍➡️ 🏃‍♂️‍➡️ 🧎‍♀️‍➡️ 🧎‍➡️ 🧎‍♂️‍➡️ 🧍! 👫 👭 👬 👩‍❤️‍👨 👩‍❤️‍👩 💑 👨‍❤️‍👨 👩‍❤️‍💋‍👨 👩‍❤️‍💋‍👩 💏 👨‍❤️‍💋‍👨 🪢 🧶 🧵 🪡 🧥 🥼 🦺 👚 👕 👖 🩲 🩳 👔 👗 👙 🩱 👘 🥻 🩴 🥿 👠 👡 👢 👞 👟 🥾 🧦 🧤 🧣 🎩 🧢 👒 🎓 ⛑ 🪖 👑 💍 👝 👛 👜 💼 🎒 🧳 👓 🕶 🥽 🌂"],
+  ["🐶","Animaux et nature","🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐻‍❄️ 🐨 🐯 🦁 🐮 🐷 🐽 🐸 🐵 🙈 🙉 🙊 🐒 🐔 🐧 🐦 🐤 🐣 🐥 🪿 🦆 🐦‍⬛ 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🫎 🐝 🪱 🐛 🦋 🐌 🐞 🐜 🪰 🪲 🪳 🦟 🦗 🕷 🕸 🦂 🐢 🐍 🦎 🦖 🦕 🐙 🦑 🪼 🦐 🦞 🦀 🐡 🐠 🐟 🐬 🐳 🐋 🫍 🦈 🦭 🐊 🐅 🐆 🦓 🦍 🦧 🫈 🦣 🐘 🦛 🦏 🐪 🐫 🦒 🦘 🦬 🐃 🐂 🐄 🫏 🐎 🐖 🐏 🐑 🦙 🐐 🦌 🐕 🐩 🦮 🐕‍🦺 🐈 🐈‍⬛ 🪶 🪽 🐓 🦃 🦤 🦚 🦜 🦢 🦩 🕊 🐇 🦝 🦨 🦡 🦫 🦦 🦥 🐁 🐀 🐿 🦔 🐾 🐉 🐲 🐦‍🔥 🌵 🎄 🌲 🌳 🌴 🪾 🪵 🌱 🌿 ☘ 🍀 🎍 🪴 🎋 🍃 🍂 🍁 🪺 🪹 🍄 🍄‍🟫 🐚 🪸 🪨 🛘 🌾 💐 🌷 🌹 🥀 🪻 🪷 🌺 🌸 🌼 🌻 🌞 🌝 🌛 🌜 🌚 🌕 🌖 🌗 🌘 🌑 🌒 🌓 🌔 🌙 🌎 🌍 🌏 🪐 💫 ⭐ 🌟 ✨ ⚡ ☄ 💥 🔥 🫯 🌪 🌈 ☀ 🌤 ⛅ 🌥 ☁ 🌦 🌧 ⛈ 🌩 🌨 ❄ ☃ ⛄ 🌬 💨 💧 💦 🫧 ☔ ☂ 🌊 🌫"],
+  ["🍓","Nourriture","🍏 🍎 🍐 🍊 🍋 🍋‍🟩 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🫛 🥦 🥬 🥒 🌶 🫑 🌽 🥕 🫒 🧄 🧅 🥔 🫜 🍠 🫚 🥐 🥯 🍞 🥖 🥨 🧀 🥚 🍳 🧈 🥞 🧇 🥓 🥩 🍗 🍖 🦴 🌭 🍔 🍟 🍕 🫓 🥪 🥙 🧆 🌮 🌯 🫔 🥗 🥘 🫕 🥫 🫙 🍝 🍜 🍲 🍛 🍣 🍱 🥟 🦪 🍤 🍙 🍚 🍘 🍥 🥠 🥮 🍢 🍡 🍧 🍨 🍦 🥧 🧁 🍰 🎂 🍮 🍭 🍬 🍫 🍿 🍩 🍪 🌰 🥜 🫘 🍯 🥛 🫗 🍼 🫖 ☕ 🍵 🧃 🥤 🧋 🍶 🍺 🍻 🥂 🍷 🥃 🍸 🍹 🧉 🍾 🧊 🥄 🍴 🍽 🥣 🥡 🥢 🧂"],
+  ["⚽","Sports et activités","⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🎱 🪀 🏓 🏸 🏒 🏑 🥍 🏏 🪃 🥅 ⛳ 🪁 🛝 🏹 🎣 🤿 🥊 🥋 🎽 🛹 🛼 🛷 ⛸ 🥌 🎿 ⛷ 🏂 🪂 🏋! 🤼! 🤸! ⛹! 🤺 🤾! 🏌! 🏇 🧘! 🏄! 🏊! 🤽! 🚣! 🧗! 🚵! 🚴! 🏆 🥇 🥈 🥉 🏅 🎖 🏵 🎗 🎫 🎟 🎪 🤹! 🎭 🩰 🎨 🫟 🎬 🎤 🎧 🎼 🎹 🪇 🥁 🪘 🎷 🎺 🪊 🪗 🎸 🪕 🪉 🎻 🪈 🎲 ♟ 🎯 🎳 🎮 🎰 🧩"],
+  ["🚲","Voyages et lieux","🚗 🚕 🚙 🚌 🚎 🏎 🚓 🚑 🚒 🚐 🛻 🚚 🚛 🚜 🦯 🦽 🦼 🩼 🛴 🚲 🛵 🏍 🛺 🛞 🚨 🚔 🚍 🚘 🚖 🚡 🚠 🚟 🚃 🚋 🚞 🚝 🚄 🚅 🚈 🚂 🚆 🚇 🚊 🚉 ✈ 🛫 🛬 🛩 💺 🛰 🚀 🛸 🚁 🛶 ⛵ 🚤 🛥 🛳 ⛴ 🚢 🛟 ⚓ 🪝 ⛽ 🚧 🚦 🚥 🚏 🗺 🗿 🗽 🗼 🏰 🏯 🏟 🎡 🎢 🎠 ⛲ ⛱ 🏖 🏝 🏜 🌋 ⛰ 🏔 🗻 🏕 ⛺ 🛖 🏠 🏡 🏘 🏚 🏗 🏭 🏢 🏬 🏣 🏤 🏥 🏦 🏨 🏪 🏫 🏩 💒 🏛 ⛪ 🕌 🕍 🛕 🕋 ⛩ 🛤 🛣 🗾 🎑 🏞 🌅 🌄 🌠 🎇 🎆 🌇 🌆 🏙 🌃 🌌 🌉 🌁"],
+  ["💡","Objets","⌚ 📱 📲 💻 ⌨ 🖥 🖨 🖱 🖲 🕹 🗜 💽 💾 💿 📀 📼 📷 📸 📹 🎥 📽 🎞 📞 ☎ 📟 📠 📺 📻 🎙 🎚 🎛 🧭 ⏱ ⏲ ⏰ 🕰 ⌛ ⏳ 📡 🔋 🪫 🔌 💡 🔦 🕯 🪔 🧯 🛢 💸 💵 💴 💶 💷 🪙 💰 💳 🪪 💎 🪎 ⚖ 🪜 🧰 🪛 🔧 🔨 ⚒ 🛠 ⛏ 🪏 🪚 🔩 ⚙ 🪤 🧱 ⛓ ⛓️‍💥 🧲 🔫 💣 🧨 🪓 🔪 🗡 ⚔ 🛡 🚬 ⚰ 🪦 ⚱ 🏺 🔮 📿 🧿 🪬 💈 ⚗ 🔭 🔬 🕳 🩻 🩹 🩺 💊 💉 🩸 🧬 🦠 🧫 🧪 🌡 🧹 🪠 🧺 🧻 🚽 🚰 🚿 🛁 🛀 🧼 🪥 🪒 🪮 🧽 🪣 🧴 🛎 🔑 🗝 🚪 🪑 🛋 🛏 🛌 🧸 🪆 🖼 🪞 🪟 🛍 🛒 🎁 🎈 🎏 🎀 🪄 🪅 🎊 🎉 🎎 🪭 🏮 🎐 🪩 🧧 ✉ 📩 📨 📧 💌 📥 📤 📦 🏷 🪧 📪 📫 📬 📭 📮 📯 📜 📃 📄 📑 🧾 📊 📈 📉 🗒 🗓 📆 📅 🗑 📇 🗃 🗳 🗄 📋 📁 📂 🗂 🗞 📰 📓 📔 📒 📕 📗 📘 📙 📚 📖 🔖 🧷 🔗 📎 🖇 📐 📏 🧮 📌 📍 ✂ 🖊 🖋 ✒ 🖌 🖍 📝 ✏ 🔍 🔎 🔏 🔐 🔒 🔓"],
+  ["💜","Cœurs et symboles","🩷 ❤ 🧡 💛 💚 🩵 💙 💜 🖤 🩶 🤍 🤎 💔 ❤️‍🔥 ❤️‍🩹 ❣ 💕 💞 💓 💗 💖 💘 💝 💟 ☮ ✝ ☪ 🕉 ☸ 🪯 ✡ 🔯 🕎 ☯ ☦ 🛐 ⛎ ♈ ♉ ♊ ♋ ♌ ♍ ♎ ♏ ♐ ♑ ♒ ♓ 🆔 ⚛ 🉑 ☢ ☣ 📴 📳 🈶 🈚 🈸 🈺 🈷 ✴ 🆚 💮 🉐 ㊙ ㊗ 🈴 🈵 🈹 🈲 🅰 🅱 🆎 🆑 🅾 🆘 ❌ ⭕ 🛑 ⛔ 📛 🚫 💯 💢 ♨ 🚷 🚯 🚳 🚱 🔞 📵 🚭 ❗ ❕ ❓ ❔ ‼ ⁉ 🔅 🔆 〽 ⚠ 🚸 🔱 ⚜ 🔰 ♻ ✅ 🈯 💹 ❇ ✳ ❎ 🌐 💠 Ⓜ 🌀 💤 🏧 🚾 ♿ 🅿 🛗 🈳 🈂 🛂 🛃 🛄 🛅 🛜 🚹 🚺 🚼 🧑‍🧑‍🧒 🧑‍🧑‍🧒‍🧒 🧑‍🧒 🧑‍🧒‍🧒 ⚧ 🚻 🚮 🎦 📶 🈁 🔣 ℹ 🔤 🔡 🔠 🆖 🆗 🆙 🆒 🆕 🆓 0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🔟 🔢 #️⃣ *️⃣ ⏏ ▶ ⏸ ⏯ ⏹ ⏺ ⏭ ⏮ ⏩ ⏪ ⏫ ⏬ ◀ 🔼 🔽 ➡ ⬅ ⬆ ⬇ ↗ ↘ ↙ ↖ ↕ ↔ ↪ ↩ ⤴ ⤵ 🔀 🔁 🔂 🔄 🔃 🎵 🎶 ➕ ➖ ➗ ✖ 🟰 ♾ 💲 💱 ™ © ® 👁️‍🗨️ 🔚 🔙 🔛 🔝 🔜 〰 ➰ ➿ ✔ ☑ 🔘 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟤 🔺 🔻 🔸 🔹 🔶 🔷 🔳 🔲 ▪ ▫ ◾ ◽ ◼ ◻ 🟥 🟧 🟨 🟩 🟦 🟪 ⬛ ⬜ 🟫 🔈 🔇 🔉 🔊 🔔 🔕 📣 📢 💬 💭 🗯 ♠ ♣ ♥ ♦ 🃏 🎴 🀄 🕐 🕑 🕒 🕓 🕔 🕕 🕖 🕗 🕘 🕙 🕚 🕛 🕜 🕝 🕞 🕟 🕠 🕡 🕢 🕣 🕤 🕥 🕦 🕧"],
+  ["🏁","Drapeaux","🏳 🏴 🏴‍☠️ 🏁 🚩 🏳️‍🌈 🏳️‍⚧️ 🎌 🏴󠁧󠁢󠁥󠁮󠁧󠁿 🏴󠁧󠁢󠁳󠁣󠁴󠁿 🏴󠁧󠁢󠁷󠁬󠁳󠁿","UNAFZAALDZDEADAOAIAQAGSAIOARAMAWAUATAZBSBHBDBBBYBEBZBJBMBTBOBABWBRBNBGBFBIKHCMCACVCLCNCYVACOKMCGCDKPKRCRCIHRCUCWDKDJDMEGAEECERESEESZUSETFJFIFRGAGMGEGSGHGIGRGDGLGPGUGTGGGNGQGWGYGFHTHNHKHUCXIMNFKYICCCCKAXFOFKMHPNSBTCVIVGINIDIQIRIEISILITJMJPJEJOKZKEKGKIXKKWRELALSLVLBLRLYLILTLUMOMKMGMYMWMVMLMTMPMAMQMUMRYTMXFMMDMCMNMEMSMZMMNANRNPNINENGNUNONCNZOMUGUZPKPWPAPGPYNLBQPEPHPLPFPRPTQACFDOROGBRURWEHBLSMSXPMVCKNSHLCSVWSASSTSNRSCQSCSLSGSKSISOSDSSLKSECHSRSYTJTWTZTDCZTFPSTHTLTGTKTOTTTNTRTMTVUAEUUYVUVEVNWFYEZMZW"]];
+// écriture abrégée : « X! » = femme, neutre, homme ; « X? » = métiers (👩 🧑 👨) ; drapeaux = codes de pays
+const emOpen=c=>c[2].split(" ").flatMap(e=>e.endsWith("!")?["\u2640","","\u2642"].map(g=>emNorm(e.slice(0,-1))+(g&&"\u200D"+g+"\uFE0F")):e.endsWith("?")?["👩","🧑","👨"].map(g=>g+"\u200D"+e.slice(0,-1)):[emNorm(e)]).concat((c[3]||"").match(/../g)?.map(f=>String.fromCodePoint(...[...f].map(x=>x.charCodeAt(0)+127397)))||[]);
+// ne garde que les émojis en couleur connus de l'appareil (un signe inconnu prend la couleur du texte ou s'élargit)
+function emKnown(L){
+  const z=24,n=32,c=document.createElement("canvas"),x=c.getContext("2d",{willReadFrequently:true});c.width=n*z;c.height=Math.ceil(L.length/n)*z;x.font=`17px ${EM_FONT}`;x.textBaseline="middle";x.fillStyle="#f0f";
+  const w0=x.measureText("😀").width,W=L.map(e=>x.measureText(e).width);L.forEach((e,i)=>{if(W[i]<w0*1.35)x.fillText(e,i%n*z,(i/n|0)*z+z/2);});const d=x.getImageData(0,0,c.width,c.height).data;
+  const ok=L.filter((e,i)=>{const X=i%n*z,Y=(i/n|0)*z;for(let v=2;v<z-2;v++)for(let u=0;u<z;u++){const q=((Y+v)*c.width+X+u)*4;if(d[q+3]>90&&255-d[q]+d[q+1]+255-d[q+2]>90)return true;}return false;});
+  return ok.length?ok:L;}
+let emTab=0,emDone=-1,emFresh=false; // emFresh : « Recommencer », en attente du premier choix
+const emShown=()=>{if(emFresh)return[];const e=dlg.open&&eff(state.cur).em;return e?emChars(e).map(emNorm):emSplit(state.emoji).slice(0,5);};
+function setEm(l){emFresh=!l.length;if(emFresh){syncEm();return;}state.emoji=l.join("");unskip("em");refresh();}
 function syncEm(){
-  const on=dlg.open?!!eff(state.cur).em:state.theme==="emojis"||state.fixed.motif==="emojis";$("#emField").hidden=!on;if(!on)return;
-  const l=emShown(),i=$("#emIn");if(document.activeElement!==i)i.value=l.join("");
-  $("#emView").innerHTML=(dlg.open&&eff(state.cur).em||emList()).map(c=>{const f=emFig(c);return`<svg viewBox="-1.05 -1.05 2.1 2.1"><path fill-rule="evenodd" d="${f.o.concat(f.h).map(p=>"M"+p.map(q=>q[0].toFixed(3)+","+(-q[1]).toFixed(3)).join("L")+"Z").join("")}"/></svg>`;}).join("");
-  document.querySelectorAll("#emSug .ding").forEach(b=>b.setAttribute("aria-pressed",String(l.includes(b.textContent))));
+  const on=dlg.open?!!eff(state.cur).em:state.theme==="emojis"||state.fixed.motif==="emojis";$("#emField").hidden=!on;if(!on){emFresh=false;return;}
+  if(emDone!==emTab){const c=EM_CATS[emTab];emDone=emTab;$("#emGrid").innerHTML=(c.ok=c.ok||emKnown(emOpen(c))).map(e=>`<button type="button" class="ding">${e}</button>`).join("");$("#emGrid").scrollTop=0;$("#emCat").textContent=c[1];
+    document.querySelectorAll("#emTabs button").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===emTab)));}
+  const l=emShown();$("#emNew").disabled=!l.length;
+  $("#emView").innerHTML=l.length?(dlg.open&&eff(state.cur).em||emList()).map((c,i)=>{const f=emFig(c);return`<button type="button" data-i="${i}" title="Enlever"><svg viewBox="-1.05 -1.05 2.1 2.1" aria-hidden="true"><path fill-rule="evenodd" d="${f.o.concat(f.h).map(p=>"M"+p.map(q=>q[0].toFixed(3)+","+(-q[1]).toFixed(3)).join("L")+"Z").join("")}"/></svg></button>`;}).join(""):"Choisis de 1 à 5 émojis ci-dessous.";
+  $("#emView").querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-label","Enlever "+l[i]));
+  document.querySelectorAll("#emGrid .ding").forEach(b=>b.setAttribute("aria-pressed",String(l.includes(b.textContent))));
 }
-$("#emSug").innerHTML=EM_SUG.map(e=>`<button type="button" class="ding">${e}</button>`).join("");
-$("#emSug").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;const e=b.textContent,l=emShown();
-  if(l.includes(e)){if(l.length<2){toast("Il faut garder au moins un émoji");return;}setEm(l.filter(x=>x!==e));}
-  else if(l.length>4)toast("5 émojis au maximum : enlèves-en un d'abord");
-  else if(!emTrace(e))toast("Cet appareil ne connaît pas cet émoji");else setEm(l.concat(e));});
-$("#emIn").addEventListener("input",e=>{if(e.isComposing)return;const l=emSplit(e.target.value).filter(emTrace).slice(0,5);if(l.length&&l.join("")!==emShown().join(""))setEm(l,true);});
-$("#emIn").addEventListener("change",e=>{const a=emSplit(e.target.value),l=a.filter(emTrace),v=e.target.value.trim();
-  if(v&&!a.length)toast("Aucun émoji reconnu : les lettres se mettent avec le motif « Texte ou symboles »");else if(l.length<a.length)toast("Un émoji inconnu de cet appareil a été ignoré");else if(l.length>5)toast("Seuls les 5 premiers émojis sont gardés");
-  e.target.value=emShown().join("");save();});
+$("#emTabs").innerHTML=EM_CATS.map(c=>`<button type="button" title="${c[1]}" aria-label="${c[1]}">${c[0]}</button>`).join("");
+$("#emTabs").addEventListener("click",ev=>{const b=ev.target.closest("button");if(b){emTab=[...b.parentNode.children].indexOf(b);syncEm();}});
+$("#emView").addEventListener("click",ev=>{const b=ev.target.closest("button");if(b)setEm(emShown().filter((x,i)=>i!==+b.dataset.i));});
+$("#emNew").addEventListener("click",()=>setEm([]));
+$("#emGrid").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;const e=b.textContent,l=emShown();
+  if(l.includes(e))setEm(l.filter(x=>x!==e));else if(l.length>4)toast("5 émojis au maximum : enlèves-en un d'abord");
+  else if(!emTrace(e))toast("Cet émoji ne peut pas devenir un motif");else setEm(l.concat(e));});
 // libère une clé des dentelles épinglées (favori ou lien ouvert) : elles suivent alors le réglage
 function unskip(k){for(const s of[state.cur,...cards.filter(c=>!c.fav).map(c=>c.spec)])if(s.skip)s.skip=s.skip.filter(x=>x!==k);}
 // fixe un réglage d'apparence en partant de ce qui est affiché
@@ -1888,7 +1917,7 @@ function buildEditor(){
         add(`<select class="in" aria-label="${f.label}"><option value="">Varié</option>${optHTML(f.options)}</select>`);input=el.querySelector(".in");
         input.addEventListener("change",()=>{const v=input.value;if(!v){freeField(f.key);return;}
           setField(f.key,v);if(f.key==="motif"&&v==="image"&&!state.lastImg&&!eff(state.cur).img)$("#imgFile").click();
-          if(f.key==="motif"&&v==="emojis")toast("Choisis tes émojis dans la section « Thème », en haut du panneau");});
+          if(f.key==="motif"&&v==="emojis")toast("Choisis tes émojis dans la section « Thème »");});
       }else if(f.type==="range"){
         add(`<input type="range" class="in" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${f.label}">`);input=el.querySelector(".in");
         input.addEventListener("input",()=>setField(f.key,+input.value,true));input.addEventListener("change",save);
@@ -1963,8 +1992,8 @@ let bigPending=false;function scheduleBig(){if(bigPending)return;bigPending=true
 window.addEventListener("resize",scheduleBig);
 function placePanel(){document.body.style.setProperty("--pl",Math.round(document.querySelector(".layout").getBoundingClientRect().left+parseFloat(getComputedStyle(document.querySelector(".layout")).paddingLeft))+"px");}
 window.addEventListener("resize",placePanel);
-function openZoom(){if(!dlg.open){placePanel();dlg.show();document.body.classList.add("zoom-open");document.querySelector("main").inert=document.querySelector("header").inert=true;}syncPanel();renderBig();}
-function closeZoom(){if(!dlg.open)return;dlg.close();document.body.classList.remove("zoom-open");document.querySelector("main").inert=document.querySelector("header").inert=false;syncPanel();markSel();}
+function openZoom(){emFresh=false;if(!dlg.open){placePanel();dlg.show();document.body.classList.add("zoom-open");document.querySelector("main").inert=document.querySelector("header").inert=true;}syncPanel();renderBig();}
+function closeZoom(){if(!dlg.open)return;emFresh=false;dlg.close();document.body.classList.remove("zoom-open");document.querySelector("main").inert=document.querySelector("header").inert=false;syncPanel();markSel();}
 $("#zClose").addEventListener("click",()=>closeZoom());$("#scrim").addEventListener("click",()=>closeZoom());
 $("#zPanel").addEventListener("click",()=>$("#panelBtn").click());
 $("#zFav").addEventListener("click",()=>toggleFav(state.cur));
