@@ -1,0 +1,17 @@
+{
+  "id": "./overlay.html",
+  "name": "Overlay",
+  "short_name": "Overlay",
+  "description": "Générateur d'overlays : motifs semi-transparents (neige, brouillard, étoiles, cœurs…) sur fond transparent, en PNG.",
+  "lang": "fr",
+  "start_url": "./overlay.html",
+  "scope": "./overlay.html",
+  "display": "standalone",
+  "background_color": "#24324a",
+  "theme_color": "#24324a",
+  "icons": [
+    { "src": "icons/overlay-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/overlay-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/overlay-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

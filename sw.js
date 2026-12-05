@@ -1,9 +1,10 @@
-// Mise en cache pour le fonctionnement hors ligne des applications Dentelle et Texture (l'adresse principale redirige vers Texture).
+// Mise en cache pour le fonctionnement hors ligne des applications Dentelle, Texture et Overlay (l'adresse principale redirige vers Texture).
 // Pages : réseau d'abord (les mises à jour arrivent tout de suite), copie en cache si hors ligne.
-const CACHE = "dentelle-texture-v3";
-const ASSETS = ["./", "./index.html", "./dentelle.html", "./texture.html", "./dentelle.webmanifest", "./texture.webmanifest",
+const CACHE = "dentelle-texture-v4";
+const ASSETS = ["./", "./index.html", "./dentelle.html", "./texture.html", "./overlay.html", "./dentelle.webmanifest", "./texture.webmanifest", "./overlay.webmanifest",
   "./icons/dentelle-180.png", "./icons/dentelle-192.png", "./icons/dentelle-512.png",
-  "./icons/texture-180.png", "./icons/texture-192.png", "./icons/texture-512.png"];
+  "./icons/texture-180.png", "./icons/texture-192.png", "./icons/texture-512.png",
+  "./icons/overlay-180.png", "./icons/overlay-192.png", "./icons/overlay-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
