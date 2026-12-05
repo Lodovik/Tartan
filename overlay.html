@@ -94,6 +94,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .swatches input{width:34px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
 .reset{width:100%;margin-top:18px;color:var(--muted)}
 .motifs{grid-template-columns:repeat(4,1fr)}
+.motifs .mt{grid-column:1/-1;margin:8px 0 2px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .favs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .fav{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#24324a;aspect-ratio:16/10}
 .fav .open{display:block;width:100%;height:100%;border:0;padding:0;background:none;cursor:pointer}
@@ -319,8 +320,83 @@ const MOTIFS={
     else{head(-.1,.62);p.rect(.14,-.95,.08,1.55);}return{path:p};}},
   brouillard:{name:"Brouillard",ic:"🌫️",fog:true},
 };
+Object.assign(MOTIFS,{cgivre:{name:"Givre",ic:"🪟",frame:"givre"},cbrume:{name:"Brouillard",ic:"🌁",frame:"brume"},cglace:{name:"Glace",ic:"🧊",frame:"glace"},ccraquelures:{name:"Craquelures",ic:"🕸️",frame:"craquelures"}});
+const FRAMES=["cgivre","cbrume","cglace","ccraquelures"];
 const ORDER=["flocons","brouillard","nuages","pluie","gouttes","bulles","bokeh","etoiles","paillettes","pois","confettis","coeurs","fleurs","petales","feuilles","papillons","notes","emojis"];
 
+
+/* ---------- Cadres : la matière se concentre sur les bords, le centre reste dégagé ---------- */
+// unités : 1 = petit côté de l'image, donc le même dessin à toutes les tailles
+function frameGeo(L,W,H){
+  const m=Math.min(W,H),A=W/m,B=H/m,t=.04+L.epais/100*.42,irr=L.irreg/100,s=.08+L.doux/100*.9,nz=noise2((L.seed^0x7f4a7c15)>>>0),shape=L.forme||"rect";
+  const fb=(x,y,o)=>{let v=0,a=.5,f=1,n=0;for(let i=0;i<o;i++){v+=a*nz(x*f+i*31.7,y*f+i*17.3);n+=a;a*=.5;f*=2.1;}return v/n;};
+  const dist=shape==="ovale"?(X,Y)=>(1-Math.hypot((X-A/2)/(A/2),(Y-B/2)/(B/2)))*.5
+    :shape==="coins"?(X,Y)=>Math.min(Math.hypot(X,Y),Math.hypot(A-X,Y),Math.hypot(X,B-Y),Math.hypot(A-X,B-Y))*.55
+    :(X,Y)=>Math.min(X,A-X,Y,B-Y);
+  const far=t*(1+s)+irr*t*.95;
+  const w=(X,Y)=>{const d=dist(X,Y);if(d>far)return 0;const dd=d+(irr?(fb(X*2.2,Y*2.2,4)-.5)*irr*t*1.9:0);return 1-smooth(t*(1-s),t*(1+s),dd);};
+  return{m,A,B,t,w,dist,fb};
+}
+// calcul pixel par pixel (en petit, puis agrandi : c'est déjà doux)
+function framePixels(ctx,W,H,C,fn){
+  const k=Math.min(1,900/Math.max(W,H)),lw=Math.max(2,Math.round(W*k)),lh=Math.max(2,Math.round(H*k)),m=Math.min(W,H),sx=W/m/lw,sy=H/m/lh;
+  const c=document.createElement("canvas");c.width=lw;c.height=lh;const x=c.getContext("2d"),img=x.createImageData(lw,lh),d=img.data;
+  for(let j=0;j<lh;j++)for(let i=0;i<lw;i++){const a=fn((i+.5)*sx,(j+.5)*sy);if(!(a>0))continue;const q=(j*lw+i)*4;d[q]=C[0];d[q+1]=C[1];d[q+2]=C[2];d[q+3]=Math.min(255,Math.round(a*255));}
+  x.putImageData(img,0,0);ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(c,0,0,W,H);ctx.restore();
+}
+// points tirés surtout dans le cadre, avec la direction vers le centre
+function frameSeeds(G,r,n,pow){const out=[];for(let i=0,tries=0;i<n&&tries<n*40;tries++){const X=r()*G.A,Y=r()*G.B,w=G.w(X,Y);if(!w||r()>Math.pow(w,pow))continue;i++;
+  const e=.01,gx=G.dist(X+e,Y)-G.dist(X-e,Y),gy=G.dist(X,Y+e)-G.dist(X,Y-e);out.push([X,Y,Math.atan2(gy,gx),w]);}return out;}
+// traits par paquets d'opacité (rapide), en unités du petit côté
+function strokeBuckets(ctx,G,C,op,buckets){ctx.save();ctx.setTransform(G.m,0,0,G.m,0,0);ctx.lineCap=ctx.lineJoin="round";
+  for(const b of buckets){ctx.strokeStyle=`rgba(${C[0]},${C[1]},${C[2]},${Math.min(1,op*b.a)})`;ctx.lineWidth=Math.max(b.lw,.45/G.m);ctx.stroke(b.p);}ctx.restore();}
+// givre : fougères de glace qui poussent des bords vers le centre, sur un voile givré
+function fern(P,Q,G,r,x,y,a,len,dep){
+  const steps=Math.max(3,Math.round(len/.006)),sl=len/steps,c=(r()-.5)*.1,bl0=len*(.15+.25*r()),ba=.55+r()*.4,one=r()<.2;P.moveTo(x,y);
+  for(let i=1;i<=steps;i++){a+=c+(r()-.5)*.06;x+=Math.cos(a)*sl;y+=Math.sin(a)*sl;P.lineTo(x,y);
+    const f=i/steps,bl=bl0*Math.pow(1-f,.7)*(.5+.5*r());
+    if(bl>.0025)for(const sd of one?[1]:[1,-1]){const b=a+sd*ba;Q.moveTo(x,y);Q.lineTo(x+Math.cos(b)*bl,y+Math.sin(b)*bl);}
+    if(dep<2&&f<.8&&r()<.07){fern(P,Q,G,r,x,y,a+(r()<.5?-1:1)*ba*.9,len*(1-f)*(.45+.35*r()),dep+1);P.moveTo(x,y);}
+    if(G.w(x,y)<.03&&r()<.35)break;}
+}
+// fissure : ligne brisée qui se ramifie
+function crack(P,Q,r,x,y,a,len,dep){
+  const steps=Math.max(3,Math.round(len/.006)),sl=len/steps,T=dep?Q:P;T.moveTo(x,y);
+  for(let i=1;i<=steps;i++){a+=(r()-.5)*(r()<.15?1.1:.35);x+=Math.cos(a)*sl*(.6+.8*r());y+=Math.sin(a)*sl*(.6+.8*r());T.lineTo(x,y);
+    if(dep<3&&r()<.11){crack(P,Q,r,x,y,a+(r()<.5?-1:1)*(.45+r()*.8),len*(1-i/steps)*.75,dep+1);T.moveTo(x,y);}}
+}
+function crackNet(G,r,c,keep,buckets){
+  const nx=Math.ceil(G.A/c)+3,ny=Math.ceil(G.B/c)+3,P=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)P.push([(i-1+.15+.7*r())*c,(j-1+.15+.7*r())*c]);
+  const warp=(x,y)=>[x+(G.fb(x*40/(c*60),y*40/(c*60),2)-.5)*c*.75,y+(G.fb(x*40/(c*60)+9,y*40/(c*60)+4,2)-.5)*c*.75];
+  for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const p=P[j*nx+i],w=G.w(Math.min(G.A,Math.max(0,p[0])),Math.min(G.B,Math.max(0,p[1])));if(!keep(w))continue;
+    let poly=[[p[0]-2*c,p[1]-2*c],[p[0]+2*c,p[1]-2*c],[p[0]+2*c,p[1]+2*c],[p[0]-2*c,p[1]+2*c]];
+    for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){if(!di&&!dj)continue;const jj=j+dj,ii=i+di;if(jj<0||ii<0||jj>=ny||ii>=nx)continue;const q=P[jj*nx+ii],nx2=q[0]-p[0],ny2=q[1]-p[1],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,f=v=>(v[0]-mx)*nx2+(v[1]-my)*ny2,out=[];
+      for(let k=0;k<poly.length;k++){const a=poly[k],b=poly[(k+1)%poly.length],fa=f(a),fb=f(b);if(fa<=0)out.push(a);if(fa*fb<0){const t=fa/(fa-fb);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);}}poly=out;if(poly.length<3)break;}
+    if(poly.length<3)continue;const T=buckets[Math.min(buckets.length-1,Math.floor(w*buckets.length))].p;
+    for(let k=0;k<poly.length;k++){const a=poly[k],b=poly[(k+1)%poly.length];if(r()<.08+.3*(1-w))continue;for(let q=0;q<=4;q++){const v=warp(a[0]+(b[0]-a[0])*q/4,a[1]+(b[1]-a[1])*q/4);q?T.lineTo(v[0],v[1]):T.moveTo(v[0],v[1]);}}}
+}
+const FRAME_FN={
+  givre(ctx,L,W,H,C,G){const op=L.opa/100,den=L.dens/100,r=mulberry32((L.seed^0x2c1b3c6d)>>>0);
+    framePixels(ctx,W,H,C,(X,Y)=>{const w=G.w(X,Y);if(!w)return 0;const n=G.fb(X*11+3,Y*11+5,3),n2=G.fb(X*3+9,Y*3+1,3);return op*(w*(.1+.45*n*n)*(.6+.5*den)+Math.pow(w,3)*(.25+.5*n2));});
+    const B=[0,1,2,3].map(i=>({p:new Path2D(),q:new Path2D(),a:.35+i*.2})),seeds=frameSeeds(G,r,Math.round((G.A+G.B)*(40+260*den)*(.5+G.t*3)),1.2);
+    for(const[X,Y,a]of seeds){const b=B[Math.floor(r()*4)];fern(b.p,b.q,G,r,X,Y,a+(r()-.5)*2.2,G.t*(.12+Math.pow(r(),1.6)*1.05),0);}
+    const sp=new Path2D();for(const[X,Y]of frameSeeds(G,r,Math.round(seeds.length*.5),.5)){const q=.002+r()*.006,o=r()*Math.PI;for(let k=0;k<3;k++){const a=o+k*Math.PI/3;sp.moveTo(X-Math.cos(a)*q,Y-Math.sin(a)*q);sp.lineTo(X+Math.cos(a)*q,Y+Math.sin(a)*q);}}
+    strokeBuckets(ctx,G,C,op,[...B.map(b=>({p:b.p,lw:.0019,a:b.a})),...B.map(b=>({p:b.q,lw:.0011,a:b.a*.9})),{p:sp,lw:.0011,a:.8}]);},
+  brume(ctx,L,W,H,C,G){const op=L.opa/100,den=L.dens/100;
+    framePixels(ctx,W,H,C,(X,Y)=>{const w=G.w(X,Y);if(!w)return 0;const n=G.fb(X*2.4+3,Y*2.4+1,5);return op*Math.min(1,w*(.3+(.45+den*.8)*smooth(.25,.78,n)));});},
+  glace(ctx,L,W,H,C,G){const op=L.opa/100,den=L.dens/100,r=mulberry32((L.seed^0x51ed270b)>>>0);
+    framePixels(ctx,W,H,C,(X,Y)=>{const w=G.w(X,Y);if(!w)return 0;const n=G.fb(X*5,Y*5,3),u=(X+Y)*.7071,v=(Y-X)*.7071,rg=1-Math.abs(2*G.fb(u*4+7,v*4+3,3)-1),e=4*w*(1-w);
+      return op*(w*(.16+.3*n)+w*w*.22+w*Math.pow(rg,16)*.22+e*.45);});
+    const P=new Path2D(),Q=new Path2D();for(const[X,Y]of frameSeeds(G,r,Math.round((G.A+G.B)*(8+40*den)),1.5))crack(P,Q,r,X,Y,r()*TAU,.03+r()*.12*(.5+G.t*2),0);
+    const bu=new Path2D();for(const[X,Y]of frameSeeds(G,r,Math.round((G.A+G.B)*(20+90*den)),1)){const q=.0015+Math.pow(r(),3)*.009;circle(bu,X,Y,q);}
+    const hl=new Path2D();for(const[X,Y]of frameSeeds(G,r,Math.round((G.A+G.B)*3),2)){const l=.02+r()*.06,a=-Math.PI/4+(r()-.5)*.3;hl.moveTo(X,Y);hl.lineTo(X+Math.cos(a)*l,Y+Math.sin(a)*l);}
+    strokeBuckets(ctx,G,C,op,[{p:P,lw:.0016,a:.6},{p:Q,lw:.001,a:.45},{p:bu,lw:.0009,a:.55},{p:hl,lw:.004,a:.25}]);},
+  craquelures(ctx,L,W,H,C,G){const op=L.opa/100,den=L.dens/100,r=mulberry32((L.seed^0x3ad8025f)>>>0),c=.035+(1-den)*.07;
+    const B1=[0,1,2,3].map(i=>({p:new Path2D(),a:.3+i*.23})),B2=[0,1,2].map(i=>({p:new Path2D(),a:.3+i*.25}));
+    crackNet(G,r,c,w=>w>.04&&r()<w*1.6,B1);crackNet(G,r,c*.42,w=>w>.45&&r()<(w-.4)*2.2,B2);
+    const P=new Path2D(),Q=new Path2D();for(const[X,Y]of frameSeeds(G,r,Math.round((G.A+G.B)*(6+30*den)),.8))crack(P,Q,r,X,Y,r()*TAU,c*(.6+r()*1.4),1);
+    strokeBuckets(ctx,G,C,op,[...B1.map(b=>({p:b.p,lw:.0017,a:b.a})),...B2.map(b=>({p:b.p,lw:.0011,a:b.a})),{p:Q,lw:.0009,a:.5}]);},
+};
 /* ---------- Réglages d'une couche ---------- */
 // les réglages affichés dépendent du motif ; valeurs de 0 à 100 sauf mention
 const FIELDS=[
@@ -335,6 +411,11 @@ const FIELDS=[
   {k:"dof",l:"Profondeur de champ",min:0,max:100,fmt:v=>v?v+" %":"aucune",not:["brouillard","nuages"],hint:"Les plus grands motifs, comme au premier plan, deviennent flous."},
   {k:"disp",l:"Dispersion",seg:[["grille","Régulière"],["hasard","Au hasard"],["grappes","En grappes"]],not:["brouillard"]},
   {k:"rot",l:"Orientation",seg:[["hasard","Au hasard"],["droit","Droite"]],not:["brouillard","nuages","pois","bokeh","bulles","gouttes","pluie"]},
+  {k:"forme",l:"Forme du cadre",seg:[["rect","Rectangle"],["ovale","Ovale"],["coins","Coins"]],fr:1},
+  {k:"epais",l:"Épaisseur",min:1,max:100,fmt:v=>v+" %",fr:1},
+  {k:"irreg",l:"Bord intérieur irrégulier",min:0,max:100,fmt:v=>v+" %",fr:1},
+  {k:"doux",l:"Douceur du bord",min:0,max:100,fmt:v=>v+" %",fr:1},
+  {k:"dens",l:"Densité",min:1,max:100,fmt:v=>String(v),fr:1},
   {k:"zone",l:"Répartition sur la page",sel:Object.entries(ZONES).map(([k,v])=>[k,v[0]])},
 ];
 const DEF={flocons:{opa:85,opaVar:45,size:22,sizeVar:75,count:30,disp:"hasard",rot:"hasard",zone:"partout"},
@@ -353,7 +434,9 @@ const DEF={flocons:{opa:85,opaVar:45,size:22,sizeVar:75,count:30,disp:"hasard",r
   petales:{opa:80,opaVar:35,size:16,sizeVar:55,count:32,disp:"hasard",rot:"hasard",zone:"partout",color:"#ffc2d1"},
   papillons:{opa:80,opaVar:30,size:26,sizeVar:55,count:18,disp:"hasard",rot:"hasard",zone:"partout"},
   notes:{opa:80,opaVar:35,size:22,sizeVar:55,count:22,disp:"hasard",rot:"hasard",zone:"partout"},
-  emojis:{opa:70,opaVar:35,size:26,sizeVar:60,count:22,disp:"hasard",rot:"hasard",zone:"partout",em:"🦋🌸🍀"}};
+  emojis:{opa:70,opaVar:35,size:26,sizeVar:60,count:22,disp:"hasard",rot:"hasard",zone:"partout",em:"🦋🌸🍀"},
+  cgivre:{opa:85,forme:"rect",epais:30,irreg:60,doux:35,dens:55},cbrume:{opa:80,forme:"rect",epais:35,irreg:70,doux:70,dens:50},
+  cglace:{opa:75,forme:"rect",epais:22,irreg:55,doux:12,dens:50,color:"#e8f6ff"},ccraquelures:{opa:75,forme:"rect",epais:30,irreg:50,doux:45,dens:50}};
 const newLayer=(m,extra)=>Object.assign({motif:m,on:true,seed:newSeed(),color:"#ffffff",dof:0},DEF[m],extra||{});
 const defColor=m=>DEF[m]&&DEF[m].color||"#ffffff";
 
@@ -374,6 +457,7 @@ const MULTI=["#ff6b8b","#ffe08a","#a8d8ff","#b8f0c8","#c9b6ff","#ffffff","#ffb36
 function drawLayer(ctx,L,W,H){
   const M=MOTIFS[L.motif];if(!M)return;const R=Math.sqrt(W*H),multi=L.color==="multi",C=multi?[255,255,255]:hexRgb(L.color);
   if(M.fog)return drawFog(ctx,L,W,H,...C);
+  if(M.frame)return FRAME_FN[M.frame](ctx,L,W,H,C,frameGeo(L,W,H));
   const pts=placeAll(L,W,H),r=mulberry32((L.seed^0x5bd1e995)>>>0),base=R*.0022*L.size*(M.cloud?2.2:1),sv=L.sizeVar/100,ov=L.opaVar/100,dof=M.cloud?0:(L.dof||0)/100,items=[];
   for(const[x,y,w]of pts){
     const k=1-sv*Math.pow(r(),.55),s=base*k,al=L.opa/100*(1-ov*r())*(.35+.65*w),rr=r(),er=mulberry32(Math.floor(r()*4294967296)),c=multi?MULTI[Math.floor(r()*MULTI.length)]:C;
@@ -451,7 +535,7 @@ function checkFmt(){if(![...$("#fmt").options].some(o=>o.value===state.fmt))stat
 const COLORS=[["#ffffff","Blanc"],["#fff4d6","Ivoire"],["#ffe08a","Doré"],["#ffc2d1","Rose"],["#ff6b8b","Framboise"],["#c9b6ff","Lavande"],["#a8d8ff","Bleu ciel"],["#b8f0c8","Menthe"],["#d9d4cc","Gris perle"],["#1f1c18","Noir"]];
 function syncFormat(){$("#fmt").value=state.fmt;$("#custom").hidden=state.fmt!=="perso";$("#cw").value=state.cw;$("#ch").value=state.ch;}
 function syncLayers(){
-  $("#layers").innerHTML=state.layers.map((L,i)=>`<div class="lay${L.on?"":" off"}" aria-current="${i===state.active}"><button type="button" class="pick" data-i="${i}"><span class="ic">${MOTIFS[L.motif].ic}</span><span>${i+1}. ${MOTIFS[L.motif].name}</span></button>
+  $("#layers").innerHTML=state.layers.map((L,i)=>`<div class="lay${L.on?"":" off"}" aria-current="${i===state.active}"><button type="button" class="pick" data-i="${i}"><span class="ic">${MOTIFS[L.motif].ic}</span><span>${i+1}. ${MOTIFS[L.motif].frame?"Cadre "+MOTIFS[L.motif].name.toLowerCase():MOTIFS[L.motif].name}</span></button>
     <button type="button" class="tool" data-a="on" data-i="${i}" title="${L.on?"Masquer":"Afficher"} cette couche" aria-label="${L.on?"Masquer":"Afficher"} la couche ${i+1}">${L.on?"👁":"◌"}</button>
     <button type="button" class="tool" data-a="seed" data-i="${i}" title="Nouveau tirage de cette couche" aria-label="Nouveau tirage de la couche ${i+1}">↻</button>
     <button type="button" class="tool" data-a="up" data-i="${i}" title="Monter (passer devant)" aria-label="Monter la couche ${i+1}" ${i===state.layers.length-1?"disabled":""}>↓</button>
@@ -459,11 +543,13 @@ function syncLayers(){
   $("#addLayer").disabled=state.layers.length>=3;$("#motTitle").textContent=`Motif de la couche ${state.active+1}`;
 }
 function syncFields(){
-  const L=cur();$("#motifs").innerHTML=ORDER.map(k=>`<button type="button" data-m="${k}" aria-pressed="${k===L.motif}"><i>${MOTIFS[k].ic}</i>${MOTIFS[k].name}</button>`).join("");
+  const L=cur();const mb=k=>`<button type="button" data-m="${k}" aria-pressed="${k===L.motif}"><i>${MOTIFS[k].ic}</i>${MOTIFS[k].name}</button>`;
+  $("#motifs").innerHTML=ORDER.map(mb).join("")+`<span class="mt">Cadres</span>`+FRAMES.map(mb).join("");
   const isEm=L.motif==="emojis";let h=isEm?`<div class="field"><div class="lbl"><span>Mes émojis (1 à 5)</span></div><div id="emView"></div><div id="emTabs" role="group" aria-label="Catégories d'émojis"></div>
     <div class="emHead"><span id="emCat"></span><button type="button" class="btn mini" id="emNew" title="Vider la sélection et choisir d'autres émojis">Recommencer</button></div><div id="emGrid" tabindex="-1"></div>
     <p class="hint">Touche les émojis l'un après l'autre, touche-les de nouveau pour les enlever. Ils gardent leurs couleurs d'origine, avec l'opacité choisie.</p></div>`:`<div class="field"><div class="lbl">Couleur</div><div class="swatches">${COLORS.map(([c,n])=>`<button type="button" data-c="${c}" title="${n}" aria-label="${n}" style="background:${c}" aria-pressed="${c===L.color}"></button>`).join("")}<button type="button" data-c="multi" title="Multicolore" aria-label="Multicolore" style="background:conic-gradient(#ff6b8b,#ffe08a,#b8f0c8,#a8d8ff,#c9b6ff,#ff6b8b)" aria-pressed="${L.color==="multi"}"></button><input type="color" id="colIn" value="${L.color==="multi"?"#ffffff":L.color}" title="Autre couleur" aria-label="Autre couleur"></div></div>`;
-  for(const f of FIELDS){if(f.not&&f.not.includes(L.motif)||f.only&&!f.only.includes(L.motif))continue;const lab=f.lbl&&f.lbl[L.motif]||f.l;
+  const isFr=!!MOTIFS[L.motif].frame;
+  for(const f of FIELDS){if(isFr?!(f.fr||f.k==="opa"):f.fr||f.not&&f.not.includes(L.motif)||f.only&&!f.only.includes(L.motif))continue;const lab=f.lbl&&f.lbl[L.motif]||f.l;
     if(f.seg)h+=`<div class="field"><div class="lbl">${lab}</div><div class="seg" data-k="${f.k}">${f.seg.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${L[f.k]===v}">${t}</button>`).join("")}</div></div>`;
     else if(f.sel)h+=`<div class="field"><div class="lbl">${lab}</div><select data-k="${f.k}" aria-label="${lab}">${f.sel.map(([v,t])=>`<option value="${v}"${L[f.k]===v?" selected":""}>${t}</option>`).join("")}</select></div>`;
     else h+=`<div class="field"><div class="lbl"><span>${lab}</span><b id="o_${f.k}">${f.fmt(L[f.k])}</b></div><input type="range" data-k="${f.k}" min="${f.min}" max="${f.max}" step="1" value="${L[f.k]}" aria-label="${lab}">${f.hint?`<p class="hint">${f.hint}</p>`:""}</div>`;}
@@ -529,12 +615,13 @@ $("#reroll").addEventListener("click",()=>{for(const L of state.layers)L.seed=ne
 const COMBOS=[["brouillard","flocons"],["flocons","bokeh"],["nuages","etoiles"],["etoiles","paillettes"],["bokeh","paillettes"],["bokeh","coeurs"],["coeurs","paillettes"],
   ["petales","bokeh"],["feuilles","brouillard"],["pluie","brouillard"],["pluie","gouttes"],["gouttes"],["bulles","bokeh"],["confettis","paillettes"],["papillons","fleurs"],
   ["papillons","petales"],["notes","paillettes"],["notes","bokeh"],["pois","coeurs"],["fleurs","feuilles"],["brouillard","flocons","bokeh"],["nuages","etoiles","paillettes"],
-  ["brouillard","pluie","gouttes"],["bokeh","petales","paillettes"],["flocons"],["coeurs"],["etoiles"],["emojis","paillettes"],["bokeh","emojis"],["emojis"]];
+  ["brouillard","pluie","gouttes"],["bokeh","petales","paillettes"],["flocons"],["coeurs"],["etoiles"],["emojis","paillettes"],["bokeh","emojis"],["emojis"],
+  ["cgivre","flocons"],["cgivre"],["cbrume","bokeh"],["cbrume","flocons"],["cglace","paillettes"],["cglace","flocons"],["ccraquelures"],["ccraquelures","brouillard"]];
 const ZONE_KEYS=Object.keys(ZONES);
 function surprise(){const r=Math.random,pick=a=>a[Math.floor(r()*a.length)],combo=pick(COMBOS),pal=COLORS.map(c=>c[0]).filter(c=>c!=="#1f1c18"),tint=r()<.35?pick(pal):null;
   state.layers=combo.map(m=>{const L=newLayer(m);
     for(const f of FIELDS){if(!(f.k in L)||f.sel)continue;if(f.seg){if(r()<.3)L[f.k]=pick(f.seg)[0];}else L[f.k]=Math.round(Math.min(f.max,Math.max(f.min,L[f.k]+(r()-.5)*(f.max-f.min)*.35)));}
-    if(r()<.3&&!MOTIFS[m].fog)L.zone=pick(ZONE_KEYS);if(r()<.25&&!MOTIFS[m].cloud&&!MOTIFS[m].fog)L.dof=20+Math.floor(r()*50);
+    const fx=MOTIFS[m].frame||MOTIFS[m].fog;if(r()<.3&&!fx)L.zone=pick(ZONE_KEYS);if(r()<.25&&!MOTIFS[m].cloud&&!fx)L.dof=20+Math.floor(r()*50);
     if(tint&&m!=="confettis")L.color=tint;
     if(m==="emojis"){const c0=EM_CATS[0],sug=c0.ok=c0.ok||emKnown(emOpen(c0));L.em=Array.from({length:1+Math.floor(r()*3)},()=>pick(sug)).filter((e,i,a)=>a.indexOf(e)===i).join("");}return L;});
   state.active=state.layers.length-1;syncAll();changed();toast("Surprise : "+state.layers.map(L=>MOTIFS[L.motif].name).join(" + "));}
