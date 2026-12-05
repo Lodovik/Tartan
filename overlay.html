@@ -592,6 +592,10 @@ $("#dlBtn").addEventListener("click",()=>{const[W,H]=dims();toast(`Création de 
 $("#resetBtn").addEventListener("click",()=>{if(!confirm("Remettre tous les réglages à zéro ?"))return;resetting=true;try{localStorage.removeItem("overlay-settings");}catch(e){}location.replace(location.pathname);});
 $("#panelBtn").addEventListener("click",()=>{document.body.classList.add("panel-open");document.querySelector(".panel").scrollTop=0;scheduleDraw();});
 $("#panelClose").addEventListener("click",()=>{document.body.classList.remove("panel-open");scheduleDraw();});
+// ordinateur : le panneau prend exactement la hauteur visible sous l'en-tête, pour qu'on puisse toujours atteindre le bas
+const panel=document.querySelector(".panel");
+function fitPanel(){if(window.innerWidth<=860){panel.style.maxHeight="";return;}panel.style.maxHeight=Math.max(200,window.innerHeight-Math.max(16,panel.getBoundingClientRect().top)-16)+"px";}
+addEventListener("scroll",fitPanel,{passive:true});addEventListener("resize",fitPanel);fitPanel();
 const fromLink=readLink();syncAll();syncFavs();scheduleDraw();if(fromLink)toast("Composition du lien ouverte");
 
 /* ---------- Application installable (hors ligne via sw.js) ---------- */
