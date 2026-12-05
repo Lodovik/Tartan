@@ -142,6 +142,8 @@ dialog::backdrop{background:rgba(10,8,5,.6)}
 #seamLayer{position:absolute;inset:0;pointer-events:none;display:none}
 .scr-scale{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .scr-scale input{width:140px}
+.scr-custom{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}.scr-custom[hidden]{display:none}
+.scr-custom label{display:flex;align-items:center;gap:5px}.scr-custom input{width:76px;padding:5px 6px;font:inherit;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:inherit}
 .btn.mini{padding:4px 8px;font-size:12px}
 #scrKOut{font-size:13px;min-width:44px}
 .scr-stage{display:grid;place-items:center;gap:8px;padding:16px;min-height:240px;background:repeating-conic-gradient(#2a2622 0 25%,#221f1b 0 50%) 0 0/20px 20px}
@@ -280,6 +282,11 @@ footer{padding:8px 24px 32px;text-align:center;color:var(--muted);font-size:12px
   <div class="dlg-head">
     <strong id="scrTitle">Plein écran</strong>
     <select id="scrFmt" aria-label="Format d'écran" style="flex:0 1 auto;width:auto"></select>
+    <span class="scr-custom" id="scrCustom" hidden>
+      <label>Largeur (px) <input type="number" id="scrW" min="100" max="4000" step="1" inputmode="numeric" aria-label="Largeur en pixels"></label>
+      <button class="btn mini" id="scrSwap" type="button" title="Échanger largeur et hauteur (portrait ou paysage)" aria-label="Échanger largeur et hauteur">⇄</button>
+      <label>Hauteur (px) <input type="number" id="scrH" min="100" max="4000" step="1" inputmode="numeric" aria-label="Hauteur en pixels"></label>
+    </span>
     <div class="scr-scale" title="Échelle du rendu : taille des motifs à l'écran">
       <span class="hint" style="margin:0">Motifs grands</span>
       <input type="range" id="scrK" min="0.5" max="8" step="0.25" aria-label="Échelle des motifs">
@@ -2214,9 +2221,14 @@ const SCREENS=[["Ordinateur",[["1920x1080","Full HD · 1920 × 1080"],["2560x144
   ["Impression",[["2480x3508","A4 · 300 ppp · 2480 × 3508"],["2550x3300","Lettre US · 300 ppp · 2550 × 3300"],["2339x3307","A3 · 200 ppp · 2339 × 3307"],["2200x3400","Tabloïd · 200 ppp · 2200 × 3400"]]]];
 const MAXSIDE=3840;
 function myScreen(){const d=window.devicePixelRatio||1;let w=Math.round(screen.width*d),h=Math.round(screen.height*d);const m=Math.max(w,h);if(m>MAXSIDE){w=Math.round(w*MAXSIDE/m);h=Math.round(h*MAXSIDE/m);}return[w,h];}
-(()=>{const[w,h]=myScreen();$("#scrFmt").innerHTML=`<option value="auto">Mon écran · ${w} × ${h}</option>`+SCREENS.map(([g,l])=>`<optgroup label="${g}">${l.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</optgroup>`).join("");})();
+(()=>{const[w,h]=myScreen();$("#scrFmt").innerHTML=`<option value="auto">Mon écran · ${w} × ${h}</option>`+SCREENS.map(([g,l])=>`<optgroup label="${g}">${l.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</optgroup>`).join("")+`<option value="perso">Format personnalisé…</option>`;})();
+// format personnalisé : largeur et hauteur au choix (100 à 4000 px), mémorisées avec le dernier format choisi
+const SCR_MIN=100,SCR_MAX=4000,scrFit=v=>Math.min(SCR_MAX,Math.max(SCR_MIN,Math.round(+v)||SCR_MIN));
+let scrMem={fmt:"auto",w:2000,h:1500};try{const m=JSON.parse(localStorage.getItem("texture-screen")||"null");if(m&&typeof m==="object"){scrMem.w=scrFit(m.w);scrMem.h=scrFit(m.h);if([...$("#scrFmt").options].some(o=>o.value===m.fmt))scrMem.fmt=m.fmt;}}catch(e){}
+$("#scrFmt").value=scrMem.fmt;$("#scrW").value=scrMem.w;$("#scrH").value=scrMem.h;$("#scrCustom").hidden=scrMem.fmt!=="perso";
+const scrSave=()=>{scrMem={fmt:$("#scrFmt").value,w:scrFit($("#scrW").value),h:scrFit($("#scrH").value)};try{localStorage.setItem("texture-screen",JSON.stringify(scrMem));}catch(e){}};
 const scrDlg=$("#screenDlg");let scrJ=null,scrBlob=null,scrUrl=null,scrTok=0,scrSize=[0,0];
-function scrDims(){const v=$("#scrFmt").value;return v==="auto"?myScreen():v.split("x").map(Number);}
+function scrDims(){const v=$("#scrFmt").value;return v==="auto"?myScreen():v==="perso"?[scrFit($("#scrW").value),scrFit($("#scrH").value)]:v.split("x").map(Number);}
 let scrAuto=true;
 const autoK=(W,H)=>Math.min(4,Math.max(1,Math.round(Math.max(W,H)/1300*2)/2));
 function scrDensity(W,H){if(scrAuto){$("#scrK").value=autoK(W,H);}const k=+$("#scrK").value;$("#scrKOut").textContent="× "+String(k).replace(".",",");
@@ -2232,7 +2244,10 @@ function genScreen(){
     $("#scrStatus").textContent=`${W} × ${H} px · échelle × ${String(k).replace(".",",")} · généré en ${((performance.now()-t0)/1000).toFixed(1).replace(".",",")} s · aucune répétition visible`;})
   .catch(()=>{if(t===scrTok)$("#scrStatus").textContent="Échec de la génération : essaie un format plus petit.";});
 }
-$("#scrFmt").addEventListener("change",genScreen);
+$("#scrFmt").addEventListener("change",()=>{const c=$("#scrFmt").value==="perso";$("#scrCustom").hidden=!c;scrSave();genScreen();if(c)$("#scrW").focus();});
+for(const id of["scrW","scrH"])$("#"+id).addEventListener("change",e=>{const v=scrFit(e.target.value);if(String(v)!==e.target.value)toast(`De ${SCR_MIN} à ${SCR_MAX} px : ${v} px retenus`);e.target.value=v;scrSave();genScreen();});
+for(const id of["scrW","scrH"])$("#"+id).addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur();});
+$("#scrSwap").addEventListener("click",()=>{const w=$("#scrW").value;$("#scrW").value=$("#scrH").value;$("#scrH").value=w;scrSave();genScreen();});
 $("#scrK").addEventListener("input",()=>{scrAuto=false;$("#scrKOut").textContent="× "+String(+$("#scrK").value).replace(".",",");$("#scrAuto").setAttribute("aria-pressed","false");});
 $("#scrK").addEventListener("change",genScreen);
 $("#scrAuto").addEventListener("click",()=>{scrAuto=true;genScreen();});
